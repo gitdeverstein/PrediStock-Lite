@@ -78,6 +78,8 @@
   --ops-faint: #eae3f6;
   --login-error: #a42e45;
   --login-error-bg: #faebef;
+  --login-success: #1d6a47;
+  --login-success-bg: #e2f3ea;
   color-scheme: light;
   color: var(--foreground);
   background: var(--background);
@@ -101,6 +103,8 @@
   --ops-faint: #352a46;
   --login-error: #ffacbd;
   --login-error-bg: #38232f;
+  --login-success: #9fdfbd;
+  --login-success-bg: #1e3329;
   color-scheme: dark;
 }
 .ops-auth-theme { justify-self: end; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 12px; border: 1px solid var(--input); border-radius: 8px; background: var(--card); color: var(--foreground); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; }
@@ -127,6 +131,8 @@
 .ops-auth-card input[aria-invalid="true"] { border-color: var(--login-error); }
 .ops-auth-alert { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 8px; background: var(--login-error-bg); font-size: .875rem; }
 .ops-auth-alert svg { flex: none; width: 16px; height: 16px; }
+.ops-auth-success { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 8px; color: var(--login-success); background: var(--login-success-bg); font-size: .875rem; }
+.ops-auth-success svg { flex: none; width: 16px; height: 16px; }
 .ops-auth-password { position: relative; }
 .ops-auth-password input { padding-inline-end: 54px; }
 .ops-auth-toggle { position: absolute; inset-inline-end: 2px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; color: var(--muted-foreground); background: transparent; cursor: pointer; }

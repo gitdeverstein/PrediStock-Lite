@@ -348,8 +348,8 @@ export default function AdminPortal() {
           </div>
           <div aria-live="assertive" aria-atomic="true" className="mb-4 empty:hidden">
             {notice && (
-              <div className={notice.tone === "error" ? "ops-auth-alert" : "flex items-center gap-2 rounded-lg bg-(--md-success-container) p-3 text-sm text-(--md-on-success-container)"}>
-                {notice.tone === "error" ? <AlertCircle aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" className="h-4 w-4" />}
+              <div className={notice.tone === "error" ? "ops-auth-alert" : "ops-auth-success"}>
+                {notice.tone === "error" ? <AlertCircle aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" />}
                 <span>{notice.text}</span>
               </div>
             )}

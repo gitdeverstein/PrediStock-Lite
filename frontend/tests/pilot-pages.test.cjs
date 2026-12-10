@@ -33,6 +33,7 @@ const PILOT_FILES = [
   "src/pages/Suppliers.tsx",
   "src/pages/AdminUsers.tsx",
   "src/pages/AdminPortal.tsx",
+  "src/pages/Register.tsx",
   "src/pages/ProductDetails.tsx",
   "src/components/DeleteConfirmationModal.tsx",
   "src/components/suppliers/SupplierStats.tsx",
@@ -140,4 +141,13 @@ test("status pills and the attention card read the status containers", () => {
     assert.doesNotMatch(rule[1], /#[0-9a-fA-F]{3,6}/, `pill tone ${tone} is hard-coded`)
   }
   assert.doesNotMatch(css, /\.ops-attention/, "the one-sided attention bar should be gone")
+})
+
+test("register validation messages are translation keys", () => {
+  const source = read("src/lib/validations/auth.ts")
+  const schema = source.slice(source.indexOf("export const registerSchema"), source.indexOf("export type RegisterFormData"))
+  assert.doesNotMatch(schema, /"[A-ZÀ-Ý][^"]*\s[^"]*"/, "registerSchema still has a literal sentence")
+  const keys = [...schema.matchAll(/"(register\.validation\.\w+)"/g)].map((match) => match[1])
+  assert.equal(keys.length, 13)
+  for (const key of keys) for (const locale of Object.values(locales)) assert.equal(typeof resolve(locale, key), "string", key)
 })

@@ -1406,5 +1406,50 @@
       "cancel": "Cancel",
       "selfHint": "You cannot deactivate your own account"
     }
+  },
+  "register": {
+    "asideTagline": "Join PrediStock",
+    "asideText": "An account gives you access to the catalogue, stock movements and forecasts.",
+    "points": {
+      "role": "New accounts get the User role",
+      "admin": "An administrator can extend your access later",
+      "session": "Session secured by an HttpOnly cookie"
+    },
+    "back": "Back to home",
+    "title": "Create an account",
+    "subtitle": "Enter your details to access the workspace.",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email address",
+    "emailPlaceholder": "example@company.com",
+    "department": "Department",
+    "optional": "optional",
+    "departmentPlaceholder": "Logistics, sales…",
+    "roleNote": "Your account will be created with the User role.",
+    "password": "Password",
+    "passwordHint": "At least 8 characters, with an uppercase letter, a lowercase letter and a digit.",
+    "confirmPassword": "Confirm password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Create my account",
+    "submitting": "Creating account…",
+    "hasAccount": "Already have an account?",
+    "login": "Sign in",
+    "error": "Sign-up failed. Please try again.",
+    "validation": {
+      "firstNameRequired": "First name is required.",
+      "firstNameTooLong": "First name cannot exceed 50 characters.",
+      "lastNameRequired": "Last name is required.",
+      "lastNameTooLong": "Last name cannot exceed 50 characters.",
+      "emailRequired": "Email address is required.",
+      "emailInvalid": "Invalid email format.",
+      "passwordRequired": "Password is required.",
+      "passwordTooShort": "Password must be at least 8 characters.",
+      "passwordUppercase": "Password must contain at least one uppercase letter.",
+      "passwordLowercase": "Password must contain at least one lowercase letter.",
+      "passwordDigit": "Password must contain at least one digit.",
+      "confirmRequired": "Password confirmation is required.",
+      "passwordMismatch": "Passwords do not match."
+    }
   }
 }

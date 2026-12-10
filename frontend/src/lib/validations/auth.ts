@@ -17,32 +17,32 @@ export const loginSchema = z.object({
 
 export type LoginFormData = z.infer<typeof loginSchema>;
 
-// Schema for registration form validation
+// Schema for registration form validation. Messages are i18n keys (register.validation), translated on display.
 export const registerSchema = z.object({
   firstName: z
     .string()
-    .min(1, "Le prénom est requis")
-    .max(50, "Le prénom ne peut pas dépasser 50 caractères"),
+    .min(1, "register.validation.firstNameRequired")
+    .max(50, "register.validation.firstNameTooLong"),
   lastName: z
     .string()
-    .min(1, "Le nom est requis")
-    .max(50, "Le nom ne peut pas dépasser 50 caractères"),
+    .min(1, "register.validation.lastNameRequired")
+    .max(50, "register.validation.lastNameTooLong"),
   email: z
     .string()
-    .min(1, "L'adresse e-mail est requise")
-    .email("Format d'e-mail invalide"),
+    .min(1, "register.validation.emailRequired")
+    .email("register.validation.emailInvalid"),
   department: z.string().optional(),
   role: z.literal("Utilisateur"),
   password: z
     .string()
-    .min(1, "Le mot de passe est requis")
-    .min(8, "Le mot de passe doit contenir au moins 8 caractères")
-    .regex(/[A-Z]/, "Le mot de passe doit contenir au moins une majuscule")
-    .regex(/[a-z]/, "Le mot de passe doit contenir au moins une minuscule")
-    .regex(/[0-9]/, "Le mot de passe doit contenir au moins un chiffre"),
-  confirmPassword: z.string().min(1, "La confirmation du mot de passe est requise"),
+    .min(1, "register.validation.passwordRequired")
+    .min(8, "register.validation.passwordTooShort")
+    .regex(/[A-Z]/, "register.validation.passwordUppercase")
+    .regex(/[a-z]/, "register.validation.passwordLowercase")
+    .regex(/[0-9]/, "register.validation.passwordDigit"),
+  confirmPassword: z.string().min(1, "register.validation.confirmRequired"),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: "Les mots de passe ne correspondent pas",
+  message: "register.validation.passwordMismatch",
   path: ["confirmPassword"],
 });
 

@@ -1406,5 +1406,50 @@
       "cancel": "Annuler",
       "selfHint": "Vous ne pouvez pas désactiver votre propre compte"
     }
+  },
+  "register": {
+    "asideTagline": "Rejoignez PrediStock",
+    "asideText": "Un compte vous donne accès au catalogue, aux mouvements de stock et aux prévisions.",
+    "points": {
+      "role": "Les nouveaux comptes reçoivent le rôle Utilisateur",
+      "admin": "Un administrateur peut ensuite élargir vos droits",
+      "session": "Session sécurisée par cookie HttpOnly"
+    },
+    "back": "Retour à l'accueil",
+    "title": "Créer un compte",
+    "subtitle": "Renseignez vos informations pour accéder à l'espace de gestion.",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "email": "Adresse e-mail",
+    "emailPlaceholder": "exemple@entreprise.com",
+    "department": "Service",
+    "optional": "facultatif",
+    "departmentPlaceholder": "Logistique, commercial…",
+    "roleNote": "Votre compte sera créé avec le rôle Utilisateur.",
+    "password": "Mot de passe",
+    "passwordHint": "8 caractères minimum, avec une majuscule, une minuscule et un chiffre.",
+    "confirmPassword": "Confirmer le mot de passe",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "submit": "Créer mon compte",
+    "submitting": "Création du compte…",
+    "hasAccount": "Vous avez déjà un compte ?",
+    "login": "Se connecter",
+    "error": "L'inscription n'a pas abouti. Réessayez.",
+    "validation": {
+      "firstNameRequired": "Le prénom est requis.",
+      "firstNameTooLong": "Le prénom ne peut pas dépasser 50 caractères.",
+      "lastNameRequired": "Le nom est requis.",
+      "lastNameTooLong": "Le nom ne peut pas dépasser 50 caractères.",
+      "emailRequired": "L'adresse e-mail est requise.",
+      "emailInvalid": "Format d'e-mail invalide.",
+      "passwordRequired": "Le mot de passe est requis.",
+      "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
+      "passwordUppercase": "Le mot de passe doit contenir au moins une majuscule.",
+      "passwordLowercase": "Le mot de passe doit contenir au moins une minuscule.",
+      "passwordDigit": "Le mot de passe doit contenir au moins un chiffre.",
+      "confirmRequired": "La confirmation du mot de passe est requise.",
+      "passwordMismatch": "Les mots de passe ne correspondent pas."
+    }
   }
 }
