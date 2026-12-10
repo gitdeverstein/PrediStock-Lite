@@ -486,6 +486,19 @@
       "productCreated": "Product created.",
       "productUpdated": "Product updated.",
       "productSaveFailed": "The product could not be saved. Check the fields and try again."
+    },
+    "categories": {
+      "button": "Categories",
+      "title": "Categories",
+      "description": "Create a category, or change the name and description of an existing one.",
+      "loading": "Loading categories…",
+      "failed": "Categories could not be loaded.",
+      "retry": "Try again",
+      "empty": "No categories yet.",
+      "count_one": "{{count}} product",
+      "count_other": "{{count}} products",
+      "inactive": "Inactive",
+      "edit": "Edit category {{name}}"
     }
   },
   "stock": {

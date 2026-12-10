@@ -486,6 +486,19 @@
       "productCreated": "Produit créé.",
       "productUpdated": "Produit modifié.",
       "productSaveFailed": "Le produit n’a pas pu être enregistré. Vérifiez les champs et réessayez."
+    },
+    "categories": {
+      "button": "Catégories",
+      "title": "Catégories",
+      "description": "Créez une catégorie ou modifiez le nom et la description d’une catégorie existante.",
+      "loading": "Chargement des catégories…",
+      "failed": "Impossible de charger les catégories.",
+      "retry": "Réessayer",
+      "empty": "Aucune catégorie pour le moment.",
+      "count_one": "{{count}} produit",
+      "count_other": "{{count}} produits",
+      "inactive": "Inactive",
+      "edit": "Modifier la catégorie {{name}}"
     }
   },
   "stock": {

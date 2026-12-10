@@ -15,6 +15,7 @@ const PILOT_FILES = [
   "src/components/products/ProductListPanel.tsx",
   "src/components/products/ProductAnalyticsPanel.tsx",
   "src/components/products/InventoryPanel.tsx",
+  "src/components/products/CategoriesDialog.tsx",
   "src/components/operations/RecentMovements.tsx",
   "src/components/operations/OperationsUI.tsx",
   "src/pages/Stock.tsx",

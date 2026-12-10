@@ -2,10 +2,11 @@ import type { ProductMovement, ChartDataPoint, StockMovement } from '@/component
 import { ProductListPanel } from '@/components/products/ProductListPanel';
 import { ProductAnalyticsPanel } from '@/components/products/ProductAnalyticsPanel';
 import { InventoryPanel } from '@/components/products/InventoryPanel';
+import { CategoriesDialog } from '@/components/products/CategoriesDialog';
 import { useState, useCallback, useEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { categoryAPI } from '@/services/api'
-import { Package, Plus, BarChart3, Boxes, LoaderCircle } from "lucide-react";
+import { Package, Plus, BarChart3, Boxes, LoaderCircle, Tags } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -81,6 +82,7 @@ export default function Products() {
   const [isloadingStats, setIsLoadingStats] = useState(true)
   const [showCategoryForm, setShowCategoryForm] = useState(false)
   const [editingCategory, setEditingCategory] = useState<Category | null>(null)
+  const [showCategories, setShowCategories] = useState(false)
   const [analyticsSearchTerm, setAnalyticsSearchTerm] = useState("")
   const [showProductForm, setShowProductForm] = useState(false)
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
@@ -312,7 +314,9 @@ export default function Products() {
         titre: `Inventaire - ${description || 'Historique ' + historiqueId} - ${Date.now()}.pdf` }
       const res = (await API.post("core/pdf/dynamic/", details, { responseType: 'blob' })) as unknown as AxiosResponseWithBlob
       const parsed = await parseAxiosBlobResponse(res, details.titre)
-      if (parsed.files?.length) downloadAll(parsed.files)
+      // The backend always names the file "rapport.pdf": name it after the inventory instead.
+      const fileName = `${t("products.inventory.current")} - ${description || historiqueId} - ${new Date().toLocaleDateString("sv-SE")}.pdf`.replace(/[\\/:*?"<>|]+/g, "-")
+      if (parsed.files?.length) downloadAll(parsed.files.map(file => ({ ...file, filename: fileName })))
       toast({ title: t("products.toasts.successTitle"), description: t("products.toasts.pdfDownloaded") })
     } catch { toast({ title: t("products.toasts.errorTitle"), description: t("products.toasts.pdfFailed"), variant: "destructive" }) }
     finally { setIsDownloadingPdf(false) }
@@ -373,7 +377,9 @@ export default function Products() {
   // The list and the metric cards both change when a product is saved or deleted.
   const refreshCatalogue = () => { refetch(); void getStats() }
   const handleCloseForm = () => { setShowProductForm(false); setEditingProduct(null); refreshCatalogue() }
-  const handleAddCategory = () => { setEditingCategory(null); setShowCategoryForm(true) }
+  // The categories list hands over to CategoryForm (one dialog at a time).
+  const handleAddCategory = () => { setShowCategories(false); setEditingCategory(null); setShowCategoryForm(true) }
+  const handleEditCategory = (category: Category) => { setShowCategories(false); setEditingCategory(category); setShowCategoryForm(true) }
   const handleCloseCategoryForm = () => { setShowCategoryForm(false); setEditingCategory(null) }
   const handleDeleteClick = (product: Product) => { setProductToDelete(product); setShowDeleteModal(true) }
   const handleConfirmDelete = async () => {
@@ -502,8 +508,8 @@ export default function Products() {
   return (
     <div className="ops-page">
       <OperationsHeading title={t("products.title")} description={t("products.description")} actions={<>
-          <Button variant="outlined" onClick={handleAddCategory}>
-            <Plus /> {t("products.actions.newCategory")}
+          <Button variant="outlined" onClick={() => setShowCategories(true)}>
+            <Tags /> {t("products.categories.button")}
           </Button>
           <Button variant="outlined" onClick={() => setShowInventoryForm(true)}>
             {t("products.actions.prepareInventory")}
@@ -534,6 +540,7 @@ export default function Products() {
       {showDeleteModal && productToDelete && (
         <DeleteConfirmationModal isOpen={showDeleteModal} onClose={() => { setShowDeleteModal(false); setProductToDelete(null) }} onConfirm={handleConfirmDelete} productName={productToDelete.name} />
       )}
+      <CategoriesDialog open={showCategories} onOpenChange={setShowCategories} onCreate={handleAddCategory} onEdit={handleEditCategory} />
       {showCategoryForm && <CategoryForm key={editingCategory?.id || "new"} onClose={handleCloseCategoryForm} onSubmit={handleSubmitCategory} initialData={editingCategory} />}
       {showImportModal && <ImportModal isOpen={showImportModal} onClose={() => setShowImportModal(false)} onImport={() => setShowImportModal(false)} onSuccess={() => refetch()} />}
 
