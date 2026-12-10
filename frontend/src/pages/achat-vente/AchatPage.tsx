@@ -237,7 +237,7 @@ export default function AchatPage() {
 
       <div className="ops-surface">
         <div className="ops-ledger-scroller" tabIndex={0} role="region" aria-label={t("purchases.table")}>
-          <table className="w-full text-sm">
+          <table className="ops-ledger-cards w-full text-sm">
             <thead className="border-b bg-(--md-surface-container-low)">
               <tr>
                 <th className={`${TH} w-10`}>
@@ -263,17 +263,17 @@ export default function AchatPage() {
                 <tr><td colSpan={8} className="py-16 text-center text-muted-foreground">{t("purchases.empty")}</td></tr>
               ) : paginatedCommandes.map(c => (
                 <tr key={c.id} className={selectedIds.includes(c.id) ? "bg-(--md-surface-container)" : "hover:bg-(--md-surface-container-low)"}>
-                  <td className={TD}>
+                  <td data-cell="select" className={TD}>
                     <input type="checkbox" className="size-4 accent-(--md-primary)" aria-label={t("ledger.selectRow", { ref: c.numero_commande })}
                       checked={selectedIds.includes(c.id)} onChange={() => toggleSelect(c.id)} />
                   </td>
-                  <td className={`${TD} whitespace-nowrap font-mono font-medium`}>{c.numero_commande}</td>
-                  <td className={`${TD} font-medium`}>{c.fournisseur_name}</td>
-                  <td className={TD}><DocumentStatusPill status={c.status} /></td>
-                  <td className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>{formatAmount(c.montant_total)}</td>
-                  <td className={TD}><PaymentStatusPill status={c.statut_paiement} /></td>
-                  <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{formatDate(c.date_commande)}</td>
-                  <td className={`${TD} text-right`}>
+                  <td data-cell="title" className={`${TD} whitespace-nowrap font-mono font-medium`}>{c.numero_commande}</td>
+                  <td data-label={t("purchases.columns.supplier")} className={`${TD} font-medium`}>{c.fournisseur_name}</td>
+                  <td data-label={t("purchases.columns.status")} className={TD}><DocumentStatusPill status={c.status} /></td>
+                  <td data-label={t("purchases.columns.amount")} className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>{formatAmount(c.montant_total)}</td>
+                  <td data-label={t("purchases.columns.payment")} className={TD}><PaymentStatusPill status={c.statut_paiement} /></td>
+                  <td data-label={t("purchases.columns.date")} className={`${TD} whitespace-nowrap text-muted-foreground`}>{formatDate(c.date_commande)}</td>
+                  <td data-cell="actions" className={`${TD} text-right`}>
                     <div className="flex items-center justify-end gap-1">
                       <Button variant="text" size="icon" onClick={() => setSelectedOrder(c)} aria-label={t("ledger.view", { ref: c.numero_commande })}>
                         <Eye />

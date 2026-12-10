@@ -105,7 +105,7 @@ export default function MouvementsPage() {
 
       <div className="ops-surface">
         <div className="ops-ledger-scroller" tabIndex={0} role="region" aria-label={t("transactions.table")}>
-          <table className="w-full text-sm">
+          <table className="ops-ledger-cards w-full text-sm">
             <thead className="border-b bg-(--md-surface-container-low)">
               <tr>
                 <th scope="col" className={TH}>{t("transactions.columns.date")}</th>
@@ -124,8 +124,8 @@ export default function MouvementsPage() {
                 <tr><td colSpan={5} className="py-16 text-center text-muted-foreground">{t("transactions.empty")}</td></tr>
               ) : paginated.map(m => (
                 <tr key={m.id} className="hover:bg-(--md-surface-container-low)">
-                  <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{formatDateTime(m.timestamp)}</td>
-                  <td className={TD}>
+                  <td data-label={t("transactions.columns.date")} className={`${TD} whitespace-nowrap text-muted-foreground`}>{formatDateTime(m.timestamp)}</td>
+                  <td data-label={t("transactions.columns.type")} className={TD}>
                     <div className="flex flex-col items-start gap-1">
                       {m.isRefund ? (
                         <span className="ops-pill" data-tone="warning">
@@ -144,7 +144,7 @@ export default function MouvementsPage() {
                       )}
                     </div>
                   </td>
-                  <td className={TD}>
+                  <td data-cell="title" className={TD}>
                     <div className="flex items-center gap-2 font-medium">
                       {m.isRefund
                         ? <RotateCcw className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -152,7 +152,7 @@ export default function MouvementsPage() {
                       {m.produit_display_name || m.produit_name || m.produit_dv_name || `#${!m.isRefund ? m.produit || m.produit_dv || '?' : '?'}`}
                     </div>
                   </td>
-                  <td className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>
+                  <td data-label={t("transactions.columns.quantity")} className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>
                     {m.isRefund ? (
                       formatAmount(m.montant)
                     ) : (
@@ -161,7 +161,7 @@ export default function MouvementsPage() {
                       </span>
                     )}
                   </td>
-                  <td className={TD}>
+                  <td data-label={t("transactions.columns.reason")} className={TD}>
                     <div className="max-w-60">
                       <p className="truncate">{m.reason || "—"}</p>
                       <p className="truncate font-mono text-xs text-muted-foreground">{m.referrence || t("transactions.noReference")}</p>

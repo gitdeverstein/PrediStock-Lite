@@ -212,7 +212,7 @@ export default function VentePage() {
 
       <div className="ops-surface">
         <div className="ops-ledger-scroller" tabIndex={0} role="region" aria-label={t("sales.table")}>
-          <table className="w-full text-sm">
+          <table className="ops-ledger-cards w-full text-sm">
             <thead className="border-b bg-(--md-surface-container-low)">
               <tr>
                 <th className={`${TH} w-10`}>
@@ -242,25 +242,25 @@ export default function VentePage() {
                 const overdue = !!v.delai_paiement && new Date(v.delai_paiement) < new Date()
                 return (
                   <tr key={v.id} className={selectedIds.includes(v.id) ? "bg-(--md-surface-container)" : "hover:bg-(--md-surface-container-low)"}>
-                    <td className={TD}>
+                    <td data-cell="select" className={TD}>
                       <input type="checkbox" className="size-4 accent-(--md-primary)" aria-label={t("ledger.selectRow", { ref: reference(v) })}
                         checked={selectedIds.includes(v.id)} onChange={() => toggleSelect(v.id)} />
                     </td>
-                    <td className={`${TD} whitespace-nowrap font-mono font-medium`}>{reference(v)}</td>
-                    <td className={TD}><DocumentStatusPill status={v.status} /></td>
-                    <td className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>{formatAmount(v.montant_total)}</td>
-                    <td className={TD}><PaymentStatusPill status={v.statut_paiement} /></td>
-                    <td className={`${TD} whitespace-nowrap`}>{paymentModeLabel(t, v.mode_paiement)}</td>
-                    <td className={`${TD} text-muted-foreground`}>{segmentLabel(v.segment_clientele)}</td>
-                    <td className={`${TD} whitespace-nowrap`}>
+                    <td data-cell="title" className={`${TD} whitespace-nowrap font-mono font-medium`}>{reference(v)}</td>
+                    <td data-label={t("sales.columns.status")} className={TD}><DocumentStatusPill status={v.status} /></td>
+                    <td data-label={t("sales.columns.amount")} className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>{formatAmount(v.montant_total)}</td>
+                    <td data-label={t("sales.columns.payment")} className={TD}><PaymentStatusPill status={v.statut_paiement} /></td>
+                    <td data-label={t("sales.columns.mode")} className={`${TD} whitespace-nowrap`}>{paymentModeLabel(t, v.mode_paiement)}</td>
+                    <td data-label={t("sales.columns.customer")} className={`${TD} text-muted-foreground`}>{segmentLabel(v.segment_clientele)}</td>
+                    <td data-label={t("sales.columns.due")} className={`${TD} whitespace-nowrap`}>
                       {v.delai_paiement ? (
                         overdue
                           ? <span className="ops-pill gap-1 [&_svg]:size-3" data-tone="danger"><AlertTriangle />{formatDate(v.delai_paiement)}<span className="sr-only"> · {t("sales.overdue")}</span></span>
                           : <span className="inline-flex items-center gap-1 tabular-nums"><Clock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />{formatDate(v.delai_paiement)}</span>
                       ) : "—"}
                     </td>
-                    <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{formatDate(v.date_vente)}</td>
-                    <td className={`${TD} text-right`}>
+                    <td data-label={t("sales.columns.date")} className={`${TD} whitespace-nowrap text-muted-foreground`}>{formatDate(v.date_vente)}</td>
+                    <td data-cell="actions" className={`${TD} text-right`}>
                       <div className="flex items-center justify-end gap-1">
                         <Button variant="text" size="icon" onClick={() => setSelectedSale(v)} aria-label={t("ledger.view", { ref: reference(v) })}>
                           <Eye />

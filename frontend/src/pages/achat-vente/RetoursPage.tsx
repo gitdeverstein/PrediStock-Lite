@@ -109,7 +109,7 @@ export default function RemboursementsPage() {
 
       <div className="ops-surface">
         <div className="ops-ledger-scroller" tabIndex={0} role="region" aria-label={t("refunds.table")}>
-          <table className="w-full text-sm">
+          <table className="ops-ledger-cards w-full text-sm">
             <thead className="border-b bg-(--md-surface-container-low)">
               <tr>
                 <th scope="col" className={TH}>{t("refunds.columns.source")}</th>
@@ -128,15 +128,15 @@ export default function RemboursementsPage() {
                 <tr><td colSpan={5} className="py-16 text-center text-muted-foreground">{t("refunds.empty")}</td></tr>
               ) : paginated.map(r => (
                 <tr key={r.id} className="hover:bg-(--md-surface-container-low)">
-                  <td className={TD}><span className="ops-pill" data-tone="neutral">{sourceLabel(r.source_type)}</span></td>
-                  <td className={`${TD} whitespace-nowrap font-mono font-medium`}>{r.numero_transaction}</td>
-                  <td className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>{formatAmount(r.montant)}</td>
-                  <td className={TD}>
+                  <td data-label={t("refunds.columns.source")} className={TD}><span className="ops-pill" data-tone="neutral">{sourceLabel(r.source_type)}</span></td>
+                  <td data-cell="title" className={`${TD} whitespace-nowrap font-mono font-medium`}>{r.numero_transaction}</td>
+                  <td data-label={t("refunds.columns.amount")} className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>{formatAmount(r.montant)}</td>
+                  <td data-label={t("refunds.columns.status")} className={TD}>
                     <span className="ops-pill" data-tone={r.statut_reglement === 'Réglé' ? "success" : "danger"}>
                       {r.statut_reglement === 'Réglé' ? t("refunds.status.settled") : t("refunds.status.unsettled")}
                     </span>
                   </td>
-                  <td className={`${TD} text-right`}>
+                  <td data-cell="footer" className={`${TD} text-right`}>
                     <div className="flex items-center justify-end gap-2">
                       {r.statut_reglement !== 'Réglé' ? (
                         <Button variant="outlined" size="sm" disabled={updateMut.isPending}
