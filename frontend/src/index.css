@@ -41,6 +41,20 @@
   --color-prediction: var(--prediction);
   --color-prediction-foreground: var(--prediction-foreground);
 
+  /* Material 3 roles, for surfaces and components built on the tokens (Surface, Card levels). */
+  --color-surface: var(--md-surface);
+  --color-surface-container-lowest: var(--md-surface-container-lowest);
+  --color-surface-container-low: var(--md-surface-container-low);
+  --color-surface-container: var(--md-surface-container);
+  --color-surface-container-high: var(--md-surface-container-high);
+  --color-surface-container-highest: var(--md-surface-container-highest);
+  --color-on-surface: var(--md-on-surface);
+  --color-on-surface-variant: var(--md-on-surface-variant);
+  --color-outline: var(--md-outline);
+  --color-outline-variant: var(--md-outline-variant);
+  --color-primary-container: var(--md-primary-container);
+  --color-on-primary-container: var(--md-on-primary-container);
+
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -146,19 +160,19 @@
     --ops-ink: var(--md-brand-ink);
     --ops-faint: var(--md-brand-ink-container);
 
-    /* Not tokenised yet: no dark value, check before enabling the dark theme. */
-    --secondary: hsl(217 91% 40%);
-    --secondary-foreground: hsl(0 0% 100%);
-    --success: hsl(160 84% 39%);
-    --success-foreground: hsl(0 0% 100%);
-    --warning: hsl(43 96% 51%);
-    --warning-foreground: hsl(0 0% 100%);
-    --prediction: hsl(252 83% 68%);
-    --prediction-foreground: hsl(0 0% 100%);
+    /* `secondary` is the tonal role (Button variant "tonal", secondary badges). */
+    --secondary: var(--md-primary-container);
+    --secondary-foreground: var(--md-on-primary-container);
+    --success: var(--md-success);
+    --success-foreground: var(--md-on-success);
+    --warning: var(--md-warning);
+    --warning-foreground: var(--md-on-warning);
+    --prediction: var(--md-prediction);
+    --prediction-foreground: var(--md-on-prediction);
 
     --gradient-primary: linear-gradient(135deg, var(--primary), var(--primary-hover));
-    --gradient-success: linear-gradient(135deg, var(--success), hsl(160 84% 35%));
-    --gradient-prediction: linear-gradient(135deg, var(--prediction), hsl(252 83% 60%));
+    --gradient-success: linear-gradient(135deg, var(--success), color-mix(in srgb, var(--success) 88%, black));
+    --gradient-prediction: linear-gradient(135deg, var(--prediction), color-mix(in srgb, var(--prediction) 88%, black));
     --gradient-hero: linear-gradient(135deg, var(--primary), var(--prediction));
   }
 }

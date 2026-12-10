@@ -129,11 +129,15 @@ const TEXT = [
   ['on-surface', 'surface-container-high'], ['on-surface', 'surface-container-highest'],
   ['on-surface-variant', 'surface'], ['on-surface-variant', 'surface-container-low'], ['on-surface-variant', 'surface-container'],
   ['on-primary', 'primary'], ['on-primary-container', 'primary-container'], ['on-error', 'error'],
+  ['on-success', 'success'], ['on-warning', 'warning'], ['on-prediction', 'prediction'],
+  ['success', 'surface-container-low'], ['prediction', 'surface-container-low'], ['error', 'surface-container-low'],
   ['brand-ink', 'surface'], ['brand-ink', 'surface-container-low'], ['brand-ink', 'brand-ink-container'],
   ['nav-on-surface', 'nav-surface'], ['nav-label', 'nav-surface'], ['nav-on-active', 'nav-active'],
 ];
 // Controls and focus indicators against what surrounds them (WCAG 1.4.11).
-const NON_TEXT = [['primary', 'surface'], ['primary', 'surface-container-low'], ['focus-ring', 'surface'], ['nav-focus', 'nav-surface']];
+const NON_TEXT = [['primary', 'surface'], ['primary', 'surface-container-low'], ['focus-ring', 'surface'], ['nav-focus', 'nav-surface'],
+  // Field and outlined-button borders must stay visible on every surface they sit on.
+  ['outline', 'surface'], ['outline', 'surface-container-low'], ['outline', 'surface-container']];
 
 test('every theme and accent keeps AA contrast: 4.5:1 for text, 3:1 for controls and focus', () => {
   const failures = [];

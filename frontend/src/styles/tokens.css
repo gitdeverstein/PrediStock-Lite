@@ -26,7 +26,7 @@
     --md-on-surface-variant: hsl(190 10% 36%);
 
     /* Lines */
-    --md-outline: hsl(166 10% 73%);
+    --md-outline: hsl(168 8% 51%);
     --md-outline-variant: hsl(166 11% 86%);
 
     /* Primary (teal) */
@@ -36,9 +36,15 @@
     --md-on-primary-container: hsl(179 65% 19%);
     --md-focus-ring: hsl(178 68% 33%);
 
-    /* Error */
+    /* Error and status colours */
     --md-error: hsl(0 72% 45%);
     --md-on-error: hsl(0 0% 100%);
+    --md-success: hsl(158 72% 27%);
+    --md-on-success: hsl(0 0% 100%);
+    --md-warning: hsl(43 96% 51%);
+    --md-on-warning: hsl(28 85% 16%);
+    --md-prediction: hsl(252 58% 54%);
+    --md-on-prediction: hsl(0 0% 100%);
 
     /* Brand ink: headings, active tabs, product links, metric icons */
     --md-brand-ink: #184942;
@@ -178,6 +184,12 @@
 
     --md-error: hsl(0 80% 72%);
     --md-on-error: hsl(0 70% 14%);
+    --md-success: hsl(152 50% 58%);
+    --md-on-success: hsl(155 70% 10%);
+    --md-warning: hsl(43 90% 62%);
+    --md-on-warning: hsl(28 85% 12%);
+    --md-prediction: hsl(252 85% 80%);
+    --md-on-prediction: hsl(252 60% 18%);
 
     --md-shadow-soft: 0 1px 3px 0 hsl(0 0% 0% / 0.45), 0 1px 2px 0 hsl(0 0% 0% / 0.3);
   }

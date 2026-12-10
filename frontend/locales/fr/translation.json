@@ -64,5 +64,16 @@
       "passwordMismatch": "Les mots de passe ne correspondent pas.",
       "setupKeyRequired": "La clé d'installation est requise."
     }
+  },
+  "ui": {
+    "searchBar": {
+      "clear": "Effacer la recherche"
+    },
+    "theme": {
+      "label": "Thème",
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système"
+    }
   }
 }

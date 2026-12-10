@@ -64,5 +64,16 @@
       "passwordMismatch": "Passwords do not match.",
       "setupKeyRequired": "Setup key is required."
     }
+  },
+  "ui": {
+    "searchBar": {
+      "clear": "Clear search"
+    },
+    "theme": {
+      "label": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    }
   }
 }
