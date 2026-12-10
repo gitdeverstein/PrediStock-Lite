@@ -79,7 +79,7 @@ export default function RemboursementsPage() {
   }
 
   const sourceLabel = (source: string) =>
-    source === "Vente" ? t("refunds.sources.sale") : source === "Achat" ? t("refunds.sources.purchase") : source
+    source === "Vente" ? t("refunds.sources.sale") : source === "Achat" ? t("refunds.sources.purchase") : source === "Retour" ? t("refunds.sources.return") : source
 
   const filterOptions: { value: SourceFilter; label: string }[] = [
     { value: "", label: t("refunds.filters.all") },

@@ -1050,7 +1050,8 @@
     },
     "sources": {
       "sale": "Vente",
-      "purchase": "Achat"
+      "purchase": "Achat",
+      "return": "Retour"
     },
     "status": {
       "settled": "Réglé",
