@@ -257,8 +257,8 @@ export default function Forecasting(): React.JSX.Element {
               xAxisKey="month"
               lines={[
                 { key: "stock_prevu", name: "Stock prévu",  color: "rgb(67, 110, 240)" },
-                { key: "import_qty",  name: "Import prévu", color: "hsl(var(--success))" },
-                { key: "export_qty",  name: "Export prévu", color: "hsl(var(--destructive))" },
+                { key: "import_qty",  name: "Import prévu", color: "var(--success)" },
+                { key: "export_qty",  name: "Export prévu", color: "var(--destructive)" },
               ]}
               height={400}
             />

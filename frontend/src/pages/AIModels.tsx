@@ -449,8 +449,8 @@ export default function AIModels() {
                               key: "value", 
                               name: "Valeur", 
                               color: model.name === "XGBoost" ? "rgba(251, 255, 0, 0.7)" :
-                                    model.name === "RegressionLineaire" ? "hsl(var(--warning))" :
-                                    model.name === "Ridge" ? "hsl(var(--success))" : "rgba(216, 65, 65, 0.7)"
+                                    model.name === "RegressionLineaire" ? "var(--warning)" :
+                                    model.name === "Ridge" ? "var(--success)" : "rgba(216, 65, 65, 0.7)"
                             }
                           ]}
                         />

@@ -77,8 +77,8 @@ export function ProductAnalyticsPanel({ analyticsSearchTerm, revenueError, reven
                       xAxisKey="period"
                       bars={[
                         { key: "inbound", name: "Entrées", color: "rgb(67, 110, 240)" },
-                        { key: "outbound", name: "Sorties", color: "hsl(var(--destructive))" },
-                        { key: "net", name: "Net", color: "hsl(var(--success))" },
+                        { key: "outbound", name: "Sorties", color: "var(--destructive)" },
+                        { key: "net", name: "Net", color: "var(--success)" },
                       ]}
                       height={350}
                     />
@@ -118,8 +118,8 @@ export function ProductAnalyticsPanel({ analyticsSearchTerm, revenueError, reven
                           xAxisKey="product"
                           bars={[
                             { key: "inbound", name: "Entrées", color: "rgb(67, 110, 240)" },
-                            { key: "outbound", name: "Sorties", color: "hsl(var(--destructive))" },
-                            { key: "net", name: "Net", color: "hsl(var(--success))" },
+                            { key: "outbound", name: "Sorties", color: "var(--destructive)" },
+                            { key: "net", name: "Net", color: "var(--success)" },
                           ]}
                           height={350}
                         />
@@ -151,7 +151,7 @@ export function ProductAnalyticsPanel({ analyticsSearchTerm, revenueError, reven
                             .filter(k => k !== "month" && k !== "actual")
                             .map((key, i) => ({
                               key, name: key,
-                              color: ["rgb(67,110,240)", "hsl(var(--success))", "hsl(var(--warning))", "hsl(var(--destructive))"][i % 4],
+                              color: ["rgb(67,110,240)", "var(--success)", "var(--warning)", "var(--destructive)"][i % 4],
                             }))
                     }
                     height={400}

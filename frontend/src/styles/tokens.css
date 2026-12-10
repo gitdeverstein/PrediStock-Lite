@@ -1,0 +1,68 @@
+/*
+ * Design tokens (Material 3 inspired) — single source for colours, radii, elevation and motion.
+ *
+ * Values come from the teal palette actually shown in the operations shell (formerly hard-coded
+ * in `.ops-shell`, operations.css). Components should not read these directly: they go through the
+ * shadcn compatibility variables (`--background`, `--card`, `--primary`…) and Tailwind utilities.
+ *
+ * Kept in `@layer base` so that later, layered overrides (accent classes, dark theme) can win.
+ */
+@layer base {
+  :root {
+    /* Surfaces, lowest to highest emphasis */
+    --md-surface: hsl(54 20% 97%);
+    --md-surface-container-lowest: hsl(0 0% 100%);
+    --md-surface-container-low: hsl(0 0% 100%);
+    --md-surface-container: hsl(170 13% 94%);
+    --md-surface-container-high: hsl(170 24% 92%);
+    --md-surface-container-highest: hsl(168 16% 88%);
+    --md-on-surface: hsl(190 24% 14%);
+    --md-on-surface-variant: hsl(190 10% 36%);
+
+    /* Lines */
+    --md-outline: hsl(166 10% 73%);
+    --md-outline-variant: hsl(166 11% 86%);
+
+    /* Primary (teal) */
+    --md-primary: hsl(179 65% 24%);
+    --md-on-primary: hsl(0 0% 100%);
+    --md-primary-container: hsl(170 24% 92%);
+    --md-on-primary-container: hsl(179 65% 19%);
+    --md-focus-ring: hsl(178 68% 33%);
+
+    /* Brand ink: headings, active tabs, product links, metric icons */
+    --md-brand-ink: #184942;
+    --md-brand-ink-container: #e5f0ec;
+
+    /* Navigation rail (dark surface in the light theme) */
+    --md-nav-surface: hsl(176 28% 13%);
+    --md-nav-on-surface: hsl(166 20% 93%);
+    --md-nav-active: hsl(173 28% 22%);
+    --md-nav-on-active: hsl(167 30% 97%);
+    --md-nav-outline: hsl(174 16% 26%);
+    --md-nav-focus: hsl(166 60% 65%);
+    --md-nav-label: #a6bfb7;
+
+    /* State layers: share of the "on" colour mixed over a container */
+    --md-state-hover: 8%;
+    --md-state-focus: 10%;
+    --md-state-pressed: 12%;
+
+    /* Shape */
+    --md-radius-sm: 0.5rem;
+    --md-radius-md: 0.75rem;
+    --md-radius-lg: 1rem;
+    --md-radius-xl: 1.75rem;
+    --md-radius-full: 9999px;
+
+    /* Elevation: reserved for popovers and dialogs */
+    --md-shadow-soft: 0 1px 3px 0 hsl(215 25% 27% / 0.1), 0 1px 2px 0 hsl(215 25% 27% / 0.06);
+
+    /* Motion */
+    --md-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --md-ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --md-duration-short: 150ms;
+    --md-duration-medium: 200ms;
+    --md-duration-long: 250ms;
+  }
+}

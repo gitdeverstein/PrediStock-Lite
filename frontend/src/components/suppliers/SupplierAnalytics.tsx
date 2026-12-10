@@ -57,7 +57,7 @@ export function SupplierAnalytics({ suppliers, search, onSearch }: SupplierAnaly
               <BarChart
                 data={leadTimeData}
                 xAxisKey="name"
-                bars={[{ key: "leadTime", name: "Lead Time (days)", color: "hsl(var(--primary))" }]}
+                bars={[{ key: "leadTime", name: "Lead Time (days)", color: "var(--primary)" }]}
                 height={320}
               />
             </CardContent>
@@ -72,8 +72,8 @@ export function SupplierAnalytics({ suppliers, search, onSearch }: SupplierAnaly
                 data={orderRangeData}
                 xAxisKey="name"
                 bars={[
-                  { key: "minOrderQuantity", name: "Minimum", color: "hsl(var(--secondary))" },
-                  { key: "maxOrderQuantity", name: "Maximum", color: "hsl(var(--primary))" },
+                  { key: "minOrderQuantity", name: "Minimum", color: "var(--secondary)" },
+                  { key: "maxOrderQuantity", name: "Maximum", color: "var(--primary)" },
                 ]}
                 height={320}
               />

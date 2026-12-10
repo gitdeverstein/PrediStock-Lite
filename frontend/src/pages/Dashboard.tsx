@@ -329,7 +329,7 @@ export default function Dashboard() {
                     xAxisKey="product"
                     bars={[
                       { key: "current", name: "Stock Actuel", color: "#24665b", tooltip: (value) => `Stock actuel : ${value} unités` },
-                      { key: "critical", name: "Seuil Critique", color: "hsl(var(--destructive))", tooltip: (value) => `Seuil critique : ${value} unités` }
+                      { key: "critical", name: "Seuil Critique", color: "var(--destructive)", tooltip: (value) => `Seuil critique : ${value} unités` }
                     ]}
                     height={320} showLegend showGrid showTooltip className="mt-4"
                     xAxisProps={{ angle: -45, textAnchor: "end", dominantBaseline: "auto", fontSize: 12, interval: 0, dy: 8, dx: -8 }}

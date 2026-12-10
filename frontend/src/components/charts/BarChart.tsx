@@ -123,7 +123,7 @@ export function BarChart({
           {showTooltip && (
             <Tooltip 
               content={<CustomTooltip bars={bars} />}
-              cursor={{ fill: 'hsl(var(--muted)/0.1)' }}
+              cursor={{ fill: 'color-mix(in srgb, var(--muted) 10%, transparent)' }}
             />
           )}
           {showLegend && (
