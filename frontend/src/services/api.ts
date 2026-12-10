@@ -11,7 +11,11 @@ import { interpretAdminPortalResponse, type AdminPortalResult } from "@/lib/admi
 export const catalogueUrl = (endpoint = "") => `${API_BASE_URL}/catalogue${endpoint}`;
 
 // notifySuccess: false for reads and availability checks, where the backend's success message is noise.
-export const handleHttpErrors = async (response: Response, { notifySuccess = true }: { notifySuccess?: boolean } = {}) => {
+// notifyError: false when the caller shows its own translated error (the error is still thrown).
+export const handleHttpErrors = async (
+  response: Response,
+  { notifySuccess = true, notifyError = true }: { notifySuccess?: boolean; notifyError?: boolean } = {},
+) => {
   const text = await response.text();
   let data;
   try {
@@ -35,21 +39,23 @@ export const handleHttpErrors = async (response: Response, { notifySuccess = tru
       errorMessage = `${errorMessage}\n${errorDetails.join("\n")}`;
     }
 
-    switch (response.status) {
-      case 400:
-        ToastService.error(errorMessage);
-        break;
-      case 401:
-        ToastService.error(i18next.t('errors.unauthorized', { message: errorMessage }));
-        break;
-      case 403:
-        ToastService.error(i18next.t('errors.forbidden', { message: errorMessage }));
-        break;
-      case 404:
-        ToastService.error(i18next.t('errors.notFound', { message: errorMessage }));
-        break;
-      default:
-        ToastService.error(errorMessage);
+    if (notifyError) {
+      switch (response.status) {
+        case 400:
+          ToastService.error(errorMessage);
+          break;
+        case 401:
+          ToastService.error(i18next.t('errors.unauthorized', { message: errorMessage }));
+          break;
+        case 403:
+          ToastService.error(i18next.t('errors.forbidden', { message: errorMessage }));
+          break;
+        case 404:
+          ToastService.error(i18next.t('errors.notFound', { message: errorMessage }));
+          break;
+        default:
+          ToastService.error(errorMessage);
+      }
     }
     throw new Error(errorMessage);
   }
@@ -322,7 +328,7 @@ export const SupplierService = {
         },
         body: JSON.stringify(transformedData),
       });
-      return handleHttpErrors(response);
+      return handleHttpErrors(response, { notifySuccess: false, notifyError: false });
     } catch (error) {
       console.error("Création du fournisseur échouée:", error);
       throw error;
@@ -358,7 +364,7 @@ export const SupplierService = {
           body: JSON.stringify(transformedData),
         },
       );
-      return handleHttpErrors(response);
+      return handleHttpErrors(response, { notifySuccess: false, notifyError: false });
     } catch (error) {
       console.error("Mise à jour du fournisseur échouée:", error);
       throw error;
