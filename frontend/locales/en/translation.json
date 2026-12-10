@@ -709,8 +709,7 @@
     "tabs": {
       "label": "Forecast results",
       "recommendations": "Recommendations",
-      "predictions": "Detailed predictions",
-      "seasonality": "Seasonality"
+      "predictions": "Detailed predictions"
     },
     "recommendations": {
       "title": "Replenishment recommendations",
@@ -770,11 +769,6 @@
       "summary_one": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} prediction",
       "summary_other": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} predictions",
       "pagination": "Predictions pagination"
-    },
-    "seasonality": {
-      "title": "Seasonality",
-      "description": "Seasonal trends and recurring cycles.",
-      "unavailable": "Seasonality analysis is not available yet."
     },
     "toasts": {
       "launchedTitle": "Forecasts started",

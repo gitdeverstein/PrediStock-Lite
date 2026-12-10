@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect } from "react"
 import { Trans, useTranslation } from "react-i18next"
-import { Brain, TrendingUp, Target, RefreshCw, CheckCircle, Play, LoaderCircle, CalendarClock } from "lucide-react"
+import { Brain, TrendingUp, Target, RefreshCw, CheckCircle, Play, LoaderCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -231,10 +231,9 @@ export default function Forecasting(): React.JSX.Element {
 
       {/* ── Résultats ── */}
       <Tabs defaultValue="recommendations" className="space-y-4">
-        <TabsList className="ops-tabs grid h-auto w-full grid-cols-3 gap-1 [&>button]:whitespace-normal [&>button]:break-words max-sm:[&>button]:px-1 max-sm:[&>button]:text-xs" aria-label={t("forecasting.tabs.label")}>
+        <TabsList className="ops-tabs grid h-auto w-full grid-cols-2 gap-1 [&>button]:whitespace-normal [&>button]:break-words max-sm:[&>button]:px-1 max-sm:[&>button]:text-xs" aria-label={t("forecasting.tabs.label")}>
           <TabsTrigger value="recommendations">{t("forecasting.tabs.recommendations")}</TabsTrigger>
           <TabsTrigger value="predictions">{t("forecasting.tabs.predictions")}</TabsTrigger>
-          <TabsTrigger value="seasonality">{t("forecasting.tabs.seasonality")}</TabsTrigger>
         </TabsList>
 
         {/* Recommandations */}
@@ -379,20 +378,6 @@ export default function Forecasting(): React.JSX.Element {
                       components={{ strong: <span className="font-medium text-foreground" /> }} />} />
                 </>
               )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="seasonality">
-          <Card className="ops-surface">
-            <CardHeader>
-              <CardTitle>{t("forecasting.seasonality.title")}</CardTitle>
-              <CardDescription>{t("forecasting.seasonality.description")}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="flex items-center gap-2 text-muted-foreground">
-                <CalendarClock className="h-4 w-4" aria-hidden="true" />{t("forecasting.seasonality.unavailable")}
-              </p>
             </CardContent>
           </Card>
         </TabsContent>

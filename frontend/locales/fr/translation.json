@@ -709,8 +709,7 @@
     "tabs": {
       "label": "Résultats des prévisions",
       "recommendations": "Recommandations",
-      "predictions": "Prédictions détaillées",
-      "seasonality": "Saisonnalité"
+      "predictions": "Prédictions détaillées"
     },
     "recommendations": {
       "title": "Recommandations de réapprovisionnement",
@@ -770,11 +769,6 @@
       "summary_one": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} prédiction",
       "summary_other": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} prédictions",
       "pagination": "Pagination des prédictions"
-    },
-    "seasonality": {
-      "title": "Saisonnalité",
-      "description": "Tendances saisonnières et cycles récurrents.",
-      "unavailable": "L’analyse de saisonnalité n’est pas encore disponible."
     },
     "toasts": {
       "launchedTitle": "Prévisions lancées",
