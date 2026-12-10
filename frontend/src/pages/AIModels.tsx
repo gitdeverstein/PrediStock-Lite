@@ -5,7 +5,8 @@ import { Brain, BarChart3, Timer, TrendingUp } from "lucide-react";
 import "@/operations.css"
 import { Button } from "@/components/ui/button"
 import { OperationsHeading, OperationsMetric } from "@/components/operations/OperationsUI"
-import { formatDateTime } from "@/components/achat-vente/format"
+import { formatDateTime, formatNumber } from "@/components/achat-vente/format"
+const fixed = (n: number, digits: number) => formatNumber(n, { minimumFractionDigits: digits, maximumFractionDigits: digits })
 import api from '@/lib/api-client'
 
 import { useToast } from "@/components/ui/use-toast"
@@ -122,7 +123,7 @@ export default function AIModels() {
     (current.metrics?.score_pondere ?? -Infinity) > (best?.metrics?.score_pondere ?? -Infinity) ? current : best, models[0])
   const stableModel = models.reduce<Model | undefined>((best, current) =>
     (current.metrics?.RMSE ?? Infinity) < (best?.metrics?.RMSE ?? Infinity) ? current : best, models[0])
-  const seconds = (value: number | undefined) => value === undefined ? "—" : t("aiModels.metrics.seconds", { value: value.toFixed(1) })
+  const seconds = (value: number | undefined) => value === undefined ? "—" : t("aiModels.metrics.seconds", { value: fixed(value, 1) })
 
   return (
     <div className="ops-page space-y-6">
@@ -139,7 +140,7 @@ export default function AIModels() {
 
       <div className="ops-grid" role="group" aria-label={t("aiModels.metrics.label")}>
         <OperationsMetric label={t("aiModels.metrics.active")} value={performance?.activeModels ?? 0} icon={<Brain />} />
-        <OperationsMetric label={t("aiModels.metrics.meanScore")} value={performance?.meanScore?.toFixed(4) ?? "—"}
+        <OperationsMetric label={t("aiModels.metrics.meanScore")} value={performance?.meanScore != null ? fixed(performance.meanScore, 4) : "—"}
           note={t("aiModels.metrics.meanScoreNote")} icon={<BarChart3 />} />
         <OperationsMetric label={t("aiModels.metrics.predictions")} value={performance?.predictionsMade ?? 0} icon={<TrendingUp />} />
         <OperationsMetric label={t("aiModels.metrics.duration")} value={seconds(performance?.trainingTime ?? 0)} icon={<Timer />} />
@@ -176,12 +177,12 @@ export default function AIModels() {
                     <td className={TD}>
                       <span className="ops-pill" data-tone={STATE_TONE[model.status] ?? "neutral"}>{t(`aiModels.states.${stateKey(model.status)}`)}</span>
                     </td>
-                    <td className={`${TD} text-right tabular-nums`}>{model.metrics?.MAE.toFixed(4) ?? "—"}</td>
-                    <td className={`${TD} text-right tabular-nums`}>{model.metrics?.RMSE.toFixed(4) ?? "—"}</td>
-                    <td className={`${TD} text-right tabular-nums`}>{model.metrics ? `${model.metrics.MAPE.toFixed(2)} %` : "—"}</td>
+                    <td className={`${TD} text-right tabular-nums`}>{model.metrics ? fixed(model.metrics.MAE, 4) : "—"}</td>
+                    <td className={`${TD} text-right tabular-nums`}>{model.metrics ? fixed(model.metrics.RMSE, 4) : "—"}</td>
+                    <td className={`${TD} text-right tabular-nums`}>{model.metrics ? `${fixed(model.metrics.MAPE, 2)} %` : "—"}</td>
                     <td className={`${TD} text-right`}>
                       {model.metrics
-                        ? <span className="ops-pill tabular-nums" data-tone={scoreTone(model.metrics.score_pondere)}>{model.metrics.score_pondere.toFixed(4)}</span>
+                        ? <span className="ops-pill tabular-nums" data-tone={scoreTone(model.metrics.score_pondere)}>{fixed(model.metrics.score_pondere, 4)}</span>
                         : "—"}
                     </td>
                     <td className={`${TD} whitespace-nowrap text-muted-foreground`}>
@@ -200,7 +201,7 @@ export default function AIModels() {
           <h2 id="models-evaluation" className="ops-section-title">{t("aiModels.evaluation.title")}</h2>
           <Facts items={[
             { label: t("aiModels.evaluation.aggregation"), value: performance?.aggregation || "—" },
-            { label: t("aiModels.evaluation.meanScore"), value: performance?.meanScore?.toFixed(4) ?? "—" },
+            { label: t("aiModels.evaluation.meanScore"), value: performance?.meanScore != null ? fixed(performance.meanScore, 4) : "—" },
             { label: t("aiModels.evaluation.duration"), value: seconds(performance?.trainingTime) },
             { label: t("aiModels.evaluation.run"), value: <span className="font-mono text-xs">{performance?.run_id ?? t("aiModels.evaluation.none")}</span> },
           ]} />

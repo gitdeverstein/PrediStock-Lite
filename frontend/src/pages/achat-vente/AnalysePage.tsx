@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
 import { SearchBar } from "@/components/ui/search-bar"
 import { OperationsHeading, OperationsMetric } from "@/components/operations/OperationsUI"
-import { formatAmount as fmt } from "@/components/achat-vente/format"
+import { formatAmount as fmt, formatDateWith } from "@/components/achat-vente/format"
 import type { BonCommande, DonneeVente, Remboursement } from "@/types/achatVente"
 
 type Flow = "tous" | "achats" | "ventes" | "remboursements"
@@ -40,14 +40,14 @@ function buildComparison(
     try {
       const d = new Date(c.creer_le)
       const k = groupBy === 'day' 
-        ? d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })
-        : d.toLocaleDateString("fr-FR", { month: "short", year: "2-digit" })
+        ? formatDateWith(d, { day: "2-digit", month: "short" })
+        : formatDateWith(d, { month: "short", year: "2-digit" })
       
       const sortKey = groupBy === 'day'
         ? d.toISOString().split('T')[0]
         : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`
 
-      if (!map[sortKey]) map[sortKey] = { date: k, fullDate: d.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }), achats: 0, ventes: 0, remboursements: 0, products: [] }
+      if (!map[sortKey]) map[sortKey] = { date: k, fullDate: formatDateWith(d, { day: "2-digit", month: "long", year: "numeric" }), achats: 0, ventes: 0, remboursements: 0, products: [] }
       map[sortKey].achats += Number(c.montant_total || 0)
       
       c.lignes?.forEach(l => {
@@ -63,14 +63,14 @@ function buildComparison(
     try {
       const d = new Date(v.date_vente)
       const k = groupBy === 'day' 
-        ? d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })
-        : d.toLocaleDateString("fr-FR", { month: "short", year: "2-digit" })
+        ? formatDateWith(d, { day: "2-digit", month: "short" })
+        : formatDateWith(d, { month: "short", year: "2-digit" })
 
       const sortKey = groupBy === 'day'
         ? d.toISOString().split('T')[0]
         : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`
 
-      if (!map[sortKey]) map[sortKey] = { date: k, fullDate: d.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }), achats: 0, ventes: 0, remboursements: 0, products: [] }
+      if (!map[sortKey]) map[sortKey] = { date: k, fullDate: formatDateWith(d, { day: "2-digit", month: "long", year: "numeric" }), achats: 0, ventes: 0, remboursements: 0, products: [] }
       map[sortKey].ventes += Number(v.montant_total || 0)
 
       v.lignes?.forEach(l => {
@@ -86,14 +86,14 @@ function buildComparison(
      try {
        const d = new Date(r.date_remboursement)
        const k = groupBy === 'day' 
-         ? d.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })
-         : d.toLocaleDateString("fr-FR", { month: "short", year: "2-digit" })
+         ? formatDateWith(d, { day: "2-digit", month: "short" })
+         : formatDateWith(d, { month: "short", year: "2-digit" })
 
        const sortKey = groupBy === 'day'
          ? d.toISOString().split('T')[0]
          : `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`
 
-       if (!map[sortKey]) map[sortKey] = { date: k, fullDate: d.toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" }), achats: 0, ventes: 0, remboursements: 0, products: [] }
+       if (!map[sortKey]) map[sortKey] = { date: k, fullDate: formatDateWith(d, { day: "2-digit", month: "long", year: "numeric" }), achats: 0, ventes: 0, remboursements: 0, products: [] }
        map[sortKey].remboursements += Number(r.montant || 0)
      } catch (e) { console.error("Date error", e) }
   })

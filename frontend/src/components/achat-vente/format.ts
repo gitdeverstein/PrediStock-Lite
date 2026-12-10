@@ -1,19 +1,35 @@
+import i18next from "i18next"
 import type { TFunction } from "i18next"
+
+/** Locale Intl de la langue active ; tout ce qui n'est pas l'anglais retombe sur le français. */
+export function appLocale(): string {
+  return i18next.resolvedLanguage === "en" ? "en-US" : "fr-FR"
+}
+
+/** Nombre formaté selon la langue active. */
+export function formatNumber(n: number | string, options?: Intl.NumberFormatOptions): string {
+  return new Intl.NumberFormat(appLocale(), options).format(Number(n))
+}
 
 /** Montant en ariary, sans décimales. */
 export function formatAmount(n: number | string): string {
-  return new Intl.NumberFormat("fr-MG", { maximumFractionDigits: 0 }).format(Number(n)) + " Ar"
+  return formatNumber(n, { maximumFractionDigits: 0 }) + " Ar"
+}
+
+/** Date selon la langue active ; « — » si absente ou invalide. */
+export function formatDateWith(s: string | number | Date | null | undefined, options: Intl.DateTimeFormatOptions): string {
+  if (s === null || s === undefined || s === "") return "—"
+  const d = s instanceof Date ? s : new Date(s)
+  return Number.isFinite(d.getTime()) ? d.toLocaleDateString(appLocale(), options) : "—"
 }
 
 export function formatDate(s: string | null | undefined): string {
-  if (!s) return "—"
-  return new Date(s).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })
+  return formatDateWith(s, { day: "2-digit", month: "short", year: "numeric" })
 }
 
 /** Date et heure courtes, pour les journaux de transactions. */
 export function formatDateTime(s: string | null | undefined): string {
-  if (!s) return "—"
-  return new Date(s).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+  return formatDateWith(s, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
 }
 
 /** Valeurs de mode de paiement envoyées à l'API ; les noms de marque ne se traduisent pas. */

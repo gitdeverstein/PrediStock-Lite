@@ -3,10 +3,9 @@ import { useTranslation } from "react-i18next"
 import { ArrowDownLeft, ArrowUpRight, ArrowRight, Package } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { StockMouvement } from "@/types/types"
+import { formatDateWith, formatNumber } from "@/components/achat-vente/format"
 
 const MOVEMENT_TYPES = ["IN", "OUT", "RETURN", "SCRAP", "ADJUSTMENT", "ALLOCATION"]
-const number = new Intl.NumberFormat('fr-FR')
-const date = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
 
 export type RecentMovement = StockMouvement & { produit_display_name?: string; produit_name?: string; produit_dv_name?: string }
 
@@ -28,9 +27,9 @@ export function RecentMovements({ rows, loading, failed }: { rows: RecentMovemen
           <span className="ops-metric-icon" aria-hidden="true"><Icon /></span>
           <div className="min-w-0 flex-1">
             <p className="break-words font-semibold">{row.produit_display_name || row.produit_dv_name || row.produit_name || row.product_name || row.produit_nom || row.product_details?.name || (row.produit ? t("movements.productNumber", { id: row.produit }) : t("movements.productUnknown"))}</p>
-            <p className="text-xs text-muted-foreground">{type}{Number.isFinite(time.getTime()) ? ` · ${date.format(time)}` : ''}</p>
+            <p className="text-xs text-muted-foreground">{type}{Number.isFinite(time.getTime()) ? ` · ${formatDateWith(time, { day: 'numeric', month: 'short' })}` : ''}</p>
           </div>
-          <span className="shrink-0 font-semibold tabular-nums">{number.format(row.quantity)}</span>
+          <span className="shrink-0 font-semibold tabular-nums">{formatNumber(row.quantity)}</span>
         </li>
       })}</ul>}
   </section>

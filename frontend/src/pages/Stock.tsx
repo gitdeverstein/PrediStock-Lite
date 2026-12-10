@@ -28,6 +28,7 @@ import API from '@/lib/api-client'
 import { exportToCSV } from "@/utils/csvUtils"
 import { toast } from "@/hooks/use-toast"
 import { Category, StockMouvement, PDV, StockTrendPoint } from "@/types/types"
+import { formatAmount, formatDateWith, formatNumber } from "@/components/achat-vente/format"
 
 
 type Movement = StockMouvement & {
@@ -174,7 +175,7 @@ export default function Stock() {
     if (seuilHistorique.length === 0) return []
     return seuilHistorique.map((entry) => ({
       month: entry.date
-        ? new Date(entry.date).toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' })
+        ? formatDateWith(entry.date, { month: 'short', year: '2-digit' })
         : entry.periode || "—",
       stock: entry.total_stock ?? entry.quantite ?? entry.valeur ?? 0,
     }))
@@ -242,7 +243,7 @@ export default function Stock() {
   }
 
   const formatCurrency = (value: number) =>
-    value.toLocaleString('fr-MG', { maximumFractionDigits: 0 }) + ' Ar'
+    formatAmount(value)
 
   const formatMvtType = (type: string | null) => {
     if (!type) return "—"
@@ -435,7 +436,7 @@ export default function Stock() {
   }, [historyTotalPages, filteredMovements.length])
 
   const share = (part: number) => stats
-    ? ((part * 100) / Math.max(stats.total_produits, 1)).toLocaleString('fr-FR', { maximumFractionDigits: 1 })
+    ? formatNumber((part * 100) / Math.max(stats.total_produits, 1), { maximumFractionDigits: 1 })
     : "0"
   const retryLabel = t("stock.retry")
 

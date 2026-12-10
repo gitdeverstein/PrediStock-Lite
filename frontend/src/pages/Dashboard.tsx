@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { DashboardSkeleton } from "@/components/SkeletonLoader"
+import { formatAmount, formatNumber } from "@/components/achat-vente/format"
 
 interface ProductData {
   id: number
@@ -170,8 +171,8 @@ export default function Dashboard() {
       )}
 
       <div className="ops-grid" role="group" aria-label={t("dashboard.metrics.label")}>
-        <OperationsMetric label={t("dashboard.metrics.activeProducts")} value={stats?.total_produits?.toLocaleString('fr-FR') ?? '—'} icon={<Package />} />
-        <OperationsMetric label={t("dashboard.metrics.stockValue")} value={stats?.total_stock_value != null ? `${Number(stats.total_stock_value).toLocaleString('fr-FR')} Ar` : '—'} icon={<Wallet />} />
+        <OperationsMetric label={t("dashboard.metrics.activeProducts")} value={stats?.total_produits != null ? formatNumber(stats.total_produits) : '—'} icon={<Package />} />
+        <OperationsMetric label={t("dashboard.metrics.stockValue")} value={stats?.total_stock_value != null ? formatAmount(stats.total_stock_value) : '—'} icon={<Wallet />} />
         <OperationsMetric label={t("dashboard.metrics.outOfStock")} value={stats?.total_stock_rupture ?? '—'} icon={<AlertTriangle />} note={t("dashboard.metrics.outOfStockNote")} />
       </div>
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">

@@ -30,6 +30,7 @@ import { Category, ProductStats, InventaireItem, HistoriqueInventaire } from '@/
 import { toast } from '@/components/ui/use-toast'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
+import { formatNumber } from "@/components/achat-vente/format"
 
 type Product = {
   id: number
@@ -66,7 +67,7 @@ function getStockStatus(current_stock: number, stock_threshold: number): "ruptur
 
 const MetricCardsStats = ({ stats }: { stats: ProductStats }) => {
   const { t } = useTranslation()
-  const share = stats.total_produits > 0 ? ((stats.total_stock_rupture * 100) / stats.total_produits).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : "0"
+  const share = stats.total_produits > 0 ? formatNumber((stats.total_stock_rupture * 100) / stats.total_produits, { maximumFractionDigits: 1 }) : "0"
   return (
     <div className="ops-grid" role="group" aria-label={t("products.metrics.label")}>
       <OperationsMetric label={t("products.metrics.references")} value={stats.total_produits?.toString() || "0"} icon={<Package />} />

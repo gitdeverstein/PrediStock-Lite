@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { OperationsHeading, OperationsMetric } from "@/components/operations/OperationsUI"
 import { SegmentFilter } from "@/components/achat-vente/LedgerUI"
-import { formatAmount, formatDateTime } from "@/components/achat-vente/format"
+import { formatAmount, formatDateTime, formatNumber } from "@/components/achat-vente/format"
 import { GenerateReportModal } from "@/components/GenerateReportModal"
 import { ReportsDetails } from "@/components/ReportsDetails"
 import { reportStatus, REPORT_STATUS_TONE } from "@/components/reportStatus"
@@ -150,9 +150,9 @@ export default function Reports() {
   }, 0)
 
   const formatSize = (kb: number) => {
-    if (kb >= 1024 * 1024) return `${(kb / (1024 * 1024)).toFixed(2)} GB`
-    if (kb >= 1024) return `${(kb / 1024).toFixed(2)} MB`
-    return `${kb.toFixed(2)} KB`
+    if (kb >= 1024 * 1024) return `${formatNumber(kb / (1024 * 1024), { maximumFractionDigits: 2 })} GB`
+    if (kb >= 1024) return `${formatNumber(kb / 1024, { maximumFractionDigits: 2 })} MB`
+    return `${formatNumber(kb, { maximumFractionDigits: 2 })} KB`
   }
 
   const fetchReports = async () => {

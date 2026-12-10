@@ -8,6 +8,7 @@ import { PageControls } from "@/components/operations/OperationsUI"
 import type { Product } from "@/hooks/useProducts"
 import type { Category } from "@/types/types"
 import { inventoryStatus } from "@/lib/inventory-status"
+import { formatNumber } from "@/components/achat-vente/format"
 
 type InventoryState = ReturnType<typeof inventoryStatus>
 
@@ -19,7 +20,7 @@ const STATES: Record<InventoryState, { key: string; tone: "danger" | "warning" |
   'En stock': { key: "stock.status.inStock", tone: "neutral" },
 }
 const STATE_ORDER: InventoryState[] = ['Rupture', 'Critique', 'Stock faible', 'En stock']
-const format = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 })
+const format = { format: (n: number) => formatNumber(n, { maximumFractionDigits: 3 }) }
 const pageSize = 20
 
 export function StockInventoryPanel({ products, categories, loading, failed, onRetry }: {

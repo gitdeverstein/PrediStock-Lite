@@ -12,6 +12,7 @@ import { toast } from "@/components/ui/use-toast"
 import recommendationService from "@/services/recommendationService"
 import { Recommendation, Prediction } from "@/types/types"
 import { isAxiosError } from "axios"
+import { formatDateWith, formatNumber } from "@/components/achat-vente/format"
 
 type RecommendationStatus = "critical" | "order_now" | "monitor" | "sufficient"
 type PillTone = "danger" | "warning" | "success" | "neutral"
@@ -143,7 +144,7 @@ export default function Forecasting(): React.JSX.Element {
     limit.setDate(limit.getDate() + days)
     filtered = filtered.filter(p => new Date(p.date_prediction) <= limit)
     return filtered.slice(0, 8).map(p => ({
-      month: new Date(p.date_prediction).toLocaleDateString('fr-FR', { month: 'short', day: 'numeric' }),
+      month: formatDateWith(p.date_prediction, { month: 'short', day: 'numeric' }),
       stock_prevu: p.stock_prevu,
       import_qty: p.import_qty,
       export_qty: p.export_qty,
@@ -286,7 +287,7 @@ export default function Forecasting(): React.JSX.Element {
                             <TableCell className="font-medium">{name}</TableCell>
                             <TableCell className="hidden text-right tabular-nums lg:table-cell">{rec.product_details?.current_stock ?? "—"}</TableCell>
                             <TableCell className="hidden text-right text-sm tabular-nums text-muted-foreground md:table-cell">
-                              {rec.date_prediction ? new Date(rec.date_prediction).toLocaleDateString('fr-FR') : "—"}
+                              {formatDateWith(rec.date_prediction, {})}
                             </TableCell>
                             <TableCell className="whitespace-nowrap text-right tabular-nums">
                               {days <= 0
@@ -295,7 +296,7 @@ export default function Forecasting(): React.JSX.Element {
                             </TableCell>
                             <TableCell className="hidden text-right font-semibold tabular-nums sm:table-cell">{rec.quantite_suggeree ?? "—"}</TableCell>
                             <TableCell className="hidden whitespace-nowrap text-right tabular-nums 2xl:table-cell">
-                              {rec.prix_estime ? t("forecasting.price", { price: rec.prix_estime.toLocaleString('fr-MG') }) : "—"}
+                              {rec.prix_estime ? t("forecasting.price", { price: formatNumber(rec.prix_estime) }) : "—"}
                             </TableCell>
                             <TableCell className="hidden text-sm capitalize 2xl:table-cell">{rec.type_recommandation || "—"}</TableCell>
                             <TableCell className="hidden lg:table-cell">{priorityPill(rec.priority)}</TableCell>
@@ -357,7 +358,7 @@ export default function Forecasting(): React.JSX.Element {
                         {pagedPredictions.map((pred, index) => (
                           <TableRow key={pred.id ?? `pred-${index}`}>
                             <TableCell className="font-medium">{pred.product_name || t("forecasting.productNumber", { id: pred.product })}</TableCell>
-                            <TableCell className="hidden tabular-nums md:table-cell">{new Date(pred.date_prediction).toLocaleDateString('fr-FR')}</TableCell>
+                            <TableCell className="hidden tabular-nums md:table-cell">{formatDateWith(pred.date_prediction, {})}</TableCell>
                             <TableCell className="text-right font-semibold tabular-nums">{pred.stock_prevu?.toFixed(0) ?? "—"}</TableCell>
                             <TableCell className="hidden text-right sm:table-cell"><span className="ops-delta" data-direction="in">+{pred.import_qty?.toFixed(0) ?? 0}</span></TableCell>
                             <TableCell className="hidden text-right sm:table-cell"><span className="ops-delta" data-direction="out">−{pred.export_qty?.toFixed(0) ?? 0}</span></TableCell>

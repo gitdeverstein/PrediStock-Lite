@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Label } from "@/components/ui/label"
 import { StockStatusFilter } from "@/hooks/useProducts";
+import { formatNumber } from "@/components/achat-vente/format";
 
 type Product = {
   id: number
@@ -180,7 +181,7 @@ export function ProductListPanel({ activeFilterCount, categories, currentPage, f
                           </div>
                         </TableCell>
                         <TableCell>{product.category ? (categories[product.category] || t("products.list.unknownCategory")) : t("products.list.uncategorized")}</TableCell>
-                        <TableCell className="text-right tabular-nums">{t("products.list.price", { price: parseFloat(product.price).toLocaleString('fr-FR') })}</TableCell>
+                        <TableCell className="text-right tabular-nums">{t("products.list.price", { price: formatNumber(parseFloat(product.price)) })}</TableCell>
                         <TableCell className="text-right tabular-nums">{product.current_stock}</TableCell>
                         <TableCell>{product.unite_mesure || "—"}</TableCell>
                         <TableCell>{getStatusBadge(product.current_stock, product.stock_threshold)}</TableCell>
