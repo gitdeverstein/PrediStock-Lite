@@ -79,7 +79,8 @@ class CategoryListSerializer(serializers.ModelSerializer):
 class SupplierSerializer(serializers.ModelSerializer):
     name = serializers.CharField(required=True, allow_blank=False)
     email = serializers.CharField(default="")
-    phone = serializers.CharField(default="")
+    # Optional, as on the model: an empty phone is stored as "" rather than rejected.
+    phone = serializers.CharField(default="", allow_blank=True)
     min_order_quantity = serializers.IntegerField(default=0)
     max_order_quantity = serializers.IntegerField(default=0)
     lead_time = serializers.IntegerField(default=0)
