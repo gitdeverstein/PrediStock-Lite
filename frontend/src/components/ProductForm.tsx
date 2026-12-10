@@ -473,7 +473,7 @@ export function ProductForm({ onClose, onSubmit, initialData, isDialog = false }
                   onChange={(e) => handleInputChange("unite_mesure", e.target.value)}
                 >
                   {unites_mesures.map((unite) => (
-                    <option key={unite.symbol} value={unite.symbol}>{unite.name} ({unite.symbol})</option>
+                    <option key={unite.symbol} value={unite.symbol}>{t(`units.${unite.symbol}`, { defaultValue: unite.name })} ({unite.symbol})</option>
                   ))}
                 </NativeSelect>
               </Field>

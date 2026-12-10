@@ -2305,5 +2305,25 @@
     "logoutFailedText": "The session is still open. Check your connection and try again.",
     "logoutDoneTitle": "Signed out",
     "logoutDoneText": "Your session has been closed."
+  },
+  "units": {
+    "kg": "Kilogram",
+    "g": "Gram",
+    "mg": "Milligram",
+    "t": "Tonne",
+    "L": "Litre",
+    "mL": "Millilitre",
+    "cL": "Centilitre",
+    "m³": "Cubic metre",
+    "m": "Metre",
+    "cm": "Centimetre",
+    "mm": "Millimetre",
+    "m²": "Square metre",
+    "pc": "Piece",
+    "pack": "Pack",
+    "Wh": "Watt-hour",
+    "kWh": "Kilowatt-hour",
+    "Go": "Gigabyte",
+    "To": "Terabyte"
   }
 }

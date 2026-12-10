@@ -143,6 +143,8 @@ test("template keys resolve for every value they can take", () => {
     ...["pdf", "excel", "csv"].map((key) => `reportsPage.formats.${key}`),
     ...["QUEUED", "RUNNING", "NEEDS_REVIEW", "DONE", "PARTIAL", "FAILED"].map((key) => `jobs.status.${key}`),
     ...["ocr", "forecast", "import"].map((key) => `jobs.kinds.${key}`),
+    // Every unit offered by the product form has a name in both languages.
+    ...[...fs.readFileSync(path.join(__dirname, "../src/types/unites_mesures.ts"), "utf8").matchAll(/"symbol":\s*"([^"]+)"/g)].map((m) => `units.${m[1]}`),
   ]
   for (const key of expansions) {
     for (const [name, locale] of Object.entries(locales)) assert.equal(typeof resolve(locale, key), "string", `"${key}" missing in ${name}`)
