@@ -67,6 +67,11 @@ const PILOT_FILES = [
   "src/components/ChatMessage.tsx",
   "src/components/ChatInput.tsx",
   "src/components/SkeletonLoader.tsx",
+  "src/components/CategoryForm.tsx",
+  "src/components/JobTray.tsx",
+  "src/components/ErrorBoundary.tsx",
+  "src/components/ui/sidebar.tsx",
+  "src/pages/Settings.tsx",
 ]
 
 /** Resolve a dotted key, accepting i18next plural forms (key_one, key_other). */
@@ -136,6 +141,8 @@ test("template keys resolve for every value they can take", () => {
     ...["done", "running", "failed", "unknown"].map((key) => `reportsPage.status.${key}`),
     ...["movements", "alerts", "forecast"].map((key) => `reportsPage.types.${key}`),
     ...["pdf", "excel", "csv"].map((key) => `reportsPage.formats.${key}`),
+    ...["QUEUED", "RUNNING", "NEEDS_REVIEW", "DONE", "PARTIAL", "FAILED"].map((key) => `jobs.status.${key}`),
+    ...["ocr", "forecast", "import"].map((key) => `jobs.kinds.${key}`),
   ]
   for (const key of expansions) {
     for (const [name, locale] of Object.entries(locales)) assert.equal(typeof resolve(locale, key), "string", `"${key}" missing in ${name}`)

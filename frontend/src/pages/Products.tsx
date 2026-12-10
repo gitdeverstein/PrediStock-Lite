@@ -399,7 +399,7 @@ export default function Products() {
     }
   }
 
-  const handleSubmitCategory = async (data: Category) => {
+  const handleSubmitCategory = async () => {
     setShowCategoryForm(false); setEditingCategory(null); refetch()
     try {
       const response = await categoryAPI.getCategories()
@@ -410,7 +410,7 @@ export default function Products() {
         setCategories(map)
       }
     } catch (e) { console.error("Erreur catégories:", e) }
-    toast({ title: t("products.toasts.successTitle"), description: t(data.id ? "products.toasts.categoryUpdated" : "products.toasts.categoryCreated", { name: data.name }) })
+    // CategoryForm already announced the save (created or updated): no second toast here.
   }
 
   const handleSubmitProduct = async (data: FormData | Record<string, unknown>) => {

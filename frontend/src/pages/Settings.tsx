@@ -13,6 +13,9 @@ import { Label } from "@/components/ui/label"
 import { OperationsHeading } from "@/components/operations/OperationsUI"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
 
+/** Each language is named in itself, so it can be found whatever the current language. */
+const LANGUAGES = [{ code: "fr", name: "Français" }, { code: "en", name: "English" }] as const
+
 export default function Settings() {
   const { t } = useTranslation()
   const id = useId()
@@ -118,6 +121,20 @@ export default function Settings() {
               <ThemeToggle />
               <p className="text-xs text-muted-foreground">{t("settingsPage.appearance.themeHint")}</p>
             </div>
+            <fieldset className="mb-6 space-y-2">
+              <legend className="mb-2 text-sm font-medium">{t("settingsPage.language.label")}</legend>
+              <div className="flex flex-wrap gap-2">
+                {LANGUAGES.map(({ code, name }) => (
+                  <label key={code} lang={code}
+                    className="flex min-h-10 cursor-pointer items-center gap-2 rounded-(--md-radius-md) border px-3 text-sm transition-colors hover:bg-(--md-surface-container-low) has-checked:border-(--md-primary) has-checked:bg-(--md-primary-container) has-checked:text-(--md-on-primary-container)">
+                    <input type="radio" name={`${id}-language`} value={code} checked={settings.language === code}
+                      onChange={() => updateSettings({ language: code })} className="size-4 accent-(--md-primary)" />
+                    {name}
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">{t("settingsPage.language.hint")}</p>
+            </fieldset>
             <form className="space-y-5" onSubmit={e => { e.preventDefault(); saveAppearance() }}>
               <fieldset className="space-y-2">
                 <legend className="mb-2 text-sm font-medium">{t("settingsPage.appearance.accent")}</legend>

@@ -103,7 +103,8 @@
       "processing": "The file is being uploaded and processed. This may take a moment.",
       "errorTitle": "Import failed",
       "genericError": "The import did not complete."
-    }
+    },
+    "close": "Close"
   },
   "shell": {
     "skipToContent": "Skip to main content",
@@ -125,7 +126,10 @@
     "logout": "Sign out",
     "loggingOut": "Signing out…",
     "assistantOpen": "Open the assistant",
-    "assistantClose": "Close the assistant"
+    "assistantClose": "Close the assistant",
+    "toggleMenu": "Show or hide the menu",
+    "navTitle": "PrediStock navigation",
+    "navDescription": "Go to the different management areas."
   },
   "nav": {
     "groups": {
@@ -1143,6 +1147,10 @@
         "orange": "Orange"
       },
       "themeHint": "Applies immediately. “System” follows your device setting."
+    },
+    "language": {
+      "label": "Interface language",
+      "hint": "Applies immediately, in this browser only."
     }
   },
   "suppliers": {
@@ -2191,5 +2199,74 @@
     "input": "Your message",
     "placeholder": "Ask a question about your stock…",
     "send": "Send message"
+  },
+  "categoryForm": {
+    "titleNew": "New category",
+    "titleEdit": "Edit category",
+    "description": "Group your products so they are easier to find and analyse.",
+    "name": "Category name",
+    "namePlaceholder": "e.g. Groceries, Drinks, Cleaning",
+    "nameRequired": "Enter the category name.",
+    "descriptionLabel": "Description",
+    "optional": "(optional)",
+    "descriptionPlaceholder": "What is this category for?",
+    "cancel": "Cancel",
+    "next": "Continue",
+    "confirmTitleNew": "Create this category?",
+    "confirmTitleEdit": "Save the changes?",
+    "confirmDescription": "Check the details before sending them.",
+    "back": "Edit",
+    "confirmNew": "Create category",
+    "confirmEdit": "Save",
+    "saving": "Saving…",
+    "created": "Category created",
+    "updated": "Category updated",
+    "savedText": "“{{name}}” is now available for your products.",
+    "error": "Could not save the category",
+    "unknownError": "An unknown error occurred.",
+    "factName": "Name",
+    "factId": "ID",
+    "factDescription": "Description"
+  },
+  "jobs": {
+    "button": "Jobs",
+    "buttonPending": "Jobs: {{count}} to review",
+    "panel": "Background jobs",
+    "title": "My jobs",
+    "close": "Close",
+    "empty": "No recent jobs.",
+    "kinds": {
+      "ocr": "Document reading",
+      "forecast": "Forecasts",
+      "import": "Import"
+    },
+    "status": {
+      "QUEUED": "Queued",
+      "RUNNING": "Running",
+      "NEEDS_REVIEW": "To review",
+      "DONE": "Done",
+      "PARTIAL": "Partial",
+      "FAILED": "Failed"
+    },
+    "review": "Review quantities",
+    "retry": "Retry",
+    "retried": "Job queued again.",
+    "retryFailed": "Could not retry this job.",
+    "reviewTitle": "Check each line",
+    "reviewHint": "No quantity is applied until you confirm.",
+    "match": "{{label}} — {{percent}}% match",
+    "product": "Product for {{label}}",
+    "choose": "Choose a product",
+    "quantity": "Quantity for {{label}}",
+    "skip": "Skip this line",
+    "confirm": "Confirm quantities",
+    "confirmed": "Quantities confirmed. Inventory updated.",
+    "confirmFailed": "Could not confirm."
+  },
+  "errorPage": {
+    "title": "This page could not be displayed",
+    "text": "Reload the page to try again. If the problem persists, go back to the dashboard.",
+    "reload": "Reload page",
+    "home": "Dashboard"
   }
 }

@@ -103,7 +103,8 @@
       "processing": "Le fichier est envoyé puis traité. Cela peut prendre quelques instants.",
       "errorTitle": "Import impossible",
       "genericError": "L'import n'a pas abouti."
-    }
+    },
+    "close": "Fermer"
   },
   "shell": {
     "skipToContent": "Aller au contenu principal",
@@ -125,7 +126,10 @@
     "logout": "Se déconnecter",
     "loggingOut": "Déconnexion…",
     "assistantOpen": "Ouvrir l’assistant",
-    "assistantClose": "Fermer l’assistant"
+    "assistantClose": "Fermer l’assistant",
+    "toggleMenu": "Afficher ou masquer le menu",
+    "navTitle": "Navigation PrediStock",
+    "navDescription": "Accéder aux différents espaces de gestion."
   },
   "nav": {
     "groups": {
@@ -1143,6 +1147,10 @@
         "orange": "Orange"
       },
       "themeHint": "Appliqué immédiatement. « Système » suit le réglage de votre appareil."
+    },
+    "language": {
+      "label": "Langue de l’interface",
+      "hint": "Appliquée immédiatement, dans ce navigateur uniquement."
     }
   },
   "suppliers": {
@@ -2191,5 +2199,74 @@
     "input": "Votre message",
     "placeholder": "Posez une question sur les stocks…",
     "send": "Envoyer le message"
+  },
+  "categoryForm": {
+    "titleNew": "Nouvelle catégorie",
+    "titleEdit": "Modifier la catégorie",
+    "description": "Regroupez vos produits pour les retrouver et les analyser plus facilement.",
+    "name": "Nom de la catégorie",
+    "namePlaceholder": "Ex. : Épicerie, Boissons, Entretien",
+    "nameRequired": "Indiquez le nom de la catégorie.",
+    "descriptionLabel": "Description",
+    "optional": "(facultatif)",
+    "descriptionPlaceholder": "À quoi sert cette catégorie ?",
+    "cancel": "Annuler",
+    "next": "Continuer",
+    "confirmTitleNew": "Créer cette catégorie ?",
+    "confirmTitleEdit": "Enregistrer les modifications ?",
+    "confirmDescription": "Vérifiez les informations avant de les envoyer.",
+    "back": "Modifier",
+    "confirmNew": "Créer la catégorie",
+    "confirmEdit": "Enregistrer",
+    "saving": "Enregistrement…",
+    "created": "Catégorie créée",
+    "updated": "Catégorie modifiée",
+    "savedText": "« {{name}} » est disponible pour vos produits.",
+    "error": "Enregistrement impossible",
+    "unknownError": "Une erreur inconnue est survenue.",
+    "factName": "Nom",
+    "factId": "Identifiant",
+    "factDescription": "Description"
+  },
+  "jobs": {
+    "button": "Traitements",
+    "buttonPending": "Traitements : {{count}} à vérifier",
+    "panel": "Suivi des traitements",
+    "title": "Mes traitements",
+    "close": "Fermer",
+    "empty": "Aucun traitement récent.",
+    "kinds": {
+      "ocr": "Lecture de document",
+      "forecast": "Prévisions",
+      "import": "Import"
+    },
+    "status": {
+      "QUEUED": "En attente",
+      "RUNNING": "En cours",
+      "NEEDS_REVIEW": "À vérifier",
+      "DONE": "Terminé",
+      "PARTIAL": "Partiel",
+      "FAILED": "Échoué"
+    },
+    "review": "Vérifier les quantités",
+    "retry": "Relancer",
+    "retried": "Traitement remis en attente.",
+    "retryFailed": "Impossible de relancer ce traitement.",
+    "reviewTitle": "Vérifier chaque ligne",
+    "reviewHint": "Aucune quantité n’est appliquée avant votre validation.",
+    "match": "{{label}} — correspondance {{percent}} %",
+    "product": "Produit pour {{label}}",
+    "choose": "Choisir un produit",
+    "quantity": "Quantité pour {{label}}",
+    "skip": "Ignorer cette ligne",
+    "confirm": "Confirmer les quantités",
+    "confirmed": "Quantités confirmées. Inventaire actualisé.",
+    "confirmFailed": "Validation impossible."
+  },
+  "errorPage": {
+    "title": "Cette page n’a pas pu s’afficher",
+    "text": "Rechargez la page pour réessayer. Si le problème persiste, revenez au tableau de bord.",
+    "reload": "Recharger la page",
+    "home": "Tableau de bord"
   }
 }
