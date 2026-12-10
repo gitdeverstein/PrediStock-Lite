@@ -84,3 +84,12 @@ test('new component labels exist in French and English', () => {
     }
   }
 });
+
+test('the floating button hides while scrolling down and returns on scroll up', () => {
+  const { nextHidden, SCROLL_REVEAL_TOP } = load('lib/scroll-direction.ts');
+  assert.equal(nextHidden(200, 400, false), true, 'down: hide');
+  assert.equal(nextHidden(400, 300, true), false, 'up: show');
+  assert.equal(nextHidden(400, 403, true), true, 'jitter keeps the state');
+  assert.equal(nextHidden(400, 403, false), false, 'jitter keeps the state');
+  assert.equal(nextHidden(10, SCROLL_REVEAL_TOP, true), false, 'near the top it always shows');
+});

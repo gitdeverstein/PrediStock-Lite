@@ -54,18 +54,21 @@
 .ops-stock-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
 .ops-product-link { display: inline-flex; min-height: 28px; align-items: center; color: var(--ops-ink); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .ops-ledger-scroller { position: relative; overflow-x: auto; }
+/* Card ledgers switch on their own width (below the table's 660px), not the screen's: see below. */
+.ops-ledger-scroller:has(> .ops-ledger-cards) { container-type: inline-size; }
 .ops-ledger-scroller table { min-width: 660px; font-variant-numeric: tabular-nums; }
 .ops-ledger-scroller :is(th,td) { padding-inline: 12px; }
 .ops-ledger-scroller :focus-visible { outline-offset: -2px; }
 
 /*
  * Ledgers on phones: each row becomes a card, so the row actions stay on screen instead of past a
- * horizontal scroll. Same DOM as the table; cells say where they go:
+ * horizontal scroll. Applies whenever the ledger is narrower than the table (min-width 660px): on
+ * phones, and on tablets or a narrow window where the table would otherwise scroll sideways.
+ * Same DOM as the table; cells say where they go:
  *   data-cell="select|title|actions" → first line, data-cell="footer" → last line, right-aligned,
  *   data-label="…" → a "label · value" line (the label repeats the column header).
  */
-@media (max-width: 639px) {
-  .ops-ledger-scroller:has(> .ops-ledger-cards) { overflow-x: visible; }
+@container (max-width: 659px) {
   .ops-ledger-scroller table.ops-ledger-cards { display: block; min-width: 0; }
   .ops-ledger-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .ops-ledger-cards tbody { display: grid; gap: 10px; padding: 12px; }
@@ -89,6 +92,17 @@
   .ops-ledger-cards tr:not(:has(> [data-cell="select"])) > td[data-cell="title"] { grid-column: 1 / 3; }
   .ops-ledger-cards td[data-cell="actions"] { grid-column: 3; grid-row: 1; }
   .ops-ledger-cards td[data-cell="footer"] { justify-content: flex-end; padding-top: 4px; }
+}
+/* Table mode of a card ledger: a wide table may still scroll sideways (a laptop with the sidebar
+ * open), so its actions column stays pinned to the right edge, with the row's own background. */
+@container (min-width: 660px) {
+  .ops-ledger-cards td[data-cell="actions"],
+  .ops-ledger-cards:has(td[data-cell="actions"]) thead th:last-child {
+    position: sticky; right: 0; z-index: 1; background-color: var(--card); box-shadow: -1px 0 0 var(--border);
+  }
+  .ops-ledger-cards:has(td[data-cell="actions"]) thead th:last-child { background-color: var(--muted); } /* as .ops-page table th */
+  .ops-ledger-cards tbody tr:hover > td[data-cell="actions"] { background-color: var(--md-surface-container-low); }
+  .ops-ledger-cards tbody tr:has(> td[data-cell="select"] input:checked) > td[data-cell="actions"] { background-color: var(--md-surface-container); }
 }
 .ops-filter-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 8px; padding: 4px; background: var(--card); }
 .ops-filter-buttons button[aria-pressed="true"] { background: var(--ops-faint); color: var(--ops-ink); }
