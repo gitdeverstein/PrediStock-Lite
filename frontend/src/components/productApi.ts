@@ -2,7 +2,8 @@ import { apiFetch } from "@/lib/api-client";
 import { API_BASE_URL, getAuthHeaders } from "@/config/api.config";
 import i18next from "i18next";
 
-export const API_URL = `${API_BASE_URL}/catalogue/products/`;
+// Built at call time, like catalogueUrl in services/api: safe if a chunk cycle loads this module early.
+const productsUrl = (path = "") => `${API_BASE_URL}/catalogue/products/${path}`;
 
 interface ProductApiResponse {
   status: string;
@@ -25,7 +26,7 @@ async function uploadSingleImage(productId: number, file: File): Promise<boolean
   const imgForm = new FormData();
   imgForm.append("product_img", file);
 
-  const response = await apiFetch(`${API_URL}${productId}/upload_image/`, {
+  const response = await apiFetch(productsUrl(`${productId}/upload_image/`), {
     method: "POST",
     headers: getAuthOnlyHeader(), // ← pas de Content-Type, navigateur gère le boundary
     body: imgForm,
@@ -78,7 +79,7 @@ export async function saveProduct(
   }
 
   const method = id ? "PATCH" : "POST";
-  const url    = id ? `${API_URL}${id}/` : API_URL;
+  const url    = productsUrl(id ? `${id}/` : "");
 
   const payload = {
     name:            jsonData.name            ?? "",
@@ -122,7 +123,7 @@ export async function saveProduct(
 
     // ✅ Si c'est une modification, supprimer les anciennes images d'abord
     if (id) {
-      await apiFetch(`${API_URL}${productId}/remove_image/`, {
+      await apiFetch(productsUrl(`${productId}/remove_image/`), {
         method: "DELETE",
         headers: authHeader as Record<string, string>,
       }).catch(() => {}); // silencieux si pas d'image principale
