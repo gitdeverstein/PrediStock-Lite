@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react"
+import { useState, useMemo, useCallback, useEffect } from "react"
 import { Brain, TrendingUp, Calendar, Target, RefreshCw, CheckCircle, Play } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -37,23 +37,26 @@ export default function Forecasting(): React.JSX.Element {
   //const [chatLoading, setChatLoading] = useState(false)
 
   // ── Chargement des données ────────────────────────────────────────────────
-  const fetchData = useCallback(async () => {
+  const loadData = useCallback(() => Promise.all([
+    recommendationService.getAll(),
+    recommendationService.getPredictions(),
+  ]).then(([recs, preds]) => {
+    setRecommendations(recs)
+    setPredictions(preds)
+    setError(null)
+  }).catch((err: unknown) => {
+    console.error("Erreur données forecasting:", err)
+    setError("Impossible de charger les données.")
+  }).finally(() => setLoading(false)), [])
+
+  const fetchData = useCallback(() => {
     setLoading(true)
     setError(null)
-    try {
-      const [recs, preds] = await Promise.all([
-        recommendationService.getAll(),
-        recommendationService.getPredictions(),
-      ])
-      setRecommendations(recs)
-      setPredictions(preds)
-    } catch (err) {
-      console.error("Erreur données forecasting:", err)
-      setError("Impossible de charger les données.")
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+    return loadData()
+  }, [loadData])
+
+  // Chargement initial : `loading` vaut déjà true, aucun setState synchrone ici.
+  useEffect(() => { void loadData() }, [loadData])
 
   // ── Lancement du pipeline ─────────────────────────────────────────────────
   const handleLaunchPipeline = async () => {
