@@ -25,11 +25,11 @@ function fixture(initial, denied = false) {
 test('invalid or unavailable preferences never prevent the application from starting', () => {
   for (const initial of ['{broken', 'null', '[]', '{"themeColor":"bad value","darkMode":true}']) {
     const { store } = fixture(initial);
-    assert.equal(store.getSettings().themeColor, 'blue');
-    assert.equal(store.getSettings().darkMode, false);
+    assert.equal(store.getSettings().themeColor, 'teal');
+    assert.equal('darkMode' in store.getSettings(), false);
   }
   const { store } = fixture(null, true);
-  assert.equal(store.getSettings().themeColor, 'blue');
+  assert.equal(store.getSettings().themeColor, 'teal');
   assert.equal(store.updateSettings({ themeColor: 'green' }), false);
   assert.equal(store.getSettings().themeColor, 'green');
 });
@@ -46,4 +46,20 @@ test('saved theme is shared between subscribers and changes from another tab', (
   assert.equal(notifications, 2);
   unsubscribe();
   assert.equal(handlers.has('storage'), false);
+});
+
+test('the former blue default moves to teal once, a later explicit blue is kept', () => {
+  const legacy = fixture('{"themeColor":"blue","darkMode":true}');
+  assert.equal(legacy.store.getSettings().themeColor, 'teal');
+  for (const color of ['green', 'purple', 'orange']) {
+    assert.equal(fixture(`{"themeColor":"${color}"}`).store.getSettings().themeColor, color);
+  }
+
+  const { store, readStored } = fixture('{"themeColor":"blue"}');
+  assert.equal(store.updateSettings({ themeColor: 'blue' }), true);
+  const saved = JSON.parse(readStored());
+  assert.equal(saved.themeColor, 'blue');
+  assert.equal(saved.schemaVersion, 2);
+  assert.equal('darkMode' in saved, false);
+  assert.equal(fixture(readStored()).store.getSettings().themeColor, 'blue');
 });

@@ -9,6 +9,7 @@ import { RequireAdmin } from "@/components/RequireAdmin";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SupplierProvider } from "@/contexts/SupplierContext";
 import { useSettings } from "@/hooks/useSettings";
+import { useApplyTheme } from "@/hooks/useTheme";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 // Lazy loading des pages pour optimiser le bundle et les performances
@@ -58,8 +59,9 @@ const PageLoader = () => (
 
 const AppRoutes = () => {
   
-  // Appliquer les paramètres du thème globalement
+  // Appliquer globalement l'accent (réglages) et le thème clair/sombre (data-theme sur <html>)
   useSettings();
+  useApplyTheme();
 
   return (
     <>

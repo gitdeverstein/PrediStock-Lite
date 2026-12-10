@@ -7,6 +7,30 @@
     <link rel="shortcut icon" href="./src/image/predistock.png" />
     <meta property="og:title" content="predistock-forecast-vision" />
     <meta property="og:type" content="website" />
+    <script>
+      // Anti-flash: set the resolved theme before the first paint. Mirrors src/lib/theme.ts
+      // (THEME_STORAGE_KEY, legacy darkMode, DARK_THEME_ENABLED); tests/theme.test.cjs keeps them equal.
+      (function () {
+        var darkEnabled = false;
+        var theme = "light";
+        try {
+          var preference = localStorage.getItem("predistock:theme");
+          if (preference !== "light" && preference !== "dark" && preference !== "system") {
+            var legacy = null;
+            try { legacy = JSON.parse(localStorage.getItem("predistock-settings") || "null"); } catch (corrupt) {}
+            preference = legacy && legacy.darkMode === true ? "dark" : "system";
+          }
+          if (darkEnabled && (preference === "dark"
+            || (preference === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches))) {
+            theme = "dark";
+          }
+        } catch (error) {
+          // Blocked or corrupt storage: keep the light theme rather than a blank page.
+        }
+        document.documentElement.setAttribute("data-theme", theme);
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script>
   </head>
 
   <body>

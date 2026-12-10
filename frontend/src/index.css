@@ -3,6 +3,9 @@
 @import "./styles/typography.css";
 @plugin "tailwindcss-animate";
 
+/* `dark:` utilities follow the resolved theme written on <html>, not the OS setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -104,90 +107,59 @@
 
 @layer base {
   /*
-   * shadcn compatibility variables, in full colour values (no more HSL triplets: read them with
-   * `var(--x)`, and use `color-mix()` for transparency). Inside the application shell they are
-   * mapped onto the `--md-*` tokens (operations.css, `.ops-shell`). The values below still apply
-   * outside the shell (Radix portals, /register) and to the accent classes, until they are folded
-   * into the tokens together with the theme switch.
+   * shadcn compatibility layer: the variables used by the 34 ui/ components and the pages read the
+   * `--md-*` tokens (src/styles/tokens.css), so light/dark and the accent classes apply everywhere,
+   * including Radix portals (dialogs, menus, toasts) rendered outside the shell. Values are full
+   * colours: read them with `var(--x)` and use `color-mix()` for transparency.
    */
   :root {
-    --background: hsl(0 0% 98%);
-    --foreground: hsl(215 25% 27%);
-    --card: hsl(0 0% 100%);
-    --card-foreground: hsl(215 25% 27%);
-    --popover: hsl(0 0% 100%);
-    --popover-foreground: hsl(215 25% 27%);
-    --primary: hsl(217 91% 60%);
-    --primary-foreground: hsl(0 0% 100%);
-    --primary-hover: hsl(213 93% 55%);
+    --background: var(--md-surface);
+    --foreground: var(--md-on-surface);
+    --card: var(--md-surface-container-low);
+    --card-foreground: var(--md-on-surface);
+    --popover: var(--md-surface-container-low);
+    --popover-foreground: var(--md-on-surface);
+    --primary: var(--md-primary);
+    --primary-foreground: var(--md-on-primary);
+    --primary-hover: color-mix(in srgb, var(--md-primary) 83.3%, black);
+    --muted: var(--md-surface-container);
+    --muted-foreground: var(--md-on-surface-variant);
+    --accent: var(--md-primary-container);
+    --accent-foreground: var(--md-on-primary-container);
+    --destructive: var(--md-error);
+    --destructive-foreground: var(--md-on-error);
+    --border: var(--md-outline-variant);
+    --input: var(--md-outline);
+    --ring: var(--md-focus-ring);
+    --radius: var(--md-radius-md);
+
+    --sidebar-background: var(--md-nav-surface);
+    --sidebar-foreground: var(--md-nav-on-surface);
+    --sidebar-primary: var(--md-primary);
+    --sidebar-primary-foreground: var(--md-on-primary);
+    --sidebar-accent: var(--md-nav-active);
+    --sidebar-accent-foreground: var(--md-nav-on-active);
+    --sidebar-border: var(--md-nav-outline);
+    --sidebar-ring: var(--md-nav-focus);
+
+    /* Operations screens (operations.css) */
+    --ops-ink: var(--md-brand-ink);
+    --ops-faint: var(--md-brand-ink-container);
+
+    /* Not tokenised yet: no dark value, check before enabling the dark theme. */
     --secondary: hsl(217 91% 40%);
     --secondary-foreground: hsl(0 0% 100%);
     --success: hsl(160 84% 39%);
     --success-foreground: hsl(0 0% 100%);
     --warning: hsl(43 96% 51%);
     --warning-foreground: hsl(0 0% 100%);
-    --destructive: hsl(0 84% 60%);
-    --destructive-foreground: hsl(0 0% 100%);
     --prediction: hsl(252 83% 68%);
     --prediction-foreground: hsl(0 0% 100%);
-    --muted: hsl(210 40% 96%);
-    --muted-foreground: hsl(215 16% 47%);
-    --accent: hsl(210 40% 96%);
-    --accent-foreground: hsl(215 25% 27%);
-    --border: hsl(214 32% 91%);
-    --input: hsl(214 32% 91%);
-    --ring: hsl(217 91% 60%);
-    --radius: var(--md-radius-md);
 
     --gradient-primary: linear-gradient(135deg, var(--primary), var(--primary-hover));
     --gradient-success: linear-gradient(135deg, var(--success), hsl(160 84% 35%));
     --gradient-prediction: linear-gradient(135deg, var(--prediction), hsl(252 83% 60%));
     --gradient-hero: linear-gradient(135deg, var(--primary), var(--prediction));
-
-    --sidebar-background: hsl(217 91% 40%);
-    --sidebar-foreground: hsl(0 0% 100%);
-    --sidebar-primary: hsl(217 91% 60%);
-    --sidebar-primary-foreground: hsl(0 0% 100%);
-    --sidebar-accent: hsl(217 91% 45%);
-    --sidebar-accent-foreground: hsl(0 0% 100%);
-    --sidebar-border: hsl(217 91% 35%);
-    --sidebar-ring: hsl(217 91% 60%);
-  }
-
-  .purple {
-    --primary: hsl(252 65% 43%);
-    --primary-hover: hsl(252 65% 36%);
-    --sidebar-background: hsl(252 65% 35%);
-    --sidebar-primary: hsl(252 65% 43%);
-    --sidebar-accent: hsl(252 65% 43%);
-    --ring: hsl(252 65% 43%);
-  }
-
-  .green {
-    --primary: hsl(160 84% 27%);
-    --primary-hover: hsl(160 84% 22%);
-    --sidebar-background: hsl(160 84% 24%);
-    --sidebar-primary: hsl(160 84% 32%);
-    --sidebar-accent: hsl(160 84% 30%);
-    --ring: hsl(160 84% 27%);
-  }
-
-  .orange {
-    --primary: hsl(25 90% 34%);
-    --primary-hover: hsl(25 90% 28%);
-    --sidebar-background: hsl(25 90% 30%);
-    --sidebar-primary: hsl(25 90% 39%);
-    --sidebar-accent: hsl(25 90% 38%);
-    --ring: hsl(25 90% 34%);
-  }
-
-  .blue {
-    --primary: hsl(217 91% 60%);
-    --primary-hover: hsl(213 93% 55%);
-    --sidebar-background: hsl(217 91% 40%);
-    --sidebar-primary: hsl(217 91% 60%);
-    --sidebar-accent: hsl(217 91% 45%);
-    --ring: hsl(217 91% 60%);
   }
 }
 

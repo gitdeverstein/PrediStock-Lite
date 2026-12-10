@@ -1,5 +1,7 @@
+// Light/dark lives in src/lib/theme.ts (key "predistock:theme"); a former `darkMode` value is read
+// there once as a migration source and dropped from these settings on the next save.
 export interface Settings {
-  darkMode: boolean
+  schemaVersion: number
   themeColor: string
   language: string
   companyName: string
@@ -12,9 +14,12 @@ export interface Settings {
 }
 
 export const SETTINGS_KEY = 'predistock-settings'
+/** 2: teal accent added as the default (see normalizeSettings). */
+export const SETTINGS_SCHEMA_VERSION = 2
+export const ACCENT_COLORS = ['teal', 'blue', 'green', 'purple', 'orange'] as const
 export const defaultSettings: Settings = {
-  darkMode: false,
-  themeColor: 'blue',
+  schemaVersion: SETTINGS_SCHEMA_VERSION,
+  themeColor: 'teal',
   language: 'fr',
   companyName: 'Predistock Inc.',
   timezone: 'utc',
@@ -31,10 +36,13 @@ export function normalizeSettings(value: unknown): Settings {
   const choice = (key: keyof Settings, values: string[]): string =>
     typeof input[key] === 'string' && values.includes(input[key] as string)
       ? input[key] as string : String(defaultSettings[key])
+  let themeColor = choice('themeColor', [...ACCENT_COLORS])
+  // Before version 2, "blue" was the default and the application shell ignored it (it kept its own
+  // teal palette). Move that value to the new teal default once; a later explicit "blue" is kept.
+  if (input.schemaVersion !== SETTINGS_SCHEMA_VERSION && themeColor === 'blue') themeColor = 'teal'
   return {
-    // The application currently supports a light palette only.
-    darkMode: false,
-    themeColor: choice('themeColor', ['blue', 'green', 'purple', 'orange']),
+    schemaVersion: SETTINGS_SCHEMA_VERSION,
+    themeColor,
     language: choice('language', ['fr', 'en']),
     companyName: typeof input.companyName === 'string' ? input.companyName : defaultSettings.companyName,
     timezone: choice('timezone', ['utc', 'est', 'pst', 'cet']),

@@ -33,12 +33,17 @@ test('tokens define the Material 3 roles, radii and motion used by the design sy
   assert.match(read('index.css'), /@import "\.\/styles\/tokens\.css";\s*@import "\.\/styles\/typography\.css";/);
 });
 
-test('the shell maps the shadcn variables onto the tokens', () => {
-  const shell = read('operations.css').match(/\.ops-shell \{[^}]*\}/)[0];
+test('the root compatibility layer maps the shadcn variables onto the tokens, with no local override', () => {
+  const rootBlock = read('index.css').match(/:root \{[^}]*\}/)[0];
   for (const [legacy, token] of [['background', 'surface'], ['card', 'surface-container-low'],
-    ['muted', 'surface-container'], ['border', 'outline-variant'], ['primary', 'primary']]) {
-    assert.match(shell, new RegExp(`--${legacy}: var\\(--md-${token}\\);`), legacy);
+    ['popover', 'surface-container-low'], ['muted', 'surface-container'], ['border', 'outline-variant'],
+    ['input', 'outline'], ['primary', 'primary'], ['ring', 'focus-ring'], ['destructive', 'error'],
+    ['sidebar-background', 'nav-surface']]) {
+    assert.match(rootBlock, new RegExp(`--${legacy}: var\\(--md-${token}\\);`), legacy);
   }
+  // The shell used to redefine the palette locally, which would hide the dark theme and the accents.
+  assert.doesNotMatch(read('operations.css'), /\.ops-shell[^{]*\{[^}]*--(background|primary|sidebar-background):/);
+  assert.match(read('index.css'), /@custom-variant dark \(&:where\(\[data-theme="dark"\], \[data-theme="dark"\] \*\)\);/);
 });
 
 test('cn keeps a type-scale size next to a text colour, but merges two sizes', () => {

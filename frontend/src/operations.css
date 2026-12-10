@@ -1,56 +1,5 @@
 /* Shared visual language for the application shell and operations screens. */
 
-/*
- * Compatibility layer: inside the application shell, the shadcn variables read the design tokens
- * (src/styles/tokens.css). The `--color-*` aliases are re-declared here because Tailwind resolves
- * them on :root; without this, utilities such as `bg-primary` would keep the root values.
- */
-.ops-shell {
-  --background: var(--md-surface);
-  --foreground: var(--md-on-surface);
-  --card: var(--md-surface-container-low);
-  --card-foreground: var(--md-on-surface);
-  --muted: var(--md-surface-container);
-  --muted-foreground: var(--md-on-surface-variant);
-  --border: var(--md-outline-variant);
-  --input: var(--md-outline);
-  --primary: var(--md-primary);
-  --primary-foreground: var(--md-on-primary);
-  --primary-hover: color-mix(in srgb, var(--md-primary) 83.3%, black);
-  --accent: var(--md-primary-container);
-  --accent-foreground: var(--md-on-primary-container);
-  --ring: var(--md-focus-ring);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary-hover: var(--primary-hover);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-ring: var(--ring);
-}
-.ops-shell, .ops-mobile-nav {
-  --sidebar-background: var(--md-nav-surface);
-  --sidebar-foreground: var(--md-nav-on-surface);
-  --sidebar-accent: var(--md-nav-active);
-  --sidebar-accent-foreground: var(--md-nav-on-active);
-  --sidebar-border: var(--md-nav-outline);
-  --sidebar-ring: var(--md-nav-focus);
-  --color-sidebar: var(--sidebar-background);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --ops-ink: var(--md-brand-ink);
-  --ops-faint: var(--md-brand-ink-container);
-}
 .ops-topbar { background: var(--card); }
 .ops-brand-mark { background: #2b665b; }
 .ops-content { scroll-margin-top: 4rem; }

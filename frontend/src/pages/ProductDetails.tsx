@@ -6,7 +6,6 @@ import { Package, Edit, Trash2, ChevronDown, Share, Heart, Package2, BarChart3, 
 import { Button } from "@/components/ui/button"
 import { ProductForm } from "@/components/ProductForm"
 import DeleteConfirmationModal from "@/components/DeleteConfirmationModal"
-import { useSettings } from "@/hooks/useSettings"
 import { useProducts } from "@/hooks/useProducts"
 import API from '@/lib/api-client'
 import { PDVData } from '@/types/types'
@@ -255,7 +254,6 @@ function ImageGallery({ images, productName }: { images: string[]; productName: 
 // ── Composant principal ───────────────────────────────────────────────────────
 export default function ProductDetails() {
   const navigate = useNavigate()  // ← AJOUTÉ : hook useNavigate
-  const { settings } = useSettings()
   const { products, loading, refetch } = useProducts()
 
   // ✅ State local pour le produit chargé directement par ID (évite le pb de pagination)
@@ -433,7 +431,7 @@ export default function ProductDetails() {
                 <span className="bg-gradient-to-r from-blue-100 to-indigo-100 text-blue-700 text-sm font-medium px-3 py-1 rounded-full border border-blue-200">
                   {product.category ?? "Sans catégorie"}
                 </span>
-                <h1 className={`text-4xl font-bold mt-3 mb-4 leading-tight ${settings.darkMode ? 'text-white' : 'text-gray-900'}`}>
+                <h1 className={`text-4xl font-bold mt-3 mb-4 leading-tight text-foreground`}>
                   {product.name}
                 </h1>
                 <p className="text-gray-600 text-lg leading-relaxed">
@@ -445,7 +443,7 @@ export default function ProductDetails() {
               <div className="flex items-center justify-between mb-8 p-6 bg-gradient-to-r from-gray-50 to-gray-100/50 rounded-xl border">
                 <div>
                   <p className="text-sm text-gray-600 mb-1">Prix unitaire</p>
-                  <p className={`text-3xl font-bold ${settings.darkMode ? 'text-white' : 'text-gray-900'}`}>
+                  <p className={`text-3xl font-bold text-foreground`}>
                     {product.price}<span className="text-lg font-normal text-gray-600 ml-1">Ariary</span>
                   </p>
                 </div>
@@ -463,7 +461,7 @@ export default function ProductDetails() {
                   </div>
                   <div>
                     <p className="text-sm text-gray-600">Quantité en stock</p>
-                    <p className={`text-xl font-bold ${settings.darkMode ? 'text-white' : 'text-gray-900'}`}>{product.current_stock} unités</p>
+                    <p className={`text-xl font-bold text-foreground`}>{product.current_stock} unités</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4 p-4 bg-orange-50/50 rounded-xl border border-orange-100">
@@ -472,7 +470,7 @@ export default function ProductDetails() {
                   </div>
                   <div>
                     <p className="text-sm text-gray-600">Stock non-alloué</p>
-                    <p className={`text-xl font-bold ${settings.darkMode ? 'text-white' : 'text-gray-900'}`}>
+                    <p className={`text-xl font-bold text-foreground`}>
                       {product.unassigned_stock} {product.unite_mesure}
                     </p>
                   </div>
@@ -492,7 +490,7 @@ export default function ProductDetails() {
 
             {/* Sous-produit */}
             <div className="bg-white rounded-2xl shadow-lg p-6">
-              <h3 className={`text-xl font-bold mb-4 ${settings.darkMode ? 'text-white' : 'text-gray-900'}`}>Ajouter un sous-produit</h3>
+              <h3 className={`text-xl font-bold mb-4 text-foreground`}>Ajouter un sous-produit</h3>
               <div className="space-y-4">
                 <div className="flex flex-col gap-2">
                   <label className="text-sm font-medium text-gray-700">Désignation</label>
@@ -529,7 +527,7 @@ export default function ProductDetails() {
                 <Package2 className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h3 className={`text-xl font-bold ${settings.darkMode ? 'text-white' : 'text-gray-900'}`}>Liste des sous-produits</h3>
+                <h3 className={`text-xl font-bold text-foreground`}>Liste des sous-produits</h3>
                 <p className="text-sm text-gray-600">{listePDV.length} éléments disponibles</p>
               </div>
             </div>
@@ -552,10 +550,10 @@ export default function ProductDetails() {
                           <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
                             <Package className="h-5 w-5 text-blue-600" />
                           </div>
-                          <p className={`font-medium ${settings.darkMode ? 'text-white' : 'text-gray-900'}`}>{pdv.designation}</p>
+                          <p className={`font-medium text-foreground`}>{pdv.designation}</p>
                         </div>
                       </TableCell>
-                      <TableCell className={`py-4 px-6 font-bold ${settings.darkMode ? 'text-white' : 'text-gray-900'}`}>{pdv.nombre} {product.unite_mesure}</TableCell>
+                      <TableCell className={`py-4 px-6 font-bold text-foreground`}>{pdv.nombre} {product.unite_mesure}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -572,7 +570,7 @@ export default function ProductDetails() {
                 <Package className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h3 className={`text-xl font-bold ${settings.darkMode ? 'text-white' : 'text-gray-900'}`}>Autres produits</h3>
+                <h3 className={`text-xl font-bold text-foreground`}>Autres produits</h3>
                 <p className="text-sm text-gray-600">{otherProducts.length} produits disponibles</p>
               </div>
             </div>
@@ -602,16 +600,16 @@ export default function ProductDetails() {
                             : <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center"><Package className="h-5 w-5 text-gray-400" /></div>
                           }
                           <div>
-                            <p className={`font-medium group-hover:text-blue-600 transition-colors ${settings.darkMode ? 'text-white' : 'text-gray-900'}`}>{p.name}</p>
+                            <p className={`font-medium group-hover:text-blue-600 transition-colors text-foreground`}>{p.name}</p>
                             <p className="text-sm text-gray-500">#{p.id}</p>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell className="py-4 px-6"><span className="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded-full">{p.category ?? "—"}</span></TableCell>
-                      <TableCell className={`py-4 px-6 font-medium ${settings.darkMode ? 'text-white' : 'text-gray-900'}`}>{Number(p.price).toLocaleString()} Ar</TableCell>
-                      <TableCell className={`py-4 px-6 font-medium ${settings.darkMode ? 'text-white' : 'text-gray-900'}`}>{p.current_stock}</TableCell>
+                      <TableCell className={`py-4 px-6 font-medium text-foreground`}>{Number(p.price).toLocaleString()} Ar</TableCell>
+                      <TableCell className={`py-4 px-6 font-medium text-foreground`}>{p.current_stock}</TableCell>
                       <TableCell className="py-4 px-6">{getStatusBadge(getStockStatus(p.current_stock, p.stock_threshold))}</TableCell>
-                      <TableCell className={`py-4 px-6 font-medium ${settings.darkMode ? 'text-white' : 'text-gray-900'}`}>{(p.current_stock * Number(p.price)).toFixed(2)} Ar</TableCell>
+                      <TableCell className={`py-4 px-6 font-medium text-foreground`}>{(p.current_stock * Number(p.price)).toFixed(2)} Ar</TableCell>
                       <TableCell className="py-4 px-6 text-right">
                         <Button size="sm" variant="ghost" className="opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50">
                           <Eye className="h-4 w-4 mr-2" />Voir<ArrowUpRight className="h-3 w-3 ml-1" />

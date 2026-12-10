@@ -21,7 +21,7 @@ export default function Settings() {
 
   const [systemName, setSystemName] = useState("")
   const [companyName, setCompanyName] = useState("")
-  const [themeColor, setThemeColor] = useState(settings.themeColor || "blue")
+  const [themeColor, setThemeColor] = useState(settings.themeColor || "teal")
   const [generalLoaded, setGeneralLoaded] = useState(false)
   const [generalError, setGeneralError] = useState(false)
   const [savingGeneral, setSavingGeneral] = useState(false)
@@ -142,7 +142,8 @@ export default function Settings() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="blue">Bleue (Couleur par défaut)</SelectItem>
+                      <SelectItem value="teal">Sarcelle (par défaut)</SelectItem>
+                      <SelectItem value="blue">Bleu</SelectItem>
                       <SelectItem value="green">Vert</SelectItem>
                       <SelectItem value="purple">Violet</SelectItem>
                       <SelectItem value="orange">Orange</SelectItem>
