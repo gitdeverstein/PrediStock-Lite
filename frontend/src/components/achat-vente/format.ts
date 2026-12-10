@@ -10,6 +10,12 @@ export function formatDate(s: string | null | undefined): string {
   return new Date(s).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" })
 }
 
+/** Date et heure courtes, pour les journaux de transactions. */
+export function formatDateTime(s: string | null | undefined): string {
+  if (!s) return "—"
+  return new Date(s).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+}
+
 /** Valeurs de mode de paiement envoyées à l'API ; les noms de marque ne se traduisent pas. */
 export const PAYMENT_MODES = ["Espèces", "Virement", "Chèque", "Orange Money", "YAS", "Airtel Money", "Autre"] as const
 const PAYMENT_MODE_KEYS: Record<string, string> = { "Espèces": "cash", "Virement": "transfer", "Chèque": "cheque", "Autre": "other" }

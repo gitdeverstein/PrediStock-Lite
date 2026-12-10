@@ -26,6 +26,9 @@ const PILOT_FILES = [
   "src/pages/Forecasting.tsx",
   "src/pages/achat-vente/AchatPage.tsx",
   "src/pages/achat-vente/VentePage.tsx",
+  "src/pages/achat-vente/MouvementsPage.tsx",
+  "src/pages/achat-vente/RetoursPage.tsx",
+  "src/pages/achat-vente/AnalysePage.tsx",
   "src/components/achat-vente/LedgerUI.tsx",
   "src/components/achat-vente/OrderLines.tsx",
   "src/components/achat-vente/format.ts",
@@ -77,6 +80,7 @@ test("template keys resolve for every value they can take", () => {
     ...["cash", "transfer", "cheque", "other"].map((key) => `ledger.paymentModes.${key}`),
     ...["Particulier", "Professionnel", "Grossiste", "VIP/Fidélisé"].map((key) => `sales.segments.${key}`),
     ...["Normal", "Crédit"].map((key) => `sales.types.${key}`),
+    ...["purchases", "sales", "refunds"].map((key) => `analysis.flows.${key}`),
   ]
   for (const key of expansions) {
     for (const [name, locale] of Object.entries(locales)) assert.equal(typeof resolve(locale, key), "string", `"${key}" missing in ${name}`)

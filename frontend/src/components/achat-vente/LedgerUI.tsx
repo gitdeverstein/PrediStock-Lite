@@ -33,15 +33,10 @@ export function PaymentStatusPill({ status }: { status: string }) {
   return <span className="ops-pill" data-tone={cfg.tone}>{t(`ledger.payment.${cfg.key}`)}</span>
 }
 
-/** Filtre segmenté par statut : "" = tous. */
-export function StatusFilter({ value, onChange, label, allLabel }: {
-  value: string; onChange: (value: string) => void; label: string; allLabel: string
+/** Filtre segmenté générique : boutons à bascule dans un groupe nommé. */
+export function SegmentFilter<V extends string>({ value, onChange, label, options }: {
+  value: V; onChange: (value: V) => void; label: string; options: readonly { value: V; label: string }[]
 }) {
-  const { t } = useTranslation()
-  const options: { value: string; label: string }[] = [
-    { value: "", label: allLabel },
-    ...Object.entries(DOCUMENT_STATUS).map(([status, cfg]) => ({ value: status, label: t(`ledger.status.${cfg.key}`) })),
-  ]
   return <div className="ops-filter-buttons" role="group" aria-label={label}>
     {options.map(option => (
       <Button key={option.value || "all"} type="button" variant="text" size="sm" aria-pressed={value === option.value}
@@ -50,6 +45,18 @@ export function StatusFilter({ value, onChange, label, allLabel }: {
       </Button>
     ))}
   </div>
+}
+
+/** Filtre segmenté par statut de document : "" = tous. */
+export function StatusFilter({ value, onChange, label, allLabel }: {
+  value: string; onChange: (value: string) => void; label: string; allLabel: string
+}) {
+  const { t } = useTranslation()
+  const options: { value: string; label: string }[] = [
+    { value: "", label: allLabel },
+    ...Object.entries(DOCUMENT_STATUS).map(([status, cfg]) => ({ value: status, label: t(`ledger.status.${cfg.key}`) })),
+  ]
+  return <SegmentFilter value={value} onChange={onChange} label={label} options={options} />
 }
 
 export function ConfirmDeleteDialog({ open, pending, onCancel, onConfirm }: {

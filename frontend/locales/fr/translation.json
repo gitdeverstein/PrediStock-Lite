@@ -967,5 +967,138 @@
       "creditDueMissing": "Indiquez une échéance de paiement pour la vente à crédit.",
       "insufficientStock": "Stock insuffisant pour « {{name}} » : {{available}} disponible(s), {{requested}} demandé(s)."
     }
+  },
+  "transactions": {
+    "title": "Transactions",
+    "description": "Entrées et sorties de stock issues des achats et ventes confirmés, et remboursements.",
+    "metrics": {
+      "label": "Indicateurs des transactions",
+      "filtered": "Transactions affichées",
+      "filteredNote": "Selon les filtres",
+      "in": "Entrées (achats)",
+      "inNote": "Produits reçus",
+      "out": "Sorties (ventes)",
+      "outNote": "Produits vendus",
+      "refunds": "Remboursements",
+      "refundsNote": "Flux financiers"
+    },
+    "filters": {
+      "label": "Filtrer par type",
+      "all": "Tous",
+      "in": "Achats",
+      "out": "Ventes",
+      "refund": "Remboursements"
+    },
+    "search": "Rechercher une transaction",
+    "searchPlaceholder": "Produit, raison ou référence",
+    "table": "Transactions",
+    "empty": "Aucune transaction trouvée.",
+    "columns": {
+      "date": "Date et heure",
+      "type": "Type",
+      "product": "Produit",
+      "quantity": "Qté / montant",
+      "reason": "Raison et référence"
+    },
+    "types": {
+      "in": "Achat",
+      "out": "Vente",
+      "refundCollect": "Remb. à encaisser",
+      "refundPay": "Remb. à verser"
+    },
+    "credit": "Crédit",
+    "refundProduct": "Remboursement financier",
+    "noReference": "Sans référence"
+  },
+  "refunds": {
+    "title": "Remboursements",
+    "description": "Règlements en attente et historique des retours.",
+    "metrics": {
+      "label": "Montants à régler",
+      "toPay": "À rembourser",
+      "toPayNote": "Dû aux clients",
+      "toCollect": "À encaisser",
+      "toCollectNote": "Dû par les fournisseurs"
+    },
+    "filters": {
+      "label": "Filtrer par origine",
+      "all": "Tous",
+      "sale": "Ventes",
+      "purchase": "Achats"
+    },
+    "search": "Rechercher un remboursement",
+    "searchPlaceholder": "N° de transaction",
+    "table": "Remboursements",
+    "empty": "Aucun remboursement trouvé.",
+    "columns": {
+      "source": "Origine",
+      "transaction": "Transaction",
+      "amount": "Montant",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "sources": {
+      "sale": "Vente",
+      "purchase": "Achat"
+    },
+    "status": {
+      "settled": "Réglé",
+      "unsettled": "Non réglé"
+    },
+    "settle": "Régler",
+    "settleLabel": "Marquer {{ref}} comme réglé",
+    "settled": "Réglé",
+    "viewSource": "Voir la transaction source de {{ref}}",
+    "updated": "Statut mis à jour",
+    "loadError": "Impossible de charger les détails",
+    "detail": {
+      "title": "Transaction source",
+      "reference": "Référence",
+      "reason": "Raison",
+      "unavailable": "Détails indisponibles pour cette transaction.",
+      "grandTotal": "Montant global"
+    }
+  },
+  "analysis": {
+    "title": "Analyse financière",
+    "description": "Flux d’achats et de ventes livrés, marge estimée et remboursements en cours.",
+    "metrics": {
+      "label": "Indicateurs financiers",
+      "purchases": "Total des achats",
+      "purchasesNote_one": "{{count}} commande livrée",
+      "purchasesNote_other": "{{count}} commandes livrées",
+      "sales": "Total des ventes",
+      "salesNote_one": "{{count}} vente livrée",
+      "salesNote_other": "{{count}} ventes livrées",
+      "refunds": "Remboursements en cours",
+      "refundsNote": "À encaisser {{collect}} · à rembourser {{pay}}",
+      "margin": "Marge estimée",
+      "profit": "Bénéfice",
+      "deficit": "Déficit"
+    },
+    "filters": {
+      "label": "Filtres de l’analyse",
+      "product": "Rechercher un produit",
+      "productPlaceholder": "Nom du produit",
+      "flow": "Type de flux",
+      "from": "Date de début",
+      "to": "Date de fin",
+      "reset": "Réinitialiser"
+    },
+    "flows": {
+      "all": "Tous les flux",
+      "purchases": "Achats",
+      "sales": "Ventes",
+      "refunds": "Retours"
+    },
+    "chart": {
+      "title": "Flux de trésorerie consolidé",
+      "byDay": "Comparaison par jour",
+      "byMonth": "Comparaison par mois",
+      "label": "Graphique des flux : achats, ventes et retours par période",
+      "empty": "Aucune donnée pour ces filtres.",
+      "products": "Produits concernés",
+      "more": "+{{count}} autres"
+    }
   }
 }

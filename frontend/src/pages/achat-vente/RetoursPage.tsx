@@ -1,25 +1,32 @@
 import { useState } from "react"
+import { Trans, useTranslation } from "react-i18next"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { getRemboursements, updateRemboursement, getBonCommande, getDonneeVente } from "@/services/achatVenteService"
-import { RotateCcw, RefreshCw, CheckCircle2, Search, ArrowUpRight, ArrowDownLeft, Eye, XCircle } from "lucide-react";
-import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
+import { ArrowDownLeft, ArrowUpRight, CheckCircle2, Eye, LoaderCircle, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { SearchBar } from "@/components/ui/search-bar"
 import { toast } from "sonner"
 import type { Remboursement, BonCommande, DonneeVente as IVente } from "@/types/achatVente"
-import { Dialog, DialogContent, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { OperationsHeading, OperationsMetric, PageControls } from "@/components/operations/OperationsUI"
+import { DetailFacts, SegmentFilter } from "@/components/achat-vente/LedgerUI"
+import { formatAmount } from "@/components/achat-vente/format"
 
-function fmt(n: number | string) {
-  return new Intl.NumberFormat("fr-MG", { maximumFractionDigits: 0 }).format(Number(n)) + " Ar"
-}
+const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground"
+const TD = "px-3 py-3 align-middle"
+const PAGE_SIZE = 20
+
+type SourceFilter = "" | "Vente" | "Achat"
 
 export default function RemboursementsPage() {
+  const { t } = useTranslation()
   const qc = useQueryClient()
   const [searchTerm, setSearchTerm] = useState("")
-  const [sourceFilter, setSourceFilter] = useState("")
+  const [sourceFilter, setSourceFilter] = useState<SourceFilter>("")
   const [selectedRemb, setSelectedRemb] = useState<Remboursement | null>(null)
   const [sourceDetail, setSourceDetail] = useState<BonCommande | IVente | null>(null)
   const [loadingDetail, setLoadingDetail] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
 
   const { data: remboursements = [], isLoading, refetch } = useQuery({
     queryKey: ["remboursements"],
@@ -29,13 +36,13 @@ export default function RemboursementsPage() {
   const updateMut = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<Remboursement> }) => updateRemboursement(id, data),
     onSuccess: () => {
-      toast.success("Statut mis à jour")
+      toast.success(t("refunds.updated"))
       qc.invalidateQueries({ queryKey: ["remboursements"] })
     },
     onError: (e: Error) => toast.error(e.message)
   })
 
-  const filteredRemboursements = remboursements.filter(r => 
+  const filteredRemboursements = remboursements.filter(r =>
     (r.numero_transaction?.toLowerCase() || "").includes(searchTerm.toLowerCase()) &&
     (sourceFilter === "" || r.source_type === sourceFilter)
   )
@@ -43,10 +50,13 @@ export default function RemboursementsPage() {
   const toRefund = remboursements
     .filter(r => r.source_type === 'Vente' && r.statut_reglement === 'Non réglé')
     .reduce((s, r) => s + Number(r.montant), 0)
-    
+
   const toCollect = remboursements
     .filter(r => r.source_type === 'Achat' && r.statut_reglement === 'Non réglé')
     .reduce((s, r) => s + Number(r.montant), 0)
+
+  const totalPages = Math.ceil(filteredRemboursements.length / PAGE_SIZE)
+  const paginated = filteredRemboursements.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
   const handleShowDetail = async (r: Remboursement) => {
     setSelectedRemb(r)
@@ -61,150 +71,156 @@ export default function RemboursementsPage() {
       } else {
         setSourceDetail(null)
       }
-    } catch (e) {
-      toast.error("Impossible de charger les détails")
+    } catch {
+      toast.error(t("refunds.loadError"))
     } finally {
       setLoadingDetail(false)
     }
   }
 
+  const sourceLabel = (source: string) =>
+    source === "Vente" ? t("refunds.sources.sale") : source === "Achat" ? t("refunds.sources.purchase") : source
+
+  const filterOptions: { value: SourceFilter; label: string }[] = [
+    { value: "", label: t("refunds.filters.all") },
+    { value: "Vente", label: t("refunds.filters.sale") },
+    { value: "Achat", label: t("refunds.filters.purchase") },
+  ]
+
   return (
-    <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto w-full">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-card p-6 rounded-2xl border border-border shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-xl bg-orange-500 flex items-center justify-center text-white shadow-lg shadow-orange-200">
-            <RotateCcw className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Remboursements</h1>
-            <p className="text-sm text-muted-foreground font-medium">Gestion des règlements et historique des retours</p>
-          </div>
-        </div>
-        <Button variant="outline" onClick={() => refetch()} className="gap-2">
-          <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} /> Actualiser
+    <div className="ops-page">
+      <OperationsHeading title={t("refunds.title")} description={t("refunds.description")} actions={
+        <Button variant="outlined" onClick={() => refetch()}>
+          <RefreshCw className={isLoading ? "animate-spin" : ""} /> {t("ledger.refresh")}
         </Button>
+      } />
+
+      <div className="ops-grid" role="group" aria-label={t("refunds.metrics.label")}>
+        <OperationsMetric label={t("refunds.metrics.toPay")} value={formatAmount(toRefund)} note={t("refunds.metrics.toPayNote")} icon={<ArrowUpRight />} />
+        <OperationsMetric label={t("refunds.metrics.toCollect")} value={formatAmount(toCollect)} note={t("refunds.metrics.toCollectNote")} icon={<ArrowDownLeft />} />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-white p-6 rounded-2xl border border-border shadow-sm flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-[10px] font-black uppercase tracking-widest text-red-500">À Rembourser</p>
-            <p className="text-3xl font-black text-red-600">{fmt(toRefund)}</p>
-          </div>
-          <div className="h-14 w-14 rounded-2xl bg-red-50 flex items-center justify-center text-red-500"><ArrowUpRight className="h-7 w-7" /></div>
-        </div>
-        <div className="bg-white p-6 rounded-2xl border border-border shadow-sm flex items-center justify-between">
-          <div className="space-y-1">
-            <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600">À Encaisser</p>
-            <p className="text-3xl font-black text-emerald-600">{fmt(toCollect)}</p>
-          </div>
-          <div className="h-14 w-14 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600"><ArrowDownLeft className="h-7 w-7" /></div>
-        </div>
+      <div className="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-center">
+        <SegmentFilter value={sourceFilter} onChange={value => { setSourceFilter(value); setCurrentPage(1) }}
+          label={t("refunds.filters.label")} options={filterOptions} />
+        <SearchBar label={t("refunds.search")} placeholder={t("refunds.searchPlaceholder")} value={searchTerm}
+          onValueChange={value => { setSearchTerm(value); setCurrentPage(1) }} className="w-full md:w-80" />
       </div>
 
-      <div className="space-y-4">
-        <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-          <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-xl border border-border overflow-x-auto w-full md:w-auto">
-            <Button variant={sourceFilter === "" ? "secondary" : "ghost"} size="sm" onClick={() => setSourceFilter("")} className="h-8 text-xs font-bold font-black">Tous</Button>
-            <Button variant={sourceFilter === "Vente" ? "secondary" : "ghost"} size="sm" onClick={() => setSourceFilter("Vente")} className="h-8 text-[11px] font-black">🛒 Ventes</Button>
-            <Button variant={sourceFilter === "Achat" ? "secondary" : "ghost"} size="sm" onClick={() => setSourceFilter("Achat")} className="h-8 text-[11px] font-black">📦 Achats</Button>
-          </div>
-          <div className="relative w-full md:w-80">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Rechercher..." className="pl-9 bg-card rounded-xl border-border font-medium" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
-          </div>
-        </div>
-
-        <div className="bg-card rounded-3xl border border-border shadow-sm overflow-hidden bg-white">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-muted/30 border-b border-border">
+      <div className="ops-surface">
+        <div className="ops-ledger-scroller" tabIndex={0} role="region" aria-label={t("refunds.table")}>
+          <table className="w-full text-sm">
+            <thead className="border-b bg-(--md-surface-container-low)">
               <tr>
-                <th className="px-6 py-4 font-black uppercase text-[10px] text-muted-foreground">Source</th>
-                <th className="px-6 py-4 font-black uppercase text-[10px] text-muted-foreground">Transaction</th>
-                <th className="px-6 py-4 font-black uppercase text-[10px] text-right text-muted-foreground">Montant</th>
-                <th className="px-6 py-4 font-black uppercase text-[10px] text-center text-muted-foreground">Statut</th>
-                <th className="px-6 py-4 font-black uppercase text-[10px] text-center text-muted-foreground">Détails</th>
-                <th className="px-6 py-4 font-black uppercase text-[10px] text-muted-foreground">Action</th>
+                <th scope="col" className={TH}>{t("refunds.columns.source")}</th>
+                <th scope="col" className={TH}>{t("refunds.columns.transaction")}</th>
+                <th scope="col" className={`${TH} text-right`}>{t("refunds.columns.amount")}</th>
+                <th scope="col" className={TH}>{t("refunds.columns.status")}</th>
+                <th scope="col" className={`${TH} text-right`}>{t("refunds.columns.actions")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y">
               {isLoading ? (
-                <tr><td colSpan={6} className="py-20 text-center font-bold italic"><RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2" />Chargement...</td></tr>
-              ) : filteredRemboursements.length === 0 ? (
-                <tr><td colSpan={6} className="py-20 text-center text-muted-foreground italic font-medium">Aucun enregistrement</td></tr>
-              ) : filteredRemboursements.map(r => (
-                <tr key={r.id} className="hover:bg-muted/10 transition-colors">
-                  <td className="px-6 py-4">
-                    <Badge variant="outline" className={`font-bold text-[10px] ${r.source_type === 'Vente' ? "bg-blue-50 text-blue-700" : "bg-emerald-50 text-emerald-700"}`}>
-                      {r.source_type}
-                    </Badge>
+                <tr><td colSpan={5} className="py-16 text-center text-muted-foreground">
+                  <p role="status" className="inline-flex items-center gap-2"><LoaderCircle className="h-4 w-4 animate-spin" />{t("ledger.loading")}</p>
+                </td></tr>
+              ) : paginated.length === 0 ? (
+                <tr><td colSpan={5} className="py-16 text-center text-muted-foreground">{t("refunds.empty")}</td></tr>
+              ) : paginated.map(r => (
+                <tr key={r.id} className="hover:bg-(--md-surface-container-low)">
+                  <td className={TD}><span className="ops-pill" data-tone="neutral">{sourceLabel(r.source_type)}</span></td>
+                  <td className={`${TD} whitespace-nowrap font-mono font-medium`}>{r.numero_transaction}</td>
+                  <td className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>{formatAmount(r.montant)}</td>
+                  <td className={TD}>
+                    <span className="ops-pill" data-tone={r.statut_reglement === 'Réglé' ? "success" : "danger"}>
+                      {r.statut_reglement === 'Réglé' ? t("refunds.status.settled") : t("refunds.status.unsettled")}
+                    </span>
                   </td>
-                  <td className="px-6 py-4 font-mono font-bold text-slate-600">{r.numero_transaction}</td>
-                  <td className="px-6 py-4 text-right font-black text-orange-600">{fmt(r.montant)}</td>
-                  <td className="px-6 py-4 text-center text-[10px] font-bold">
-                     <span className={`px-2 py-1 rounded-lg border ${r.statut_reglement === 'Réglé' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100'}`}>
-                        {r.statut_reglement}
-                     </span>
-                  </td>
-                  <td className="px-6 py-4 text-center">
-                     <Button variant="ghost" size="icon" onClick={() => handleShowDetail(r)} className="h-8 w-8 text-blue-600 rounded-lg">
-                        <Eye className="h-4 w-4" />
-                     </Button>
-                  </td>
-                  <td className="px-6 py-4">
-                     {r.statut_reglement !== 'Réglé' ? (
-                        <Button variant="outline" size="sm" className="h-8 text-[10px] font-black text-emerald-600 border-emerald-200" onClick={() => updateMut.mutate({ id: r.id, data: { statut_reglement: 'Réglé' } })}>Régler</Button>
-                     ) : (
-                        <span className="text-[10px] font-bold text-emerald-600 flex items-center justify-center"><CheckCircle2 className="h-3 w-3 mr-1" /> Payé</span>
-                     )}
+                  <td className={`${TD} text-right`}>
+                    <div className="flex items-center justify-end gap-2">
+                      {r.statut_reglement !== 'Réglé' ? (
+                        <Button variant="outlined" size="sm" disabled={updateMut.isPending}
+                          aria-label={t("refunds.settleLabel", { ref: r.numero_transaction })}
+                          onClick={() => updateMut.mutate({ id: r.id, data: { statut_reglement: 'Réglé' } })}>
+                          {t("refunds.settle")}
+                        </Button>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-(--md-success)">
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{t("refunds.settled")}
+                        </span>
+                      )}
+                      <Button variant="text" size="icon" onClick={() => handleShowDetail(r)}
+                        aria-label={t("refunds.viewSource", { ref: r.numero_transaction })}>
+                        <Eye />
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        {filteredRemboursements.length > 0 && <div className="px-4 pb-4">
+          <PageControls page={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} label={t("ledger.pagination")}
+            summary={<Trans i18nKey="ledger.summary" count={filteredRemboursements.length}
+              values={{ page: currentPage, total: Math.max(totalPages, 1), count: filteredRemboursements.length }}
+              components={{ strong: <span className="font-medium text-foreground" /> }} />} />
+        </div>}
       </div>
 
-      <Dialog open={!!selectedRemb} onOpenChange={s => { if(!s) { setSelectedRemb(null); setSourceDetail(null); } }}>
-        <DialogContent className="max-w-2xl p-0 overflow-hidden border-none shadow-2xl">
-           <div className="bg-slate-900 p-6 text-white"><DialogTitle className="text-white">Détails transaction source</DialogTitle></div>
-           <div className="p-6 space-y-6">
-              {loadingDetail ? (
-                <div className="py-12 text-center text-muted-foreground"><RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2" />Chargement...</div>
-              ) : !sourceDetail ? (
-                <div className="py-12 text-center text-red-500 font-bold"><XCircle className="h-6 w-6 mx-auto mb-2" />Indisponible</div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-2 gap-4 bg-muted/30 p-4 rounded-2xl">
-                    <div><p className="text-[10px] font-black uppercase text-muted-foreground">Réf.</p><p className="font-mono font-bold text-blue-600">{"numero_commande" in sourceDetail ? sourceDetail.numero_commande : sourceDetail.numero_vente}</p></div>
-                    <div><p className="text-[10px] font-black uppercase text-muted-foreground">Raison</p><p className="text-xs italic text-slate-600">"{selectedRemb?.raison}"</p></div>
-                  </div>
-                  <div className="border border-slate-200 rounded-2xl overflow-hidden">
-                    <table className="w-full text-xs text-left">
-                      <thead className="bg-slate-50 border-b border-slate-200">
-                        <tr><th className="px-4 py-3 font-black text-[10px]">Article</th><th className="px-4 py-3 text-center font-black text-[10px]">Qté</th><th className="px-4 py-3 text-right font-black text-[10px]">TOTAL</th></tr>
-                      </thead>
-                      <tbody>
-                        {sourceDetail.lignes?.map(l => (
-                          <tr key={l.id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50">
-                            <td className="px-4 py-3 font-bold text-slate-700">{("produit_name" in l && l.produit_name) || ("product_name" in l && l.product_name)}</td>
-                            <td className="px-4 py-3 text-center font-black text-emerald-600">x{l.quantite}</td>
-                            <td className="px-4 py-3 text-right font-black text-slate-800">{fmt(l.montant_ligne)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                      <tfoot>
-                        <tr className="bg-slate-50/80 font-bold border-t border-slate-200">
-                          <td colSpan={2} className="px-4 py-4 text-right text-[10px] uppercase font-black">Montant Global</td>
-                          <td className="px-4 py-4 text-right text-base text-blue-600">{fmt(sourceDetail.montant_total)}</td>
+      <Dialog open={!!selectedRemb} onOpenChange={s => { if (!s) { setSelectedRemb(null); setSourceDetail(null); } }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{t("refunds.detail.title")}</DialogTitle>
+          </DialogHeader>
+          <div className="min-w-0 space-y-6">
+            {loadingDetail ? (
+              <p role="status" className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
+                <LoaderCircle className="h-4 w-4 animate-spin" />{t("ledger.loading")}
+              </p>
+            ) : !sourceDetail ? (
+              <p role="alert" className="rounded-(--md-radius-md) bg-(--md-error-container) px-4 py-3 text-sm text-(--md-on-error-container)">
+                {t("refunds.detail.unavailable")}
+              </p>
+            ) : (
+              <>
+                <DetailFacts items={[
+                  { label: t("refunds.detail.reference"), value: <span className="font-mono">{"numero_commande" in sourceDetail ? sourceDetail.numero_commande : sourceDetail.numero_vente}</span> },
+                  { label: t("refunds.detail.reason"), value: selectedRemb?.raison || "—" },
+                ]} />
+                <div className="ops-ledger-scroller rounded-lg border">
+                  <table className="w-full min-w-120! text-sm">
+                    <caption className="sr-only">{t("ledger.detail.lines")}</caption>
+                    <thead className="border-b bg-(--md-surface-container-low)">
+                      <tr>
+                        <th scope="col" className={TH}>{t("ledger.detail.product")}</th>
+                        <th scope="col" className={`${TH} text-right`}>{t("ledger.detail.quantity")}</th>
+                        <th scope="col" className={`${TH} text-right`}>{t("ledger.detail.total")}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {sourceDetail.lignes?.map(l => (
+                        <tr key={l.id}>
+                          <td className={`${TD} font-medium`}>{("produit_name" in l && l.produit_name) || ("product_name" in l && l.product_name)}</td>
+                          <td className={`${TD} text-right tabular-nums`}>{l.quantite}</td>
+                          <td className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>{formatAmount(l.montant_ligne)}</td>
                         </tr>
-                      </tfoot>
-                    </table>
-                  </div>
-                </>
-              )}
-           </div>
-           <DialogFooter className="p-4 bg-slate-50 border-t border-slate-200"><Button onClick={() => setSelectedRemb(null)} variant="secondary" className="font-bold">Fermer</Button></DialogFooter>
+                      ))}
+                    </tbody>
+                    <tfoot className="border-t bg-(--md-surface-container-low)">
+                      <tr>
+                        <th scope="row" colSpan={2} className={`${TD} text-right font-medium text-muted-foreground`}>{t("refunds.detail.grandTotal")}</th>
+                        <td className={`${TD} whitespace-nowrap text-right text-title font-semibold tabular-nums`}>{formatAmount(sourceDetail.montant_total)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="tonal" onClick={() => setSelectedRemb(null)}>{t("ledger.close")}</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

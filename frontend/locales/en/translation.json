@@ -967,5 +967,138 @@
       "creditDueMissing": "Set a payment due date for the credit sale.",
       "insufficientStock": "Not enough stock for “{{name}}”: {{available}} available, {{requested}} requested."
     }
+  },
+  "transactions": {
+    "title": "Transactions",
+    "description": "Stock in and out from confirmed purchases and sales, plus refunds.",
+    "metrics": {
+      "label": "Transaction indicators",
+      "filtered": "Transactions shown",
+      "filteredNote": "Matching the filters",
+      "in": "In (purchases)",
+      "inNote": "Products received",
+      "out": "Out (sales)",
+      "outNote": "Products sold",
+      "refunds": "Refunds",
+      "refundsNote": "Money flows"
+    },
+    "filters": {
+      "label": "Filter by type",
+      "all": "All",
+      "in": "Purchases",
+      "out": "Sales",
+      "refund": "Refunds"
+    },
+    "search": "Search transactions",
+    "searchPlaceholder": "Product, reason or reference",
+    "table": "Transactions",
+    "empty": "No transactions found.",
+    "columns": {
+      "date": "Date and time",
+      "type": "Type",
+      "product": "Product",
+      "quantity": "Qty / amount",
+      "reason": "Reason and reference"
+    },
+    "types": {
+      "in": "Purchase",
+      "out": "Sale",
+      "refundCollect": "Refund to collect",
+      "refundPay": "Refund to pay"
+    },
+    "credit": "Credit",
+    "refundProduct": "Financial refund",
+    "noReference": "No reference"
+  },
+  "refunds": {
+    "title": "Refunds",
+    "description": "Pending settlements and return history.",
+    "metrics": {
+      "label": "Amounts to settle",
+      "toPay": "To refund",
+      "toPayNote": "Owed to customers",
+      "toCollect": "To collect",
+      "toCollectNote": "Owed by suppliers"
+    },
+    "filters": {
+      "label": "Filter by source",
+      "all": "All",
+      "sale": "Sales",
+      "purchase": "Purchases"
+    },
+    "search": "Search refunds",
+    "searchPlaceholder": "Transaction no.",
+    "table": "Refunds",
+    "empty": "No refunds found.",
+    "columns": {
+      "source": "Source",
+      "transaction": "Transaction",
+      "amount": "Amount",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "sources": {
+      "sale": "Sale",
+      "purchase": "Purchase"
+    },
+    "status": {
+      "settled": "Settled",
+      "unsettled": "Unsettled"
+    },
+    "settle": "Settle",
+    "settleLabel": "Mark {{ref}} as settled",
+    "settled": "Settled",
+    "viewSource": "View the source transaction of {{ref}}",
+    "updated": "Status updated",
+    "loadError": "Could not load the details",
+    "detail": {
+      "title": "Source transaction",
+      "reference": "Reference",
+      "reason": "Reason",
+      "unavailable": "Details are not available for this transaction.",
+      "grandTotal": "Grand total"
+    }
+  },
+  "analysis": {
+    "title": "Financial analysis",
+    "description": "Delivered purchase and sales flows, estimated margin and pending refunds.",
+    "metrics": {
+      "label": "Financial indicators",
+      "purchases": "Total purchases",
+      "purchasesNote_one": "{{count}} delivered order",
+      "purchasesNote_other": "{{count}} delivered orders",
+      "sales": "Total sales",
+      "salesNote_one": "{{count}} delivered sale",
+      "salesNote_other": "{{count}} delivered sales",
+      "refunds": "Pending refunds",
+      "refundsNote": "To collect {{collect}} · to refund {{pay}}",
+      "margin": "Estimated margin",
+      "profit": "Profit",
+      "deficit": "Deficit"
+    },
+    "filters": {
+      "label": "Analysis filters",
+      "product": "Search a product",
+      "productPlaceholder": "Product name",
+      "flow": "Flow type",
+      "from": "Start date",
+      "to": "End date",
+      "reset": "Reset"
+    },
+    "flows": {
+      "all": "All flows",
+      "purchases": "Purchases",
+      "sales": "Sales",
+      "refunds": "Returns"
+    },
+    "chart": {
+      "title": "Consolidated cash flow",
+      "byDay": "Compared by day",
+      "byMonth": "Compared by month",
+      "label": "Flow chart: purchases, sales and returns per period",
+      "empty": "No data for these filters.",
+      "products": "Products involved",
+      "more": "+{{count}} more"
+    }
   }
 }

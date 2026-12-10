@@ -1,19 +1,25 @@
 import { useState } from "react"
+import { Trans, useTranslation } from "react-i18next"
 import { useQuery } from "@tanstack/react-query"
 import { getMouvements, getRemboursements } from "@/services/achatVenteService"
-import { ArrowLeftRight, RefreshCw, Package, Search, Calendar, Zap } from "lucide-react"
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, LoaderCircle, Package, RefreshCw, RotateCcw, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
+import { SearchBar } from "@/components/ui/search-bar"
+import { OperationsHeading, OperationsMetric, PageControls } from "@/components/operations/OperationsUI"
+import { SegmentFilter } from "@/components/achat-vente/LedgerUI"
+import { formatAmount, formatDateTime } from "@/components/achat-vente/format"
 
-function formatDate(s: string | null) {
-  if (!s) return "—"
-  return new Date(s).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
-}
+const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground"
+const TD = "px-3 py-3 align-middle"
+const PAGE_SIZE = 20
+
+type TypeFilter = "" | "IN" | "OUT" | "REFUND"
 
 export default function MouvementsPage() {
-  const [typeFilter, setTypeFilter] = useState<string>("")
+  const { t } = useTranslation()
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("")
   const [searchTerm, setSearchTerm] = useState("")
+  const [currentPage, setCurrentPage] = useState(1)
 
   const params = typeFilter && typeFilter !== "REFUND" ? { movement_type: typeFilter } : undefined
   const { data: allMouvements = [], isLoading: isLoadingMvmts, refetch: refetchMvmts } = useQuery({
@@ -30,14 +36,15 @@ export default function MouvementsPage() {
   const refetch = () => { refetchMvmts(); refetchRefunds(); }
 
   // Fusionner et normaliser pour l'affichage
+  const refundProduct = t("transactions.refundProduct")
   const combinedTransactions = [
     ...allMouvements.map(m => ({ ...m, isRefund: false as const })),
     ...allRemboursements.map(r => ({
       id: `refund-${r.id}`,
       timestamp: r.date_remboursement,
       movement_type: r.source_type === "Achat" ? "REFUND_IN" : "REFUND_OUT",
-      produit_name: "Remboursement financier",
-      produit_display_name: "Remboursement financier",
+      produit_name: refundProduct,
+      produit_display_name: refundProduct,
       produit_dv_name: "",
       quantity: 0,
       reason: r.raison,
@@ -53,178 +60,124 @@ export default function MouvementsPage() {
       (m.produit_display_name || m.produit_name || m.produit_dv_name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
       (m.reason || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
       (m.referrence || "").toLowerCase().includes(searchTerm.toLowerCase())
-    
+
     if (typeFilter === "REFUND") return m.isRefund && matchesSearch
     if (typeFilter === "IN") return !m.isRefund && m.movement_type === "IN" && matchesSearch
     if (typeFilter === "OUT") return !m.isRefund && m.movement_type === "OUT" && matchesSearch
-    
+
     return matchesSearch
   })
 
   const totalIn = allMouvements.filter(m => m.movement_type === "IN").length
   const totalOut = allMouvements.filter(m => m.movement_type === "OUT").length
 
+  const totalPages = Math.ceil(filteredMouvements.length / PAGE_SIZE)
+  const paginated = filteredMouvements.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+
+  const filterOptions: { value: TypeFilter; label: string }[] = [
+    { value: "", label: t("transactions.filters.all") },
+    { value: "IN", label: t("transactions.filters.in") },
+    { value: "OUT", label: t("transactions.filters.out") },
+    { value: "REFUND", label: t("transactions.filters.refund") },
+  ]
+
   return (
-    <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto w-full">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-card p-6 rounded-2xl border border-border shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="h-12 w-12 rounded-xl bg-violet-600 flex items-center justify-center text-white shadow-lg shadow-violet-200">
-            <ArrowLeftRight className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Transactions Achats & Ventes</h1>
-            <p className="text-sm text-muted-foreground font-medium">
-              Historique des mouvements de stock liés aux achats et ventes confirmés
-            </p>
-          </div>
-        </div>
-        <Button variant="outline" onClick={() => refetch()} className="gap-2">
-          <RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} /> Actualiser
+    <div className="ops-page">
+      <OperationsHeading title={t("transactions.title")} description={t("transactions.description")} actions={
+        <Button variant="outlined" onClick={() => refetch()}>
+          <RefreshCw className={isLoading ? "animate-spin" : ""} /> {t("ledger.refresh")}
         </Button>
+      } />
+
+      <div className="ops-grid" role="group" aria-label={t("transactions.metrics.label")}>
+        <OperationsMetric label={t("transactions.metrics.filtered")} value={filteredMouvements.length} note={t("transactions.metrics.filteredNote")} icon={<ArrowLeftRight />} />
+        <OperationsMetric label={t("transactions.metrics.in")} value={totalIn} note={t("transactions.metrics.inNote")} icon={<ArrowDownLeft />} />
+        <OperationsMetric label={t("transactions.metrics.out")} value={totalOut} note={t("transactions.metrics.outNote")} icon={<ArrowUpRight />} />
+        <OperationsMetric label={t("transactions.metrics.refunds")} value={allRemboursements.length} note={t("transactions.metrics.refundsNote")} icon={<RotateCcw />} />
       </div>
 
-      {/* KPI Row */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        {[
-          { label: "Transactions Filtrées", value: filteredMouvements.length, sub: "Selon les filtres", color: "text-violet-600" },
-          { label: "Achats (Entrées)", value: totalIn, sub: "Produits reçus", color: "text-emerald-600" },
-          { label: "Ventes (Sorties)", value: totalOut, sub: "Produits vendus", color: "text-red-600" },
-          { label: "Remboursements", value: allRemboursements.length, sub: "Flux financiers", color: "text-blue-600" },
-        ].map((k, i) => (
-          <div key={i} className="bg-card p-5 rounded-2xl border border-border shadow-sm hover:border-violet-200 transition-all">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1">{k.label}</p>
-            <div className="flex items-end gap-2">
-              <span className={`text-2xl font-bold ${k.color}`}>{k.value}</span>
-              <span className="text-[10px] text-muted-foreground mb-1">{k.sub}</span>
-            </div>
-          </div>
-        ))}
+      <div className="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-center">
+        <SegmentFilter value={typeFilter} onChange={value => { setTypeFilter(value); setCurrentPage(1) }}
+          label={t("transactions.filters.label")} options={filterOptions} />
+        <SearchBar label={t("transactions.search")} placeholder={t("transactions.searchPlaceholder")} value={searchTerm}
+          onValueChange={value => { setSearchTerm(value); setCurrentPage(1) }} className="w-full md:w-80" />
       </div>
 
-      {/* Filters & Search */}
-      <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-        <div className="flex items-center gap-2 bg-muted/50 p-1 rounded-xl border border-border overflow-x-auto w-full md:w-auto">
-          <Button variant={!typeFilter ? "secondary" : "ghost"} size="sm" onClick={() => setTypeFilter("")} className="h-8 text-xs font-bold">
-            TOUS
-          </Button>
-          <Button variant={typeFilter === "IN" ? "secondary" : "ghost"} size="sm" onClick={() => setTypeFilter("IN")} className="h-8 text-xs font-bold text-emerald-600">
-            ACHATS
-          </Button>
-          <Button variant={typeFilter === "OUT" ? "secondary" : "ghost"} size="sm" onClick={() => setTypeFilter("OUT")} className="h-8 text-xs font-bold text-red-600">
-            VENTES
-          </Button>
-          <Button variant={typeFilter === "REFUND" ? "secondary" : "ghost"} size="sm" onClick={() => setTypeFilter("REFUND")} className="h-8 text-xs font-bold text-blue-600">
-            REMBOURSEMENTS
-          </Button>
-        </div>
-        <div className="relative w-full md:w-80">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Rechercher produit, raison..."
-            className="pl-9 bg-card rounded-xl"
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-muted/30 border-b border-border">
+      <div className="ops-surface">
+        <div className="ops-ledger-scroller" tabIndex={0} role="region" aria-label={t("transactions.table")}>
+          <table className="w-full text-sm">
+            <thead className="border-b bg-(--md-surface-container-low)">
               <tr>
-                <th className="px-6 py-4 font-bold text-muted-foreground">DATE & HEURE</th>
-                <th className="px-6 py-4 font-bold text-muted-foreground">TYPE</th>
-                <th className="px-6 py-4 font-bold text-muted-foreground">PRODUIT</th>
-                <th className="px-6 py-4 font-bold text-muted-foreground text-center">QTÉ</th>
-                <th className="px-6 py-4 font-bold text-muted-foreground">RAISON / RÉF</th>
+                <th scope="col" className={TH}>{t("transactions.columns.date")}</th>
+                <th scope="col" className={TH}>{t("transactions.columns.type")}</th>
+                <th scope="col" className={TH}>{t("transactions.columns.product")}</th>
+                <th scope="col" className={`${TH} text-right`}>{t("transactions.columns.quantity")}</th>
+                <th scope="col" className={TH}>{t("transactions.columns.reason")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody className="divide-y">
               {isLoading ? (
-                <tr>
-                  <td colSpan={5} className="py-20 text-center">
-                    <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-muted-foreground" />
-                    Chargement...
-                  </td>
-                </tr>
-              ) : filteredMouvements.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-20 text-center text-muted-foreground font-medium">
-                    Aucune transaction trouvée
-                  </td>
-                </tr>
-              ) : (
-                filteredMouvements.map((m) => (
-                  <tr key={m.id} className="hover:bg-muted/10 transition-colors group">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Calendar className="h-3 w-3" />
-                        <span className="font-medium">{formatDate(m.timestamp)}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col gap-1 items-start">
-                        {m.isRefund ? (
-                           <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-blue-200 uppercase text-[9px]">
-                             REMB. {m.source_type === "Achat" ? "ENCAISSER" : "VERSER"}
-                           </Badge>
-                        ) : m.movement_type === "IN" ? (
-                          <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100 border-emerald-200">
-                            ACHAT
-                          </Badge>
-                        ) : m.movement_type === "OUT" ? (
-                          <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-red-200">
-                            VENTE
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline">{m.movement_type}</Badge>
-                        )}
-                        {/* Indicateur Vente à Crédit */}
-                        {!m.isRefund && m.movement_type === "OUT" && m.notes === "Crédit" && (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] font-bold text-amber-700 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-full">
-                            <Zap className="h-2.5 w-2.5" /> CRÉDIT
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2 font-bold text-foreground">
-                        {m.isRefund ? (
-                          <div className="h-4 w-4 text-blue-500 font-black text-xs flex items-center justify-center border border-blue-500 rounded-sm">R</div>
-                        ) : (
-                          <Package className="h-4 w-4 text-violet-500" />
-                        )}
-                        {m.produit_display_name || m.produit_name || m.produit_dv_name || `#${!m.isRefund ? m.produit || m.produit_dv || '?' : '?'}`}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-center font-mono font-bold text-sm">
+                <tr><td colSpan={5} className="py-16 text-center text-muted-foreground">
+                  <p role="status" className="inline-flex items-center gap-2"><LoaderCircle className="h-4 w-4 animate-spin" />{t("ledger.loading")}</p>
+                </td></tr>
+              ) : paginated.length === 0 ? (
+                <tr><td colSpan={5} className="py-16 text-center text-muted-foreground">{t("transactions.empty")}</td></tr>
+              ) : paginated.map(m => (
+                <tr key={m.id} className="hover:bg-(--md-surface-container-low)">
+                  <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{formatDateTime(m.timestamp)}</td>
+                  <td className={TD}>
+                    <div className="flex flex-col items-start gap-1">
                       {m.isRefund ? (
-                        <span className="text-blue-600">
-                          {new Intl.NumberFormat("fr-MG").format(m.montant)} Ar
+                        <span className="ops-pill" data-tone="warning">
+                          {m.source_type === "Achat" ? t("transactions.types.refundCollect") : t("transactions.types.refundPay")}
                         </span>
+                      ) : m.movement_type === "IN" ? (
+                        <span className="ops-pill" data-tone="success">{t("transactions.types.in")}</span>
+                      ) : m.movement_type === "OUT" ? (
+                        <span className="ops-pill" data-tone="danger">{t("transactions.types.out")}</span>
                       ) : (
-                        <span className={m.movement_type === "IN" ? "text-emerald-600" : "text-red-600"}>
-                          {m.movement_type === "IN" ? "+" : "-"}{m.quantity}
-                        </span>
+                        <span className="ops-pill" data-tone="neutral">{m.movement_type}</span>
                       )}
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="max-w-[240px]">
-                        <p className="font-medium text-foreground truncate">{m.reason || "—"}</p>
-                        <p className="text-[10px] text-muted-foreground font-mono uppercase truncate">
-                          {m.referrence || "N/A"}
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
+                      {/* Indicateur vente à crédit */}
+                      {!m.isRefund && m.movement_type === "OUT" && m.notes === "Crédit" && (
+                        <span className="ops-pill gap-1 [&_svg]:size-3" data-tone="neutral"><Zap />{t("transactions.credit")}</span>
+                      )}
+                    </div>
+                  </td>
+                  <td className={TD}>
+                    <div className="flex items-center gap-2 font-medium">
+                      {m.isRefund
+                        ? <RotateCcw className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        : <Package className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                      {m.produit_display_name || m.produit_name || m.produit_dv_name || `#${!m.isRefund ? m.produit || m.produit_dv || '?' : '?'}`}
+                    </div>
+                  </td>
+                  <td className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>
+                    {m.isRefund ? (
+                      formatAmount(m.montant)
+                    ) : (
+                      <span className="ops-delta" data-direction={m.movement_type === "IN" ? "in" : "out"}>
+                        {m.movement_type === "IN" ? "+" : "-"}{m.quantity}
+                      </span>
+                    )}
+                  </td>
+                  <td className={TD}>
+                    <div className="max-w-60">
+                      <p className="truncate">{m.reason || "—"}</p>
+                      <p className="truncate font-mono text-xs text-muted-foreground">{m.referrence || t("transactions.noReference")}</p>
+                    </div>
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
+        {filteredMouvements.length > 0 && <div className="px-4 pb-4">
+          <PageControls page={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} label={t("ledger.pagination")}
+            summary={<Trans i18nKey="ledger.summary" count={filteredMouvements.length}
+              values={{ page: currentPage, total: Math.max(totalPages, 1), count: filteredMouvements.length }}
+              components={{ strong: <span className="font-medium text-foreground" /> }} />} />
+        </div>}
       </div>
     </div>
   )
