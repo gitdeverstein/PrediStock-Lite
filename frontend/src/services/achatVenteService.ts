@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api-client";
 import { API_BASE_URL } from "@/lib/api-client";
+import i18next from "i18next";
 import type {
   BonCommande,
   CreateBonCommandeData,
@@ -165,7 +166,7 @@ export const searchProduits = async (terme: string, signal?: AbortSignal): Promi
     body: JSON.stringify({ chercher: terme }),
     signal,
   });
-  if (!Array.isArray(result)) throw new Error('La recherche de produits a renvoyé une réponse invalide.');
+  if (!Array.isArray(result)) throw new Error(i18next.t('errors.productSearch'));
   return result as ProductSearchOption[];
 };
 

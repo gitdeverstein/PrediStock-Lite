@@ -1,5 +1,6 @@
 import axios, { AxiosError } from 'axios';
 import { toast } from 'sonner';
+import i18next from 'i18next';
 
 export function normalizeApiUrl(value: string): string {
   const base = value.replace(/\/+$/, '');
@@ -29,10 +30,10 @@ export async function ensureCsrf(): Promise<string> {
   if (!csrfPromise) {
     const pending = fetch(`${API_BASE_URL}/accounts/csrf/`, { credentials: 'include' })
       .then(async response => {
-        if (!response.ok) throw new Error('Impossible de préparer la session.');
+        if (!response.ok) throw new Error(i18next.t('errors.sessionPrepare'));
         const body = await response.json();
         const token = body.data?.csrfToken ?? body.csrfToken;
-        if (typeof token !== 'string' || !token) throw new Error('Session invalide. Veuillez réessayer.');
+        if (typeof token !== 'string' || !token) throw new Error(i18next.t('errors.sessionInvalid'));
         return token;
       }).catch(error => { if (csrfPromise === pending) csrfPromise = undefined; throw error; });
     csrfPromise = pending;
@@ -53,14 +54,14 @@ api.interceptors.request.use(async config => {
 });
 api.interceptors.response.use(response => {
   const body = response.data;
-  if (body && typeof body === 'object' && body.success === false) throw new Error(body.message || body.error || 'Opération refusée.');
+  if (body && typeof body === 'object' && body.success === false) throw new Error(body.message || body.error || i18next.t('errors.refused'));
   if (body && typeof body === 'object' && 'success' in body && 'data' in body) response.data = body.data;
   return response;
 }, (error: AxiosError<{ message?: string; detail?: string; error?: string }>) => {
   checkSession(error.response?.status, error.config?.url || '', error.config ? (requestVersions.get(error.config) ?? sessionVersion) : sessionVersion);
   const body = error.response?.data;
   if (error.response?.status && error.response.status >= 500) {
-    toast.error(body?.message || body?.error || 'Service temporairement indisponible.');
+    toast.error(body?.message || body?.error || i18next.t('errors.unavailable'));
   }
   return Promise.reject(error);
 });
@@ -73,7 +74,7 @@ export async function apiFetch(input: string | URL | Request, init: RequestInit 
   url = url.replace(/^http:\/\/(localhost|127\.0\.0\.1):8000(?=\/)/, API_ORIGIN);
   if (!/^https?:/.test(url)) url = `${API_BASE_URL}/${url.replace(/^\/+/, '')}`;
   const target = new URL(url);
-  if (target.origin !== new URL(API_BASE_URL).origin) throw new Error('Origine API non autorisée.');
+  if (target.origin !== new URL(API_BASE_URL).origin) throw new Error(i18next.t('errors.apiOrigin'));
   const headers = new Headers(input instanceof Request ? input.headers : undefined);
   new Headers(init.headers).forEach((value, key) => headers.set(key, value));
   if (/^Bearer (null|undefined)?$/i.test(headers.get('Authorization') || '')) headers.delete('Authorization');

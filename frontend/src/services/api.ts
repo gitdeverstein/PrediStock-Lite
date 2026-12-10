@@ -3,6 +3,7 @@ import { apiFetch } from "@/lib/api-client";
 import { CreateUserData, UserResponse, CreateProductData, ProductResponse, CreateSupplierData, SupplierResponse, Category, CategoryCreateData, ApiResponse, User, Role } from "@/types/types";
 
 import { ToastService } from "./toast.service";
+import i18next from "i18next";
 import { LoginData } from "@/types/login";
 import { interpretAdminPortalResponse, type AdminPortalResult } from "@/lib/admin-portal";
 
@@ -15,12 +16,12 @@ export const handleHttpErrors = async (response: Response) => {
     data = JSON.parse(text);
   } catch {
     throw new Error(
-      `Réponse non-JSON (${response.status}): ${text.slice(0, 500)}`,
+      i18next.t('errors.nonJson', { status: response.status, text: text.slice(0, 500) }),
     );
   }
 
   if (!response.ok) {
-    let errorMessage = data.message || data.detail || "Une erreur s'est produite";
+    let errorMessage = data.message || data.detail || i18next.t('errors.generic');
     const errorDetails = data.data || data.errors || data;
 
     if (typeof errorDetails === "object" && !Array.isArray(errorDetails)) {
@@ -37,13 +38,13 @@ export const handleHttpErrors = async (response: Response) => {
         ToastService.error(errorMessage);
         break;
       case 401:
-        ToastService.error(`Non autorisé - ${errorMessage}`);
+        ToastService.error(i18next.t('errors.unauthorized', { message: errorMessage }));
         break;
       case 403:
-        ToastService.error(`Accès interdit - ${errorMessage}`);
+        ToastService.error(i18next.t('errors.forbidden', { message: errorMessage }));
         break;
       case 404:
-        ToastService.error(`Ressource non trouvée - ${errorMessage}`);
+        ToastService.error(i18next.t('errors.notFound', { message: errorMessage }));
         break;
       default:
         ToastService.error(errorMessage);

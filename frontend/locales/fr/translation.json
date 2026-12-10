@@ -2198,7 +2198,8 @@
     "you": "Vous",
     "input": "Votre message",
     "placeholder": "Posez une question sur les stocks…",
-    "send": "Envoyer le message"
+    "send": "Envoyer le message",
+    "source": "Source : {{source}} · {{date}}"
   },
   "categoryForm": {
     "titleNew": "Nouvelle catégorie",
@@ -2261,12 +2262,48 @@
     "skip": "Ignorer cette ligne",
     "confirm": "Confirmer les quantités",
     "confirmed": "Quantités confirmées. Inventaire actualisé.",
-    "confirmFailed": "Validation impossible."
+    "confirmFailed": "Validation impossible.",
+    "incomplete": "Traitement incomplet.",
+    "incompleteDetail": "{{message}} {{errors}} erreur(s).",
+    "waitingToast": "En attente de traitement…",
+    "runningToast": "Traitement en cours…",
+    "continues": "Le traitement se poursuit. Son état reste disponible dans « Traitements ».",
+    "forecastDone": "Prévisions calculées."
   },
   "errorPage": {
     "title": "Cette page n’a pas pu s’afficher",
     "text": "Rechargez la page pour réessayer. Si le problème persiste, revenez au tableau de bord.",
     "reload": "Recharger la page",
     "home": "Tableau de bord"
+  },
+  "errors": {
+    "sessionPrepare": "Impossible de préparer la session.",
+    "sessionInvalid": "Session invalide. Veuillez réessayer.",
+    "sessionProfile": "Profil de session invalide.",
+    "refused": "Opération refusée.",
+    "unavailable": "Service temporairement indisponible.",
+    "apiOrigin": "Origine API non autorisée.",
+    "generic": "Une erreur s'est produite",
+    "nonJson": "Réponse non-JSON ({{status}}): {{text}}",
+    "unauthorized": "Non autorisé - {{message}}",
+    "forbidden": "Accès interdit - {{message}}",
+    "notFound": "Ressource non trouvée - {{message}}",
+    "productSearch": "La recherche de produits a renvoyé une réponse invalide.",
+    "alertsLoad": "Erreur lors de la récupération des alertes",
+    "alertResolve": "Erreur lors de la résolution de l'alerte",
+    "movementCreate": "Erreur lors de la création du mouvement de stock",
+    "movementUpdate": "Erreur lors de la mise à jour du mouvement de stock",
+    "movementList": "Erreur lors de la récupération des mouvements de stock",
+    "movementGet": "Erreur lors de la récupération du mouvement de stock",
+    "saveFailed": "Erreur lors de l'enregistrement",
+    "supplierCreate": "Une erreur s'est produite lors de la création du fournisseur.",
+    "supplierUpdate": "Une erreur est survenue lors de la mise à jour",
+    "chatFailed": "Une erreur est survenue"
+  },
+  "authSession": {
+    "logoutFailedTitle": "Déconnexion impossible",
+    "logoutFailedText": "La session est toujours ouverte. Vérifiez votre connexion et réessayez.",
+    "logoutDoneTitle": "Déconnexion réussie",
+    "logoutDoneText": "Votre session a été fermée."
   }
 }

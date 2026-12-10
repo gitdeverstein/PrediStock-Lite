@@ -2198,7 +2198,8 @@
     "you": "You",
     "input": "Your message",
     "placeholder": "Ask a question about your stock…",
-    "send": "Send message"
+    "send": "Send message",
+    "source": "Source: {{source}} · {{date}}"
   },
   "categoryForm": {
     "titleNew": "New category",
@@ -2261,12 +2262,48 @@
     "skip": "Skip this line",
     "confirm": "Confirm quantities",
     "confirmed": "Quantities confirmed. Inventory updated.",
-    "confirmFailed": "Could not confirm."
+    "confirmFailed": "Could not confirm.",
+    "incomplete": "Job incomplete.",
+    "incompleteDetail": "{{message}} {{errors}} error(s).",
+    "waitingToast": "Waiting to be processed…",
+    "runningToast": "Processing…",
+    "continues": "The job is still running. Its status stays available in “Jobs”.",
+    "forecastDone": "Forecasts computed."
   },
   "errorPage": {
     "title": "This page could not be displayed",
     "text": "Reload the page to try again. If the problem persists, go back to the dashboard.",
     "reload": "Reload page",
     "home": "Dashboard"
+  },
+  "errors": {
+    "sessionPrepare": "Could not prepare the session.",
+    "sessionInvalid": "Invalid session. Please try again.",
+    "sessionProfile": "Invalid session profile.",
+    "refused": "Operation refused.",
+    "unavailable": "Service temporarily unavailable.",
+    "apiOrigin": "API origin not allowed.",
+    "generic": "Something went wrong",
+    "nonJson": "Non-JSON response ({{status}}): {{text}}",
+    "unauthorized": "Unauthorized - {{message}}",
+    "forbidden": "Access denied - {{message}}",
+    "notFound": "Resource not found - {{message}}",
+    "productSearch": "The product search returned an invalid response.",
+    "alertsLoad": "Could not load the alerts",
+    "alertResolve": "Could not resolve the alert",
+    "movementCreate": "Could not create the stock movement",
+    "movementUpdate": "Could not update the stock movement",
+    "movementList": "Could not load the stock movements",
+    "movementGet": "Could not load the stock movement",
+    "saveFailed": "Could not save",
+    "supplierCreate": "Something went wrong while creating the supplier.",
+    "supplierUpdate": "Something went wrong while updating",
+    "chatFailed": "Something went wrong"
+  },
+  "authSession": {
+    "logoutFailedTitle": "Could not sign out",
+    "logoutFailedText": "The session is still open. Check your connection and try again.",
+    "logoutDoneTitle": "Signed out",
+    "logoutDoneText": "Your session has been closed."
   }
 }

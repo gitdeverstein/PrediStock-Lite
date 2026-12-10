@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api-client";
 import { API_BASE_URL } from "@/config/api.config";
+import i18next from "i18next";
 export interface AlertData {
   id: string;
   type_alert: string;
@@ -20,7 +21,7 @@ export const fetchAlerts = async (): Promise<AlertData[]> => {
     },
   });
   if (!response.ok){
-    throw new Error("Erreur lors de la récupération des alertes");
+    throw new Error(i18next.t('errors.alertsLoad'));
   }
 
   const data = await response.json();
@@ -61,7 +62,7 @@ export const resolveAlert = async (alertId: string): Promise<boolean> => {
   });
   
   if (!response.ok) {
-    throw new Error("Erreur lors de la résolution de l'alerte");
+    throw new Error(i18next.t('errors.alertResolve'));
   }
   
   return true;

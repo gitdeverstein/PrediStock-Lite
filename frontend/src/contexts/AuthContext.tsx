@@ -5,6 +5,7 @@ import { isAxiosError } from "axios";
 import { UserService } from "@/services/api";
 import { CreateUserData, User } from "@/types/types";
 import { useToast } from "@/components/ui/use-toast";
+import i18next from "i18next";
 import type { AdminPortalResult } from "@/lib/admin-portal";
 
 interface LoginData {
@@ -73,7 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         api.get<User>('/accounts/profile/', { signal: controller.signal })
             .then(({ data: profile }) => {
                 if (controller.signal.aborted || revision !== sessionRevision.current) return;
-                if (!profile?.id) throw new Error('Profil de session invalide.');
+                if (!profile?.id) throw new Error(i18next.t('errors.sessionProfile'));
                 cacheUser(profile);
                 setUser(profile);
                 setSessionStatus('authenticated');
@@ -150,7 +151,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             await api.post('/accounts/logout/');
         } catch (error) {
             if (!isAxiosError(error) || error.response?.status !== 401) {
-                toast({ variant: 'destructive', title: 'Déconnexion impossible', description: 'La session est toujours ouverte. Vérifiez votre connexion et réessayez.' });
+                toast({ variant: 'destructive', title: i18next.t('authSession.logoutFailedTitle'), description: i18next.t('authSession.logoutFailedText') });
                 return false;
             }
         }
@@ -160,7 +161,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         cacheUser(null);
         setUser(null);
         setSessionStatus('anonymous');
-        toast({ title: 'Déconnexion réussie', description: 'Votre session a été fermée.' });
+        toast({ title: i18next.t('authSession.logoutDoneTitle'), description: i18next.t('authSession.logoutDoneText') });
         return true;
     };
 

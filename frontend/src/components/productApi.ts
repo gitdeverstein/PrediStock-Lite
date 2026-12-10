@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api-client";
 import { API_BASE_URL, getAuthHeaders } from "@/config/api.config";
+import i18next from "i18next";
 
 export const API_URL = `${API_BASE_URL}/catalogue/products/`;
 
@@ -109,7 +110,7 @@ export async function saveProduct(
 
   const result = (await response.json()) as ProductApiResponse;
   if (result.status === "error") {
-    throw new Error(result.message || "Erreur lors de l'enregistrement");
+    throw new Error(result.message || i18next.t('errors.saveFailed'));
   }
 
   const savedProduct = result.data as { id?: number } | undefined;

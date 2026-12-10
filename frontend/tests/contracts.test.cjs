@@ -3,13 +3,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
+const i18nStub = require('./i18n-stub.cjs');
 
 function load(relative, dependencies, apiUrl) {
   const source = fs.readFileSync(path.join(__dirname, '..', relative), 'utf8')
     .replaceAll('import.meta.env.VITE_API_URL', apiUrl === undefined ? 'undefined' : JSON.stringify(apiUrl));
   const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
   const exports = {};
-  new Function('require', 'exports', code)(dependencies, exports);
+  new Function('require', 'exports', code)(name => name === 'i18next' ? i18nStub : dependencies(name), exports);
   return exports;
 }
 function clientFixture(apiUrl) {

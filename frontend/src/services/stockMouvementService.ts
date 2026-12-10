@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api-client";
 import { API_BASE_URL } from "@/lib/api-client";
+import i18next from "i18next";
 
 export interface StockMouvementData {
     id_movement?: number;
@@ -27,7 +28,7 @@ export const stockMouvementService = {
             const text = await response.text();
             try {
                 const errorData = JSON.parse(text);
-                throw new Error(errorData.message || 'Erreur lors de la création du mouvement de stock');
+                throw new Error(errorData.message || i18next.t('errors.movementCreate'));
             } catch {
                 throw new Error(`Erreur serveur (${response.status})`);
             }
@@ -50,7 +51,7 @@ export const stockMouvementService = {
             const text = await response.text();
             try {
                 const errorData = JSON.parse(text);
-                throw new Error(errorData.message || 'Erreur lors de la mise à jour du mouvement de stock');
+                throw new Error(errorData.message || i18next.t('errors.movementUpdate'));
             } catch {
                 throw new Error(`Erreur serveur (${response.status})`);
             }
@@ -80,7 +81,7 @@ export const stockMouvementService = {
             const text = await response.text();
             try {
                 const errorData = JSON.parse(text);
-                throw new Error(errorData.message || 'Erreur lors de la récupération des mouvements de stock');
+                throw new Error(errorData.message || i18next.t('errors.movementList'));
             } catch {
                 throw new Error(`Erreur serveur (${response.status})`);
             }
@@ -101,7 +102,7 @@ export const stockMouvementService = {
             const text = await response.text();
             try {
                 const errorData = JSON.parse(text);
-                throw new Error(errorData.message || 'Erreur lors de la récupération du mouvement de stock');
+                throw new Error(errorData.message || i18next.t('errors.movementGet'));
             } catch {
                 throw new Error(`Erreur serveur (${response.status})`);
             }

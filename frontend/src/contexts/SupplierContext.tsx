@@ -3,6 +3,7 @@ import { SupplierService } from "@/services/api"
 import { CreateSupplierData, Supplier } from "@/types/types"
 import { useToast } from "@/components/ui/use-toast"
 import { SupplierContext } from "./SupplierContextType"
+import i18next from "i18next"
 
 export function SupplierProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(false)
@@ -25,8 +26,8 @@ export function SupplierProvider({ children }: { children: React.ReactNode }) {
       console.error("Erreur lors de la création du fournisseur:", error)
       toast({
         variant: 'destructive',
-        title: 'Erreur',
-        description: "Une erreur s'est produite lors de la création du fournisseur."
+        title: i18next.t("suppliers.toast.error"),
+        description: i18next.t("errors.supplierCreate")
       })
       setIsLoading(false)
       return false
@@ -48,8 +49,8 @@ export function SupplierProvider({ children }: { children: React.ReactNode }) {
       setIsLoading(false)
       toast({
         variant: "destructive",
-        title: "Erreur",
-        description: "Une erreur est survenue lors de la mise à jour"
+        title: i18next.t("suppliers.toast.error"),
+        description: i18next.t("errors.supplierUpdate")
       })
       return false
     }

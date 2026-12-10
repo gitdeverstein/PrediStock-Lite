@@ -1,4 +1,5 @@
 import api from '@/lib/api-client';
+import i18next from 'i18next';
 
 export interface ChatResponse {
   success: boolean;
@@ -18,7 +19,7 @@ export const sendChatMessage = async (message: string, history: { role: 'user' |
 
     let displayContent = "";
     if (payload?.user_friendly_response) {
-      displayContent = String(payload.user_friendly_response) + (payload.source ? `\n\nSource : ${payload.source} · ${new Date(payload.as_of).toLocaleString('fr-FR')}` : '');
+      displayContent = String(payload.user_friendly_response) + (payload.source ? `\n\n${i18next.t('chat.source', { source: payload.source, date: new Date(payload.as_of).toLocaleString(i18next.resolvedLanguage === 'en' ? 'en-US' : 'fr-FR') })}` : '');
     } else if (typeof payload === 'object' && payload !== null) {
       displayContent = JSON.stringify(payload, null, 2);
     } else {
@@ -36,7 +37,7 @@ export const sendChatMessage = async (message: string, history: { role: 'user' |
       axiosError?.response?.data?.message ||
       axiosError?.response?.data?.error ||
       axiosError?.message ||
-      'Une erreur est survenue';
+      i18next.t('errors.chatFailed');
     return { success: false, error: msg, data: "" };
   }
 };

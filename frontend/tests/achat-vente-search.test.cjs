@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
+const i18nStub = require('./i18n-stub.cjs');
 
 function loadService(apiFetch) {
   const source = fs.readFileSync(path.join(__dirname, '../src/services/achatVenteService.ts'), 'utf8');
@@ -10,6 +11,7 @@ function loadService(apiFetch) {
   const exports = {};
   new Function('require', 'exports', 'localStorage', code)(name => {
     if (name === '@/lib/api-client') return { apiFetch, API_BASE_URL: 'https://example.test/api' };
+    if (name === 'i18next') return i18nStub;
     throw new Error(`Unexpected dependency: ${name}`);
   }, exports, { getItem: () => null });
   return exports;
