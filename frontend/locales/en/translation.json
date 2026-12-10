@@ -1895,5 +1895,163 @@
     "saved": "Profile updated.",
     "saveFailed": "The profile could not be saved.",
     "saveError": "Could not update the profile."
+  },
+  "aiModels": {
+    "title": "AI models",
+    "description": "Track forecasting model performance and rerun training.",
+    "train": "Train models",
+    "training": "Training…",
+    "trained": "Forecasts computed.",
+    "successTitle": "Success",
+    "errorTitle": "Error",
+    "genericError": "Something went wrong.",
+    "metrics": {
+      "label": "Model summary",
+      "active": "Active models",
+      "meanScore": "Mean score",
+      "meanScoreNote": "On a 0 to 1 scale",
+      "predictions": "Predictions made",
+      "duration": "Training time",
+      "seconds": "{{value}} s"
+    },
+    "status": {
+      "title": "Model status",
+      "description": "Mean errors per product for the last evaluated run.",
+      "table": "Model status and metrics",
+      "loading": "Loading models…",
+      "empty": "No models available.",
+      "never": "Never trained"
+    },
+    "columns": {
+      "name": "Model",
+      "status": "Status",
+      "mae": "MAE",
+      "rmse": "RMSE",
+      "mape": "MAPE (%)",
+      "score": "Score",
+      "lastTraining": "Last training"
+    },
+    "states": {
+      "active": "Active",
+      "training": "Training",
+      "inactive": "Inactive",
+      "unknown": "Unknown"
+    },
+    "evaluation": {
+      "title": "Last evaluation",
+      "aggregation": "Aggregation",
+      "meanScore": "Mean score",
+      "duration": "Duration",
+      "run": "Run",
+      "none": "None"
+    },
+    "comparison": {
+      "title": "Model comparison",
+      "best": "Best score",
+      "stable": "Most stable (lowest RMSE)",
+      "products": "Products evaluated"
+    }
+  },
+  "dataPage": {
+    "title": "Data management",
+    "description": "Track your data imports and export your datasets.",
+    "exportSources": "Export import list",
+    "metrics": {
+      "label": "Data summary",
+      "volume": "Imported volume",
+      "volumeNote_one": "{{count}} file imported",
+      "volumeNote_other": "{{count}} files imported",
+      "pending": "Pending",
+      "pendingNote": "Waiting for sync",
+      "lastImport": "Last import",
+      "lastImportNone": "None",
+      "failed": "Failed imports",
+      "failedNote": "In the history"
+    },
+    "tabs": {
+      "label": "Data management sections",
+      "sources": "Pending",
+      "history": "History",
+      "exports": "Exports"
+    },
+    "sources": {
+      "title": "Pending imports",
+      "description": "Sync imported files to bring them into your data.",
+      "table": "Imports waiting for sync",
+      "empty": "No pending imports.",
+      "sync": "Sync",
+      "syncLabel": "Sync {{name}}",
+      "syncing": "Syncing…"
+    },
+    "history": {
+      "title": "Import history",
+      "description": "Completed or failed imports.",
+      "table": "Import history",
+      "empty": "No import history."
+    },
+    "columns": {
+      "source": "Source",
+      "id": "No.",
+      "file": "File",
+      "status": "Status",
+      "date": "Import date",
+      "size": "Size"
+    },
+    "loading": "Loading data…",
+    "targets": {
+      "supplier": "Supplier data",
+      "produit": "Product catalogue",
+      "categorie": "Product categories",
+      "generer": "Stock generation data",
+      "other": "Data: {{name}}"
+    },
+    "states": {
+      "DONE": "Done",
+      "PENDING": "Pending",
+      "SYNC": "Syncing",
+      "ERROR": "Error",
+      "unknown": "Unknown"
+    },
+    "exports": {
+      "title": "Quick export",
+      "description": "Download the most used datasets as CSV.",
+      "inventory": "Current inventory",
+      "sales": "Sales history",
+      "forecasts": "Forecast data",
+      "movements": "Stock movements"
+    },
+    "errorTitle": "Error",
+    "nothingToExport": "Nothing to export.",
+    "errors": {
+      "inventory": "Could not load the inventory.",
+      "sales": "Could not load the sales history.",
+      "movements": "Could not load stock movements.",
+      "forecasts": "No forecasts to export.",
+      "exportFailed": "The export failed."
+    },
+    "csv": {
+      "id": "ID",
+      "name": "Name",
+      "status": "Status",
+      "table": "Table",
+      "type": "Type",
+      "size": "Size",
+      "date": "Date",
+      "sku": "SKU",
+      "price": "Price",
+      "stock": "Current stock",
+      "threshold": "Alert threshold",
+      "active": "Active",
+      "inactive": "Inactive",
+      "product": "Product",
+      "productId": "ID: {{id}}",
+      "forecastStock": "Forecast stock",
+      "forecastImport": "Forecast inbound",
+      "forecastExport": "Forecast outbound",
+      "stockout": "Stockout",
+      "yes": "YES",
+      "no": "NO",
+      "model": "Model"
+    }
   }
 }

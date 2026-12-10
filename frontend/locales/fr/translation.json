@@ -1895,5 +1895,163 @@
     "saved": "Profil mis à jour.",
     "saveFailed": "Le profil n'a pas pu être enregistré.",
     "saveError": "Erreur lors de la mise à jour du profil."
+  },
+  "aiModels": {
+    "title": "Modèles IA",
+    "description": "Suivez la performance des modèles de prévision et relancez l'entraînement.",
+    "train": "Entraîner les modèles",
+    "training": "Entraînement…",
+    "trained": "Prévisions calculées.",
+    "successTitle": "Succès",
+    "errorTitle": "Erreur",
+    "genericError": "Une erreur est survenue.",
+    "metrics": {
+      "label": "Synthèse des modèles",
+      "active": "Modèles actifs",
+      "meanScore": "Score moyen",
+      "meanScoreNote": "Sur une échelle de 0 à 1",
+      "predictions": "Prédictions effectuées",
+      "duration": "Durée d'entraînement",
+      "seconds": "{{value}} s"
+    },
+    "status": {
+      "title": "Statut des modèles",
+      "description": "Erreurs moyennes par produit lors de la dernière exécution évaluée.",
+      "table": "Statut et métriques des modèles",
+      "loading": "Chargement des modèles…",
+      "empty": "Aucun modèle disponible.",
+      "never": "Jamais entraîné"
+    },
+    "columns": {
+      "name": "Modèle",
+      "status": "Statut",
+      "mae": "MAE",
+      "rmse": "RMSE",
+      "mape": "MAPE (%)",
+      "score": "Score",
+      "lastTraining": "Dernier entraînement"
+    },
+    "states": {
+      "active": "Actif",
+      "training": "En entraînement",
+      "inactive": "Inactif",
+      "unknown": "Inconnu"
+    },
+    "evaluation": {
+      "title": "Dernière évaluation",
+      "aggregation": "Agrégation",
+      "meanScore": "Score moyen",
+      "duration": "Durée",
+      "run": "Exécution",
+      "none": "Aucune"
+    },
+    "comparison": {
+      "title": "Comparaison des modèles",
+      "best": "Meilleur score",
+      "stable": "Plus stable (RMSE le plus bas)",
+      "products": "Produits évalués"
+    }
+  },
+  "dataPage": {
+    "title": "Gestion des données",
+    "description": "Suivez vos imports de données et exportez vos jeux de données.",
+    "exportSources": "Exporter la liste des imports",
+    "metrics": {
+      "label": "Synthèse des données",
+      "volume": "Volume importé",
+      "volumeNote_one": "{{count}} fichier importé",
+      "volumeNote_other": "{{count}} fichiers importés",
+      "pending": "En attente",
+      "pendingNote": "À synchroniser",
+      "lastImport": "Dernier import",
+      "lastImportNone": "Aucun",
+      "failed": "Imports échoués",
+      "failedNote": "Dans l'historique"
+    },
+    "tabs": {
+      "label": "Sections de la gestion des données",
+      "sources": "En attente",
+      "history": "Historique",
+      "exports": "Exports"
+    },
+    "sources": {
+      "title": "Imports en attente",
+      "description": "Synchronisez les fichiers importés pour les intégrer aux données.",
+      "table": "Imports en attente de synchronisation",
+      "empty": "Aucun import en attente.",
+      "sync": "Synchroniser",
+      "syncLabel": "Synchroniser {{name}}",
+      "syncing": "En cours…"
+    },
+    "history": {
+      "title": "Historique des imports",
+      "description": "Imports terminés ou en erreur.",
+      "table": "Historique des imports",
+      "empty": "Aucun historique d'import."
+    },
+    "columns": {
+      "source": "Source",
+      "id": "Nº",
+      "file": "Fichier",
+      "status": "Statut",
+      "date": "Date d'import",
+      "size": "Taille"
+    },
+    "loading": "Chargement des données…",
+    "targets": {
+      "supplier": "Données des fournisseurs",
+      "produit": "Catalogue de produits",
+      "categorie": "Catégories de produits",
+      "generer": "Données de génération de stock",
+      "other": "Données : {{name}}"
+    },
+    "states": {
+      "DONE": "Terminé",
+      "PENDING": "En attente",
+      "SYNC": "Synchronisation",
+      "ERROR": "Erreur",
+      "unknown": "Inconnu"
+    },
+    "exports": {
+      "title": "Export rapide",
+      "description": "Téléchargez les jeux de données les plus utilisés au format CSV.",
+      "inventory": "Inventaire actuel",
+      "sales": "Historique des ventes",
+      "forecasts": "Données de prévision",
+      "movements": "Mouvements de stock"
+    },
+    "errorTitle": "Erreur",
+    "nothingToExport": "Aucune donnée à exporter.",
+    "errors": {
+      "inventory": "Impossible de récupérer l'inventaire.",
+      "sales": "Impossible de récupérer l'historique des ventes.",
+      "movements": "Impossible de récupérer les mouvements de stock.",
+      "forecasts": "Aucune prévision à exporter.",
+      "exportFailed": "L'export a échoué."
+    },
+    "csv": {
+      "id": "ID",
+      "name": "Nom",
+      "status": "Statut",
+      "table": "Table",
+      "type": "Type",
+      "size": "Taille",
+      "date": "Date",
+      "sku": "SKU",
+      "price": "Prix",
+      "stock": "Stock actuel",
+      "threshold": "Seuil d'alerte",
+      "active": "Actif",
+      "inactive": "Inactif",
+      "product": "Produit",
+      "productId": "ID : {{id}}",
+      "forecastStock": "Stock prévu",
+      "forecastImport": "Import prévu",
+      "forecastExport": "Export prévu",
+      "stockout": "Rupture",
+      "yes": "OUI",
+      "no": "NON",
+      "model": "Modèle"
+    }
   }
 }

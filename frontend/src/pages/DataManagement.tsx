@@ -2,25 +2,34 @@ import { API_ORIGIN } from "@/lib/api-client";
 import { jobFetch } from "@/services/jobService";
 import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useCallback, useRef } from "react"
-import { useNavigate } from "react-router-dom"
-import { Upload, Download, Database, FileText, AlertCircle, CheckCircle, Loader2, RefreshCw } from "lucide-react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useTranslation } from "react-i18next"
+import { AlertCircle, Clock, Database, Download, HardDrive, Loader2, RefreshCw } from "lucide-react"
+import "@/operations.css"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Badge } from "@/components/ui/badge"
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader,
-  TableRow 
-} from "@/components/ui/table"
-import { MetricCard } from "@/components/MetricCard"
+import { OperationsHeading, OperationsMetric } from "@/components/operations/OperationsUI"
+import { formatDateTime } from "@/components/achat-vente/format"
 import recommendationService from "@/services/recommendationService"
 import { toast } from "@/components/ui/use-toast"
 import { Product } from "@/types/types"
 
+const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground whitespace-nowrap"
+const TD = "px-3 py-3 align-middle"
+const KNOWN_TARGETS = ["supplier", "produit", "categorie", "generer"] as const
+
+type ImportState = "DONE" | "PENDING" | "SYNC" | "ERROR" | "unknown"
+const STATE_TONE: Record<ImportState, string> = { DONE: "success", PENDING: "neutral", SYNC: "warning", ERROR: "danger", unknown: "neutral" }
+
+/** Statuts renvoyés par le serveur → état affiché. */
+function importState(status: string): ImportState {
+  switch (status.toUpperCase()) {
+    case "DONE": return "DONE"
+    case "PENDING": return "PENDING"
+    case "SYNC": case "RUNNING": case "PROCESSING": return "SYNC"
+    case "FAILED": case "ERR": case "ERROR": return "ERROR"
+    default: return "unknown"
+  }
+}
 
 interface DataImport {
   id: number;
@@ -34,35 +43,28 @@ interface DataImport {
 }
 
 export default function GestionDonnees() {
-  const navigate = useNavigate()
+  const { t, i18n } = useTranslation()
   const [dataSources, setDataSources] = useState<DataImport[]>([])
   const [loading, setLoading] = useState(true)
   const isFirstMount = useRef(true)
 
   // Filtrer les données selon leur statut
-  const pendingSources = dataSources.filter(source => 
+  const pendingSources = dataSources.filter(source =>
     source.status.toUpperCase() === "PENDING"
   )
-  const historySources = dataSources.filter(source => 
+  const historySources = dataSources.filter(source =>
     ["DONE", "ERR", "FAILED"].includes(source.status.toUpperCase())
   )
 
-  const getTotalDataSize = () => {
-    const totalBytes = dataSources.reduce((acc, source) => acc + source.file_size, 0);
-    const sizeInMB = (totalBytes / (1024 * 1024)).toFixed(2);
-    return `${sizeInMB} MB`;
-  }
+  const locale = i18n.resolvedLanguage ?? "fr"
+  const formatSize = (bytes: number, unit: "kilobyte" | "megabyte") =>
+    new Intl.NumberFormat(locale, { style: "unit", unit, maximumFractionDigits: 2, minimumFractionDigits: 2 })
+      .format(bytes / (unit === "kilobyte" ? 1024 : 1024 * 1024))
 
-  const getSourceDescription = (target_table: string): string => {
-    // Keys updated to match backend's TargetTable choices: 'produit', 'categorie', 'supplier', 'generer'
-    const descriptions: { [key: string]: string } = {
-      'supplier': 'Données des fournisseurs',
-      'produit': 'Catalogue de produits',
-      'categorie': 'Catégories de produits',
-      'generer': 'Données de génération de stock',
-    }
-    return descriptions[target_table] || `Données de ${target_table}`
-  }
+  const getSourceDescription = (target_table: string): string =>
+    (KNOWN_TARGETS as readonly string[]).includes(target_table)
+      ? t(`dataPage.targets.${target_table}`)
+      : t("dataPage.targets.other", { name: target_table })
 
   const fetchDataSources = useCallback(async (isInitial = false) => {
     if (!isInitial) setLoading(true)
@@ -73,18 +75,14 @@ export default function GestionDonnees() {
           'Content-Type': 'application/json'
         }
       })
-      
+
       if (!response.ok) {
         throw new Error('Erreur lors de la récupération des données')
       }
 
       const data = await response.json()
       const items = data.data ?? data.results ?? data ?? []
-      const formattedData = items.map((item: DataImport) => ({
-        ...item,
-        sourceName: getSourceDescription(item.target_table)
-      }))
-      setDataSources(formattedData)
+      setDataSources(items)
     } catch (error) {
       console.error('Erreur:', error)
     } finally {
@@ -101,56 +99,11 @@ export default function GestionDonnees() {
     fetchDataSources()
   }, [fetchDataSources])
 
-  const getStatusBadge = (status: string) => {
-    // Use uppercase for consistency with backend status values
-    switch (status.toUpperCase()) {
-      case "DONE":
-        return <Badge className="bg-success text-success-foreground">Terminé</Badge>
-      case "PENDING":
-        return <Badge variant="secondary">En attente</Badge>
-      case "SYNC":
-      case "RUNNING":
-      case "processing":
-        return <Badge className="bg-warning text-warning-foreground">Synchronisation</Badge>
-      case "FAILED":
-      case "ERR":
-      case "ERROR":
-        return <Badge variant="destructive">Erreur</Badge>
-      default:
-        return <Badge variant="outline">Inconnu</Badge>
-    }
-  }
-
-  const getStatusIcon = (status: string) => {
-    switch (status.toUpperCase()) {
-      case "DONE":
-        return <CheckCircle className="h-4 w-4 text-success" />
-      case "FAILED":
-      case "ERR":
-      case "ERROR":
-        return <AlertCircle className="h-4 w-4 text-destructive" />
-      case "SYNC":
-      case "RUNNING":
-      case "processing":
-        return <Database className="h-4 w-4 text-warning animate-pulse" />
-      case "PENDING":
-        return <RefreshCw className="h-4 w-4 text-muted-foreground" />
-      default:
-        return <Database className="h-4 w-4" />
-    }
-  }
-
-  const handleViewDetails = (id: string) => {
-    navigate(`/data/${id}`)
-  }
+  const fail = (description: string) => toast({ title: t("dataPage.errorTitle"), description, variant: "destructive" })
 
   const exportToCSV = <T extends Record<string, unknown>>(data: T[], filename: string, separator: string = ";") => {
     if (data.length === 0) {
-      toast({
-        title: "Erreur",
-        description: "Aucune donnée à exporter",
-        variant: "destructive"
-      })
+      fail(t("dataPage.nothingToExport"))
       return
     }
 
@@ -181,17 +134,19 @@ export default function GestionDonnees() {
     }
   }
 
+  const stamp = () => new Date().toLocaleDateString("fr-FR").replace(/\//g, "-")
+
   const handleExportDataSources = () => {
     const exportData = dataSources.map(source => ({
-      ID: source.id,
-      Nom: source.name,
-      Statut: source.status,
-      Table: source.target_table,
-      Type: source.file_type,
-      Taille: `${(source.file_size / 1024).toFixed(2)} KB`,
-      Date: new Date(source.uploaded_at).toLocaleString("fr-FR")
+      [t("dataPage.csv.id")]: source.id,
+      [t("dataPage.csv.name")]: source.name,
+      [t("dataPage.csv.status")]: source.status,
+      [t("dataPage.csv.table")]: source.target_table,
+      [t("dataPage.csv.type")]: source.file_type,
+      [t("dataPage.csv.size")]: formatSize(source.file_size, "kilobyte"),
+      [t("dataPage.csv.date")]: new Date(source.uploaded_at).toLocaleString(locale)
     }))
-    exportToCSV(exportData, `export_sources_donnees_${new Date().toLocaleDateString("fr-FR").replace(/\//g, "-")}.csv`)
+    exportToCSV(exportData, `export_sources_donnees_${stamp()}.csv`)
   }
 
   const handleExportInventory = async () => {
@@ -205,20 +160,20 @@ export default function GestionDonnees() {
         const data = await response.json()
         const items = data.data ?? data.results ?? data ?? []
         const exportData = items.map((p: Product) => ({
-          Nom: p.name,
-          SKU: p.sku,
-          Prix: p.price,
-          "Stock Actuel": p.current_stock,
-          "Seuil Alerte": p.stock_threshold,
-          Statut: p.is_active ? "Actif" : "Inactif"
+          [t("dataPage.csv.name")]: p.name,
+          [t("dataPage.csv.sku")]: p.sku,
+          [t("dataPage.csv.price")]: p.price,
+          [t("dataPage.csv.stock")]: p.current_stock,
+          [t("dataPage.csv.threshold")]: p.stock_threshold,
+          [t("dataPage.csv.status")]: p.is_active ? t("dataPage.csv.active") : t("dataPage.csv.inactive")
         }))
-        exportToCSV(exportData, `inventaire_export_${new Date().toLocaleDateString("fr-FR").replace(/\//g, "-")}.csv`)
+        exportToCSV(exportData, `inventaire_export_${stamp()}.csv`)
       } else {
-        toast({ title: "Erreur", description: "Impossible de récupérer l'inventaire", variant: "destructive" })
+        fail(t("dataPage.errors.inventory"))
       }
     } catch (error) {
       console.error("Erreur export inventaire:", error)
-      toast({ title: "Erreur", description: "Une erreur est survenue lors de l'export de l'inventaire", variant: "destructive" })
+      fail(t("dataPage.errors.exportFailed"))
     }
   }
 
@@ -232,13 +187,13 @@ export default function GestionDonnees() {
       if (response.ok) {
         const data = await response.json()
         const items = data.data ?? data.results ?? data ?? []
-        exportToCSV(items, `historique_ventes_${new Date().toLocaleDateString("fr-FR").replace(/\//g, "-")}.csv`)
+        exportToCSV(items, `historique_ventes_${stamp()}.csv`)
       } else {
-        toast({ title: "Erreur", description: "Impossible de récupérer l'historique des ventes", variant: "destructive" })
+        fail(t("dataPage.errors.sales"))
       }
     } catch (error) {
       console.error("Erreur export ventes:", error)
-      toast({ title: "Erreur", description: "Une erreur est survenue lors de l'export des ventes", variant: "destructive" })
+      fail(t("dataPage.errors.exportFailed"))
     }
   }
 
@@ -252,13 +207,13 @@ export default function GestionDonnees() {
       if (response.ok) {
         const data = await response.json()
         const items = data.data ?? data.results ?? data ?? []
-        exportToCSV(items, `mouvements_stock_${new Date().toLocaleDateString("fr-FR").replace(/\//g, "-")}.csv`)
+        exportToCSV(items, `mouvements_stock_${stamp()}.csv`)
       } else {
-        toast({ title: "Erreur", description: "Impossible de récupérer les mouvements de stock", variant: "destructive" })
+        fail(t("dataPage.errors.movements"))
       }
     } catch (error) {
       console.error("Erreur export mouvements:", error)
-      toast({ title: "Erreur", description: "Une erreur est survenue lors de l'export", variant: "destructive" })
+      fail(t("dataPage.errors.exportFailed"))
     }
   }
 
@@ -267,21 +222,21 @@ export default function GestionDonnees() {
       const preds = await recommendationService.getPredictions()
       if (preds && preds.length > 0) {
         const exportData = preds.map(p => ({
-          Produit: p.product_name || `ID: ${p.product}`,
-          Date: new Date(p.date_prediction).toLocaleDateString("fr-FR"),
-          "Stock Prévu": p.stock_prevu?.toFixed(2),
-          "Import Prévu": p.import_qty?.toFixed(2),
-          "Export Prévu": p.export_qty?.toFixed(2),
-          Rupture: p.rupture ? "OUI" : "NON",
-          Modèle: p.modele_utilise
+          [t("dataPage.csv.product")]: p.product_name || t("dataPage.csv.productId", { id: p.product }),
+          [t("dataPage.csv.date")]: new Date(p.date_prediction).toLocaleDateString(locale),
+          [t("dataPage.csv.forecastStock")]: p.stock_prevu?.toFixed(2),
+          [t("dataPage.csv.forecastImport")]: p.import_qty?.toFixed(2),
+          [t("dataPage.csv.forecastExport")]: p.export_qty?.toFixed(2),
+          [t("dataPage.csv.stockout")]: p.rupture ? t("dataPage.csv.yes") : t("dataPage.csv.no"),
+          [t("dataPage.csv.model")]: p.modele_utilise
         }))
-        exportToCSV(exportData, `previsions_export_${new Date().toLocaleDateString("fr-FR").replace(/\//g, "-")}.csv`)
+        exportToCSV(exportData, `previsions_export_${stamp()}.csv`)
       } else {
-        toast({ title: "Erreur", description: "Aucune prévision à exporter", variant: "destructive" })
+        fail(t("dataPage.errors.forecasts"))
       }
     } catch (error) {
       console.error("Erreur export prévisions:", error)
-      toast({ title: "Erreur", description: "Une erreur est survenue lors de l'export des prévisions", variant: "destructive" })
+      fail(t("dataPage.errors.exportFailed"))
     }
   }
 
@@ -326,263 +281,168 @@ export default function GestionDonnees() {
     }
   }
 
-  
+  const totalBytes = dataSources.reduce((acc, source) => acc + source.file_size, 0)
+  const lastImport = dataSources.reduce<string | null>((latest, source) =>
+    !latest || new Date(source.uploaded_at) > new Date(latest) ? source.uploaded_at : latest, null)
+  const failedCount = historySources.filter(source => importState(source.status) === "ERROR").length
+
+  const statusPill = (status: string) => {
+    const state = importState(status)
+    return <span className="ops-pill" data-tone={STATE_TONE[state]}>{t(`dataPage.states.${state}`)}</span>
+  }
+
+  const loadingRow = (
+    <p role="status" className="flex items-center gap-2 border-t border-border p-6 text-sm text-muted-foreground">
+      <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />{t("dataPage.loading")}
+    </p>
+  )
 
   return (
-    <div className="space-y-6">
-      {/* En-tête */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Gestion des données</h1>
-          <p className="text-muted-foreground">
-            Exportez et gérez vos sources de données d'inventaire
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button onClick={handleExportDataSources} variant="outline" className="text-white bg-bouton hover:bg-bouton-hover border-none">
-            <Upload className="h-4 w-4 mr-2" />
-            Exporter les données
+    <div className="ops-page space-y-6">
+      <OperationsHeading
+        title={t("dataPage.title")}
+        description={t("dataPage.description")}
+        actions={
+          <Button variant="outlined" onClick={handleExportDataSources} disabled={dataSources.length === 0}>
+            <Download aria-hidden="true" />{t("dataPage.exportSources")}
           </Button>
-        </div>
+        }
+      />
+
+      <div className="ops-grid" role="group" aria-label={t("dataPage.metrics.label")}>
+        <OperationsMetric label={t("dataPage.metrics.volume")} value={formatSize(totalBytes, "megabyte")}
+          note={t("dataPage.metrics.volumeNote", { count: dataSources.length })} icon={<HardDrive />} />
+        <OperationsMetric label={t("dataPage.metrics.pending")} value={pendingSources.length}
+          note={t("dataPage.metrics.pendingNote")} icon={<RefreshCw />} />
+        <OperationsMetric label={t("dataPage.metrics.lastImport")}
+          value={<span className="text-base">{lastImport ? formatDateTime(lastImport) : t("dataPage.metrics.lastImportNone")}</span>} icon={<Clock />} />
+        <OperationsMetric label={t("dataPage.metrics.failed")} value={failedCount}
+          note={t("dataPage.metrics.failedNote")} icon={<AlertCircle />} />
       </div>
 
-      {/* Cartes de synthèse */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
-          title="Total d'enregistrements"
-          value={getTotalDataSize()}
-          trend={{ value: dataSources.length, label: "fichiers importés" }}
-          icon={<Database className="h-4 w-4" />}
-        />
-        <MetricCard
-          title="Sources de données"
-          value={dataSources.length.toString()}
-          trend={{ value: 0, label: "sources connectées" }}
-          icon={<FileText className="h-4 w-4" />}
-          variant="success"
-        />
-        <MetricCard
-          title="Dernière synchro"
-          value="5 min"
-          description="il y a"
-          icon={<CheckCircle className="h-4 w-4" />}
-          variant="success"
-        />
-        <MetricCard
-          title="Imports échoués"
-          value="3"
-          trend={{ value: -2, label: "vs hier" }}
-          icon={<AlertCircle className="h-4 w-4" />}
-          variant="warning"
-        />
-      </div>
-
-      <Tabs defaultValue="sources" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="sources">Sources de données</TabsTrigger>
-          <TabsTrigger value="imports">Historique des imports</TabsTrigger>
-          <TabsTrigger value="exports">Centre d'export</TabsTrigger>
+      <Tabs defaultValue="sources" className="space-y-4">
+        <TabsList aria-label={t("dataPage.tabs.label")} className="grid h-auto w-full grid-cols-3">
+          <TabsTrigger value="sources">{t("dataPage.tabs.sources")}</TabsTrigger>
+          <TabsTrigger value="imports">{t("dataPage.tabs.history")}</TabsTrigger>
+          <TabsTrigger value="exports">{t("dataPage.tabs.exports")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="sources">
-          <Card>
-            <CardHeader>
-              <CardTitle>Sources de données connectées</CardTitle>
-              <CardDescription>
-                Suivez l'état et la santé de vos sources de données connectées
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Source</TableHead>
-                      <TableHead>Statut</TableHead>
-                      <TableHead>Date d'import</TableHead>
-                      <TableHead>Taille du fichier</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {loading ? (
-                      <TableRow>
-                        <TableCell colSpan={5} className="text-center">
-                          <Loader2 className="h-4 w-4 animate-spin inline mr-2" />
-                          Chargement des données...
-                        </TableCell>
-                      </TableRow>
-                    ) : pendingSources.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={5} className="text-center text-muted-foreground">
-                          Aucune source en attente
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      pendingSources.map((source) => (
-                        <TableRow key={source.id}>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              {getStatusIcon(source.status)}
-                              <span className="font-medium">{getSourceDescription(source.target_table)}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell>{getStatusBadge(source.status)}</TableCell>
-                          <TableCell>{new Date(source.uploaded_at).toLocaleString('fr-FR')}</TableCell>
-                          <TableCell>{(source.file_size / 1024).toFixed(2)} KB</TableCell>
-                          <TableCell>
-                            <div className="flex gap-2">
-                              <Button 
-                                size="sm" 
-                                variant="outline"
-                                onClick={() => handleViewDetails(source.id.toString())}
-                              >
-                                Détails
-                              </Button>
-                              <Button 
-                                size="sm" 
-                                variant="outline"
-                                onClick={() => handleSync(source.id)}
-                                disabled={source.status.toUpperCase() === "SYNC" || source.status.toUpperCase() === "RUNNING"}
-                              >
-                                {source.status.toUpperCase() === "SYNC" || source.status.toUpperCase() === "RUNNING" ? "En cours..." : "Synchroniser"}
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
+          <section aria-labelledby="data-pending" className="ops-surface">
+            <div className="p-4">
+              <h2 id="data-pending" className="ops-section-title">{t("dataPage.sources.title")}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{t("dataPage.sources.description")}</p>
+            </div>
+            {loading ? loadingRow : pendingSources.length === 0 ? (
+              <p className="border-t border-border p-6 text-center text-sm text-muted-foreground">{t("dataPage.sources.empty")}</p>
+            ) : (
+              <div className="ops-ledger-scroller">
+                <table className="w-full text-sm">
+                  <caption className="sr-only">{t("dataPage.sources.table")}</caption>
+                  <thead className="bg-(--md-surface-container-low)">
+                    <tr>
+                      <th scope="col" className={TH}>{t("dataPage.columns.source")}</th>
+                      <th scope="col" className={TH}>{t("dataPage.columns.status")}</th>
+                      <th scope="col" className={TH}>{t("dataPage.columns.date")}</th>
+                      <th scope="col" className={`${TH} text-right`}>{t("dataPage.columns.size")}</th>
+                      <th scope="col" className={`${TH} text-right`}><span className="sr-only">{t("dataPage.sources.sync")}</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pendingSources.map(source => {
+                      const syncing = importState(source.status) === "SYNC"
+                      const label = getSourceDescription(source.target_table)
+                      return (
+                        <tr key={source.id} className="border-t border-border">
+                          <td className={TD}>
+                            <p className="font-medium">{label}</p>
+                            <p className="text-xs text-muted-foreground">{source.name}</p>
+                          </td>
+                          <td className={TD}>{statusPill(source.status)}</td>
+                          <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{formatDateTime(source.uploaded_at)}</td>
+                          <td className={`${TD} whitespace-nowrap text-right tabular-nums`}>{formatSize(source.file_size, "kilobyte")}</td>
+                          <td className={`${TD} text-right`}>
+                            <Button size="sm" variant="outlined" onClick={() => handleSync(source.id)} disabled={syncing}
+                              aria-label={t("dataPage.sources.syncLabel", { name: source.name || label })}>
+                              {syncing
+                                ? <><Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />{t("dataPage.sources.syncing")}</>
+                                : <><RefreshCw aria-hidden="true" />{t("dataPage.sources.sync")}</>}
+                            </Button>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
               </div>
-            </CardContent>
-          </Card>
+            )}
+          </section>
         </TabsContent>
 
         <TabsContent value="imports">
-          <Card>
-            <CardHeader>
-              <CardTitle>Historique des imports</CardTitle>
-              <CardDescription>
-                Suivez vos opérations d'importation de données et leur statut
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>ID Import</TableHead>
-                      <TableHead>Nom du fichier</TableHead>
-                      <TableHead>Statut</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Enregistrements</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {loading ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center">
-                          <Loader2 className="h-4 w-4 animate-spin inline mr-2" />
-                          Chargement des données...
-                        </TableCell>
-                      </TableRow>
-                    ) : historySources.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center text-muted-foreground">
-                          Aucun historique d'importation
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      historySources.map((source) => (
-                        <TableRow key={source.id}>
-                          <TableCell className="font-medium">{source.id}</TableCell>
-                          <TableCell>{source.name}</TableCell>
-                          <TableCell>{getStatusBadge(source.status)}</TableCell>
-                          <TableCell>{new Date(source.uploaded_at).toLocaleString('fr-FR')}</TableCell>
-                          <TableCell>{(source.file_size / 1024).toFixed(2)} KB</TableCell>
-                          <TableCell>
-                            <Button 
-                              size="sm" 
-                              variant="outline" 
-                              onClick={() => handleViewDetails(source.id.toString())}
-                            >
-                              Voir détails
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
+          <section aria-labelledby="data-history" className="ops-surface">
+            <div className="p-4">
+              <h2 id="data-history" className="ops-section-title">{t("dataPage.history.title")}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{t("dataPage.history.description")}</p>
+            </div>
+            {loading ? loadingRow : historySources.length === 0 ? (
+              <p className="border-t border-border p-6 text-center text-sm text-muted-foreground">{t("dataPage.history.empty")}</p>
+            ) : (
+              <div className="ops-ledger-scroller">
+                <table className="w-full text-sm">
+                  <caption className="sr-only">{t("dataPage.history.table")}</caption>
+                  <thead className="bg-(--md-surface-container-low)">
+                    <tr>
+                      <th scope="col" className={TH}>{t("dataPage.columns.id")}</th>
+                      <th scope="col" className={TH}>{t("dataPage.columns.file")}</th>
+                      <th scope="col" className={TH}>{t("dataPage.columns.status")}</th>
+                      <th scope="col" className={TH}>{t("dataPage.columns.date")}</th>
+                      <th scope="col" className={`${TH} text-right`}>{t("dataPage.columns.size")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {historySources.map(source => (
+                      <tr key={source.id} className="border-t border-border">
+                        <td className={`${TD} font-mono text-xs text-muted-foreground`}>{source.id}</td>
+                        <td className={TD}>
+                          <p className="font-medium">{source.name}</p>
+                          <p className="text-xs text-muted-foreground">{getSourceDescription(source.target_table)}</p>
+                        </td>
+                        <td className={TD}>{statusPill(source.status)}</td>
+                        <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{formatDateTime(source.uploaded_at)}</td>
+                        <td className={`${TD} whitespace-nowrap text-right tabular-nums`}>{formatSize(source.file_size, "kilobyte")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            </CardContent>
-          </Card>
+            )}
+          </section>
         </TabsContent>
 
         <TabsContent value="exports">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Export rapide</CardTitle>
-                <CardDescription>
-                  Exportez les jeux de données les plus utilisés
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <Button onClick={handleExportInventory} className="w-full justify-start">
-                  <Download className="h-4 w-4 mr-2" />
-                  Exporter l'inventaire actuel
-                </Button>
-                <Button onClick={handleExportSales} className="w-full justify-start" variant="outline">
-                  <Download className="h-4 w-4 mr-2" />
-                  Exporter l'historique des ventes
-                </Button>
-                <Button onClick={handleExportForecasts} className="w-full justify-start" variant="outline">
-                  <Download className="h-4 w-4 mr-2" />
-                  Exporter les données de prévision
-                </Button>
-                <Button onClick={handleExportMovements} className="w-full justify-start" variant="outline">
-                  <Download className="h-4 w-4 mr-2" />
-                  Exporter les mouvements de stock
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Export personnalisé</CardTitle>
-                <CardDescription>
-                  Configurez et planifiez vos exports de données personnalisés
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="text-sm text-muted-foreground">
-                  Créez des configurations d'export avec des plages de dates, filtres et formats spécifiques.
-                </div>
-                <Button className="w-full">
-                  Créer un export personnalisé
-                </Button>
-                <div className="pt-4">
-                  <h4 className="font-medium mb-2">Exports planifiés</h4>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span>Rapport hebdomadaire d'inventaire</span>
-                      <Badge variant="outline">Actif</Badge>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Résumé mensuel des ventes</span>
-                      <Badge variant="outline">Actif</Badge>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          <section aria-labelledby="data-exports" className="ops-surface space-y-4 p-4">
+            <div>
+              <h2 id="data-exports" className="ops-section-title">{t("dataPage.exports.title")}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{t("dataPage.exports.description")}</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Button variant="outlined" className="justify-start" onClick={handleExportInventory}>
+                <Database aria-hidden="true" />{t("dataPage.exports.inventory")}
+              </Button>
+              <Button variant="outlined" className="justify-start" onClick={handleExportSales}>
+                <Download aria-hidden="true" />{t("dataPage.exports.sales")}
+              </Button>
+              <Button variant="outlined" className="justify-start" onClick={handleExportForecasts}>
+                <Download aria-hidden="true" />{t("dataPage.exports.forecasts")}
+              </Button>
+              <Button variant="outlined" className="justify-start" onClick={handleExportMovements}>
+                <Download aria-hidden="true" />{t("dataPage.exports.movements")}
+              </Button>
+            </div>
+          </section>
         </TabsContent>
       </Tabs>
-
     </div>
   )
 }

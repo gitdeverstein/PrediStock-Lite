@@ -57,6 +57,8 @@ const PILOT_FILES = [
   "src/components/ProductManagerEntree.tsx",
   "src/components/ProductManagerSortie.tsx",
   "src/components/stock-manager/ProductSearchCombobox.tsx",
+  "src/pages/AIModels.tsx",
+  "src/pages/DataManagement.tsx",
 ]
 
 /** Resolve a dotted key, accepting i18next plural forms (key_one, key_other). */
@@ -118,6 +120,9 @@ test("template keys resolve for every value they can take", () => {
     ...["active", "resolved"].map((key) => `alertsPage.status.${key}`),
     ...["critical", "high", "basic"].map((key) => `notificationsPage.priority.${key}`),
     ...["stock", "alert", "order"].map((key) => `notificationsPage.types.${key}`),
+    ...["active", "training", "inactive", "unknown"].map((key) => `aiModels.states.${key}`),
+    ...["DONE", "PENDING", "SYNC", "ERROR", "unknown"].map((key) => `dataPage.states.${key}`),
+    ...["supplier", "produit", "categorie", "generer"].map((key) => `dataPage.targets.${key}`),
   ]
   for (const key of expansions) {
     for (const [name, locale] of Object.entries(locales)) assert.equal(typeof resolve(locale, key), "string", `"${key}" missing in ${name}`)
