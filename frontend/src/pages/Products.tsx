@@ -31,6 +31,7 @@ import { toast } from '@/components/ui/use-toast'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { formatNumber } from "@/components/achat-vente/format"
+import { getStockStatus } from "@/lib/stock-status"
 
 type Product = {
   id: number
@@ -49,21 +50,9 @@ type Product = {
   supplier: number | null
 }
 
-// ── Statut stock réel — aligné sur filter_stock_status (filters.py) ─────────
-// rupture     : stock = 0
-// critique    : 0 < stock <= 25% du seuil
-// stock_faible: 25% < stock <= 50% du seuil
-// en_stock    : stock > 50% du seuil (ou seuil = 0)
+// Statut stock : voir lib/stock-status (aligné sur filter_stock_status, filters.py).
 const STATUS_TONE = { rupture: "danger", critique: "danger", stock_faible: "warning", en_stock: "success" } as const
 
-function getStockStatus(current_stock: number, stock_threshold: number): "rupture" | "critique" | "stock_faible" | "en_stock" {
-  if (current_stock === 0) return "rupture"
-  if (stock_threshold <= 0) return "en_stock"
-  const ratio = current_stock / stock_threshold
-  if (ratio <= 0.25) return "critique"
-  if (ratio <= 0.50) return "stock_faible"
-  return "en_stock"
-}
 
 const MetricCardsStats = ({ stats }: { stats: ProductStats }) => {
   const { t } = useTranslation()

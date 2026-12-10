@@ -205,10 +205,7 @@
       "viewProductNamed": "View product {{name}}"
     },
     "pagination": {
-      "summary": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} products",
-      "previous": "Previous page",
-      "next": "Next page",
-      "goTo": "Page {{page}}"
+      "summary": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} products"
     },
     "jobs": {
       "title": "Background tasks",
@@ -479,8 +476,6 @@
       "saveFailed": "Saving failed.",
       "productDeleted": "Product deleted.",
       "productDeleteFailed": "The product could not be deleted.",
-      "categoryCreated": "Category “{{name}}” created.",
-      "categoryUpdated": "Category “{{name}}” updated.",
       "inventoryPrepared": "Stock count prepared.",
       "inventoryFailed": "The stock count could not be prepared.",
       "exportTitle": "Export",

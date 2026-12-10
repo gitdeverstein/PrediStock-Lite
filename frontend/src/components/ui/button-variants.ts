@@ -1,0 +1,48 @@
+import { cva } from "class-variance-authority"
+
+import { STATE_LAYER } from "@/lib/design-system"
+import { cn } from "@/lib/utils"
+
+/*
+ * Material 3 button roles. Hover and press use a state layer (a veil of the content colour) rather
+ * than a second background colour, so every role reacts the same way in light, dark and accents.
+ * The shadcn names stay valid as aliases: default → filled, secondary → tonal, outline → outlined,
+ * ghost → text. Outlined and text keep the inherited text colour, as the screens already did.
+ */
+const filled = cn("bg-primary text-primary-foreground", STATE_LAYER)
+const tonal = cn("bg-secondary text-secondary-foreground", STATE_LAYER)
+const outlined = cn("border border-input bg-transparent", STATE_LAYER)
+const text = STATE_LAYER
+
+export const buttonVariants = cva(
+  "relative isolate inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background " +
+    "transition-[color,background-color,border-color,box-shadow] duration-150 ease-[var(--md-ease-standard)] " +
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 " +
+    "disabled:pointer-events-none disabled:opacity-[0.38] [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  {
+    variants: {
+      variant: {
+        filled,
+        tonal,
+        outlined,
+        text,
+        default: filled,
+        secondary: tonal,
+        outline: outlined,
+        ghost: text,
+        destructive: cn("bg-destructive text-destructive-foreground", STATE_LAYER),
+        link: "text-primary underline-offset-4 hover:underline",
+      },
+      size: {
+        default: "h-10 px-4 py-2",
+        sm: "h-9 rounded-md px-3",
+        lg: "h-11 rounded-md px-8",
+        icon: "h-10 w-10",
+      },
+    },
+    defaultVariants: {
+      variant: "filled",
+      size: "default",
+    },
+  }
+)

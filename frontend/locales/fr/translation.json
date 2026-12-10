@@ -205,10 +205,7 @@
       "viewProductNamed": "Voir le produit {{name}}"
     },
     "pagination": {
-      "summary": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} produits",
-      "previous": "Page précédente",
-      "next": "Page suivante",
-      "goTo": "Page {{page}}"
+      "summary": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} produits"
     },
     "jobs": {
       "title": "Traitements",
@@ -479,8 +476,6 @@
       "saveFailed": "Échec de l’enregistrement.",
       "productDeleted": "Produit supprimé.",
       "productDeleteFailed": "Impossible de supprimer le produit.",
-      "categoryCreated": "Catégorie « {{name}} » créée.",
-      "categoryUpdated": "Catégorie « {{name}} » modifiée.",
       "inventoryPrepared": "Inventaire préparé.",
       "inventoryFailed": "Échec de la préparation de l’inventaire.",
       "exportTitle": "Exportation",

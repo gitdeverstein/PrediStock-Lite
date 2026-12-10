@@ -52,7 +52,7 @@ test('card levels keep the default card on surface-container-low and step around
 });
 
 test('shadcn button variants are aliases of the Material 3 roles', () => {
-  const { buttonVariants } = load('components/ui/button.tsx');
+  const { buttonVariants } = load('components/ui/button-variants.ts');
   const pairs = [['default', 'filled'], ['secondary', 'tonal'], ['outline', 'outlined'], ['ghost', 'text']];
   for (const [legacy, role] of pairs) {
     assert.equal(buttonVariants({ variant: legacy }), buttonVariants({ variant: role }), legacy);

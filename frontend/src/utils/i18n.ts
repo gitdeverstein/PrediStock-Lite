@@ -9,19 +9,7 @@ i18n
   .init({
     resources: {
       en: { translation: en },
-      fr: { translation: fr },
-      es: {
-        translation: {
-          welcome: "Bienvenido a mi aplicación",
-          logout: "Cerrar sesión"
-        }
-      },
-      de: {
-        translation: {
-          welcome: "Willkommen in meiner Anwendung",
-          logout: "Abmelden"
-        }
-      }
+      fr: { translation: fr }
     },
     // Interface language chosen in Settings (settings-store keeps it to "fr" or "en").
     lng: getSettings().language,

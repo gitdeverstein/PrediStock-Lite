@@ -18,6 +18,7 @@ import { categoryAPI } from '@/services/api'
 import { PDVData } from '@/types/types'
 import { saveProduct } from "@/components/productApi"
 import { toast } from '@/components/ui/use-toast'
+import { getStockStatus } from "@/lib/stock-status"
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type Product = {
@@ -46,19 +47,6 @@ interface PDV {
 
 const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground"
 const TD = "px-3 py-3 align-middle"
-
-// ── Statut stock ──────────────────────────────────────────────────────────────
-export function getStockStatus(
-  current_stock: number,
-  stock_threshold: number
-): "rupture" | "critique" | "stock_faible" | "en_stock" {
-  if (current_stock === 0) return "rupture"
-  if (stock_threshold <= 0) return "en_stock"
-  const ratio = current_stock / stock_threshold
-  if (ratio <= 0.25) return "critique"
-  if (ratio <= 0.50) return "stock_faible"
-  return "en_stock"
-}
 
 const STATUS_TONE = { rupture: "danger", critique: "danger", stock_faible: "warning", en_stock: "success" } as const
 
