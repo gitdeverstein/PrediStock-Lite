@@ -248,7 +248,7 @@ export default function AdminPortal() {
         </TabsList>
 
         <TabsContent value="login">
-          <form noValidate onSubmit={loginForm.handleSubmit(onLogin)}>
+          <form noValidate className="space-y-5" onSubmit={loginForm.handleSubmit(onLogin)}>
             <PortalField id="admin-login-email" label={t("adminPortal.fields.email")} error={translate(loginErrors.email?.message)}>
               <Input
                 id="admin-login-email"
@@ -276,7 +276,7 @@ export default function AdminPortal() {
         </TabsContent>
 
         <TabsContent value="register">
-          <form noValidate onSubmit={registerForm.handleSubmit(onRegister)}>
+          <form noValidate className="space-y-5" onSubmit={registerForm.handleSubmit(onRegister)}>
             <p className="text-sm text-muted-foreground">{t("adminPortal.hints.register")}</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <PortalField id="admin-first-name" label={t("adminPortal.fields.firstName")} error={translate(registerErrors.firstName?.message)}>
@@ -340,16 +340,15 @@ export default function AdminPortal() {
       </aside>
       <main className="ops-auth-main" data-login-theme="light">
         <section className="ops-surface ops-auth-card" aria-labelledby="admin-portal-title">
-          <div className="ops-heading mb-4">
+          <div className="ops-heading mb-4" data-enter>
             <div>
-              <p className="ops-eyebrow">{t("adminPortal.eyebrow")}</p>
               <h1 id="admin-portal-title">{t("adminPortal.title")}</h1>
               <p className="mt-2 text-sm text-muted-foreground">{t("adminPortal.intro")}</p>
             </div>
           </div>
           <div aria-live="assertive" aria-atomic="true" className="mb-4 empty:hidden">
             {notice && (
-              <div className={notice.tone === "error" ? "ops-auth-alert" : "flex items-center gap-2 rounded-lg border p-3 text-sm"}>
+              <div className={notice.tone === "error" ? "ops-auth-alert" : "flex items-center gap-2 rounded-lg bg-(--md-success-container) p-3 text-sm text-(--md-on-success-container)"}>
                 {notice.tone === "error" ? <AlertCircle aria-hidden="true" /> : <CheckCircle2 aria-hidden="true" className="h-4 w-4" />}
                 <span>{notice.text}</span>
               </div>

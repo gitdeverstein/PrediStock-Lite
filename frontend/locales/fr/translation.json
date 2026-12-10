@@ -1343,5 +1343,68 @@
       "deleteFailed": "Impossible de supprimer le produit.",
       "saveFailed": "L’enregistrement du produit a échoué."
     }
+  },
+  "adminUsers": {
+    "title": "Comptes utilisateurs",
+    "description": "Créez, modifiez ou désactivez des comptes. L'inscription publique ne produit que des comptes « Utilisateur ».",
+    "create": "Créer un compte",
+    "tableCaption": "Liste des comptes",
+    "self": "(vous)",
+    "empty": "Aucun compte.",
+    "loading": "Chargement des comptes…",
+    "loadError": "Impossible de charger la liste des comptes.",
+    "actionError": "Action impossible.",
+    "retry": "Réessayer",
+    "columns": {
+      "name": "Nom",
+      "email": "E-mail",
+      "role": "Rôle",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Actif",
+      "inactive": "Désactivé"
+    },
+    "roles": {
+      "admin": "Administrateur",
+      "stockManager": "Gestionnaire de stock",
+      "analyst": "Analyste de données",
+      "user": "Utilisateur",
+      "guest": "Invité"
+    },
+    "form": {
+      "createTitle": "Créer un compte",
+      "editTitle": "Modifier un compte",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "email": "Adresse e-mail",
+      "department": "Service",
+      "role": "Rôle",
+      "save": "Enregistrer",
+      "submitCreate": "Créer le compte",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler"
+    },
+    "created": {
+      "title": "Compte créé pour {{email}}.",
+      "password": "Mot de passe temporaire (affiché une seule fois) :",
+      "copy": "Copier",
+      "copied": "Mot de passe copié",
+      "emailSent": "Un e-mail avec le mot de passe temporaire a été envoyé.",
+      "close": "Fermer"
+    },
+    "actions": {
+      "edit": "Modifier",
+      "editLabel": "Modifier {{name}}",
+      "reactivate": "Réactiver",
+      "reactivateLabel": "Réactiver {{name}}",
+      "deactivate": "Désactiver",
+      "deactivateLabel": "Désactiver {{name}}",
+      "confirm": "Confirmer",
+      "confirmLabel": "Confirmer la désactivation de {{name}}",
+      "cancel": "Annuler",
+      "selfHint": "Vous ne pouvez pas désactiver votre propre compte"
+    }
   }
 }

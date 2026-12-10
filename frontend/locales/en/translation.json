@@ -1343,5 +1343,68 @@
       "deleteFailed": "Could not delete the product.",
       "saveFailed": "Saving the product failed."
     }
+  },
+  "adminUsers": {
+    "title": "User accounts",
+    "description": "Create, edit or deactivate accounts. Public sign-up only creates “User” accounts.",
+    "create": "Create an account",
+    "tableCaption": "Account list",
+    "self": "(you)",
+    "empty": "No accounts.",
+    "loading": "Loading accounts…",
+    "loadError": "Could not load the account list.",
+    "actionError": "Action failed.",
+    "retry": "Retry",
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Deactivated"
+    },
+    "roles": {
+      "admin": "Administrator",
+      "stockManager": "Stock manager",
+      "analyst": "Data analyst",
+      "user": "User",
+      "guest": "Guest"
+    },
+    "form": {
+      "createTitle": "Create an account",
+      "editTitle": "Edit an account",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email address",
+      "department": "Department",
+      "role": "Role",
+      "save": "Save",
+      "submitCreate": "Create account",
+      "saving": "Saving…",
+      "cancel": "Cancel"
+    },
+    "created": {
+      "title": "Account created for {{email}}.",
+      "password": "Temporary password (shown only once):",
+      "copy": "Copy",
+      "copied": "Password copied",
+      "emailSent": "An email with the temporary password has been sent.",
+      "close": "Close"
+    },
+    "actions": {
+      "edit": "Edit",
+      "editLabel": "Edit {{name}}",
+      "reactivate": "Reactivate",
+      "reactivateLabel": "Reactivate {{name}}",
+      "deactivate": "Deactivate",
+      "deactivateLabel": "Deactivate {{name}}",
+      "confirm": "Confirm",
+      "confirmLabel": "Confirm deactivation of {{name}}",
+      "cancel": "Cancel",
+      "selfHint": "You cannot deactivate your own account"
+    }
   }
 }
