@@ -1,13 +1,16 @@
 import { API_ORIGIN } from "@/lib/api-client";
 import { apiFetch } from "@/lib/api-client";
-import { useState } from "react"
-import { X, Upload, FileText, AlertCircle, CheckCircle } from "lucide-react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useId, useState } from "react"
+import { useTranslation } from "react-i18next"
+import { AlertCircle, CheckCircle2, FileSpreadsheet, Info, LoaderCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Label } from "@/components/ui/label"
+import { NativeSelect } from "@/components/ui/native-select"
+import { toast } from "@/components/ui/use-toast"
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog"
 import * as XLSX from 'xlsx'
 
 interface ImportSupplierFormProps {
@@ -33,7 +36,12 @@ interface ImportError {
   message: string
 }
 
+const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground whitespace-nowrap"
+const TD = "px-3 py-2 align-middle"
+
 export function ImportSupplierForm({ onClose, onSuccess }: ImportSupplierFormProps) {
+  const { t } = useTranslation()
+  const uid = useId()
   const [isLoading, setIsLoading] = useState(false)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [fileFormat, setFileFormat] = useState("")
@@ -41,6 +49,7 @@ export function ImportSupplierForm({ onClose, onSuccess }: ImportSupplierFormPro
   const [errors, setErrors] = useState<ImportError[]>([])
   const [step, setStep] = useState<'upload' | 'preview' | 'success'>('upload')
   const [includeHeaders, setIncludeHeaders] = useState(true)
+  const [importedCount, setImportedCount] = useState(0)
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] || null
@@ -78,19 +87,19 @@ export function ImportSupplierForm({ onClose, onSuccess }: ImportSupplierFormPro
 
       const name = findValueByAliases(row, fieldAliases.name)
       if (!name) {
-        errors.push({ row: rowNum, field: 'name', message: 'Le nom est obligatoire' })
+        errors.push({ row: rowNum, field: 'name', message: t('supplierImport.validation.nameRequired') })
         return
       }
       supplier.name = name
 
       const email = findValueByAliases(row, fieldAliases.email)
       if (!email) {
-        errors.push({ row: rowNum, field: 'email', message: "L'email est obligatoire" })
+        errors.push({ row: rowNum, field: 'email', message: t('supplierImport.validation.emailRequired') })
         return
       }
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
       if (!emailRegex.test(email)) {
-        errors.push({ row: rowNum, field: 'email', message: "Format d'email invalide" })
+        errors.push({ row: rowNum, field: 'email', message: t('supplierImport.validation.emailInvalid') })
         return
       }
       supplier.email = email
@@ -105,7 +114,7 @@ export function ImportSupplierForm({ onClose, onSuccess }: ImportSupplierFormPro
       if (leadTime) {
         const leadTimeNum = parseInt(leadTime)
         if (isNaN(leadTimeNum) || leadTimeNum < 0) {
-          errors.push({ row: rowNum, field: 'lead_time', message: 'Le délai doit être un nombre positif' })
+          errors.push({ row: rowNum, field: 'lead_time', message: t('supplierImport.validation.leadTimeInvalid') })
           return
         }
         supplier.lead_time = leadTimeNum
@@ -115,7 +124,7 @@ export function ImportSupplierForm({ onClose, onSuccess }: ImportSupplierFormPro
       if (minOrder) {
         const minOrderNum = parseInt(minOrder)
         if (isNaN(minOrderNum) || minOrderNum < 0) {
-          errors.push({ row: rowNum, field: 'min_order_quantity', message: 'La quantité minimale doit être un nombre positif' })
+          errors.push({ row: rowNum, field: 'min_order_quantity', message: t('supplierImport.validation.minInvalid') })
           return
         }
         supplier.min_order_quantity = minOrderNum
@@ -125,7 +134,7 @@ export function ImportSupplierForm({ onClose, onSuccess }: ImportSupplierFormPro
       if (maxOrder) {
         const maxOrderNum = parseInt(maxOrder)
         if (isNaN(maxOrderNum) || maxOrderNum < 0) {
-          errors.push({ row: rowNum, field: 'max_order_quantity', message: 'La quantité maximale doit être un nombre positif' })
+          errors.push({ row: rowNum, field: 'max_order_quantity', message: t('supplierImport.validation.maxInvalid') })
           return
         }
         supplier.max_order_quantity = maxOrderNum
@@ -169,7 +178,7 @@ export function ImportSupplierForm({ onClose, onSuccess }: ImportSupplierFormPro
       const data = JSON.parse(text)
       return Array.isArray(data) ? data : [data]
     } catch {
-      throw new Error('Format JSON invalide')
+      throw new Error(t('supplierImport.validation.jsonInvalid'))
     }
   }
 
@@ -187,11 +196,11 @@ export function ImportSupplierForm({ onClose, onSuccess }: ImportSupplierFormPro
             blankrows: false
           }) as Record<string, unknown>[]
           resolve(jsonData)
-        } catch (error) {
-          reject(new Error('Erreur lors de la lecture du fichier Excel'))
+        } catch {
+          reject(new Error(t('supplierImport.validation.excelFailed')))
         }
       }
-      reader.onerror = () => reject(new Error('Erreur lors de la lecture du fichier'))
+      reader.onerror = () => reject(new Error(t('supplierImport.validation.readFailed')))
       reader.readAsBinaryString(file)
     })
   }
@@ -212,7 +221,7 @@ export function ImportSupplierForm({ onClose, onSuccess }: ImportSupplierFormPro
           parsedData = await parseXLSX(selectedFile)
           break
         default:
-          throw new Error('Format de fichier non supporté')
+          throw new Error(t('supplierImport.validation.unsupported'))
       }
       const { valid, errors } = validateSupplierData(parsedData)
       setPreviewData(valid)
@@ -220,7 +229,7 @@ export function ImportSupplierForm({ onClose, onSuccess }: ImportSupplierFormPro
       setStep('preview')
     } catch (error) {
       console.error("Erreur lors de l'analyse du fichier:", error)
-      setErrors([{ row: 0, field: 'file', message: "Erreur lors de l'analyse du fichier" }])
+      setErrors([{ row: 0, field: 'file', message: t('supplierImport.validation.parseFailed') }])
     } finally {
       setIsLoading(false)
     }
@@ -228,7 +237,7 @@ export function ImportSupplierForm({ onClose, onSuccess }: ImportSupplierFormPro
 
   const handleImport = async () => {
     if (!selectedFile || previewData.length === 0) {
-      alert('Aucun fichier sélectionné ou aucune donnée valide')
+      toast({ title: t('supplierImport.errorTitle'), description: t('supplierImport.noData'), variant: 'destructive' })
       return
     }
     setIsLoading(true)
@@ -270,221 +279,222 @@ export function ImportSupplierForm({ onClose, onSuccess }: ImportSupplierFormPro
         }
       }
 
-      console.log(`Import terminé: ${results.success} succès, ${results.errors} erreurs`)
-
       if (results.success > 0) {
+        setImportedCount(results.success)
         setStep('success')
+        // Le parent peut fermer la modale dès onSuccess : le toast garde la confirmation visible.
+        if (results.errors === 0) {
+          toast({ title: t('supplierImport.successTitle'), description: t('supplierImport.successText', { count: results.success }) })
+        }
         if (onSuccess) onSuccess()
       }
 
       if (results.errors > 0) {
-        alert(`${results.success} fournisseur(s) importé(s), ${results.errors} échec(s).`)
+        toast({
+          title: results.success > 0 ? t('supplierImport.partialTitle') : t('supplierImport.errorTitle'),
+          description: t('supplierImport.partialText', { success: results.success, errors: results.errors }),
+          variant: results.success > 0 ? undefined : 'destructive',
+        })
       }
 
     } catch (error) {
       console.error("Erreur lors de l'import:", error)
-      alert(error instanceof Error ? error.message : "Erreur lors de l'import")
+      toast({
+        title: t('supplierImport.errorTitle'),
+        description: error instanceof Error && error.message ? error.message : t('supplierImport.genericError'),
+        variant: 'destructive',
+      })
     } finally {
       setIsLoading(false)
     }
   }
 
+  // Seule une erreur d'analyse du fichier concerne l'étape d'envoi (pas les lignes refusées d'un aperçu).
+  const fileError = errors.find(error => error.field === 'file')
+  const fileId = `${uid}-file`
+  const formatId = `${uid}-format`
+  const headersId = `${uid}-headers`
+
   const renderUploadStep = () => (
-    <CardContent className="space-y-4">
+    <form className="min-w-0 space-y-5" onSubmit={event => { event.preventDefault(); void handlePreview() }}>
       <div className="space-y-2">
-        <label className="text-sm font-medium">Fichier de données</label>
-        <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
-          <Upload className="mx-auto h-8 w-8 text-gray-400 mb-2" />
-          <div className="space-y-2">
-            <Input
-              type="file"
-              accept=".csv,.json,.xlsx"
-              onChange={handleFileChange}
-              className="w-full"
-            />
-            <p className="text-sm text-gray-500">Formats supportés: CSV, JSON, Excel</p>
-          </div>
-        </div>
+        <Label htmlFor={fileId}>{t('supplierImport.file')}</Label>
+        <Input
+          id={fileId}
+          type="file"
+          accept=".csv,.json,.xlsx"
+          className="cursor-pointer"
+          aria-describedby={`${fileId}-hint`}
+          onChange={handleFileChange}
+        />
+        <p id={`${fileId}-hint`} className="text-xs text-muted-foreground">{t('supplierImport.fileHint')}</p>
         {selectedFile && (
-          <div className="flex items-center gap-2 p-3 bg-blue-50 rounded-md">
-            <FileText className="h-4 w-4 text-blue-600" />
-            <div className="flex-1">
-              <p className="text-sm font-medium">{selectedFile.name}</p>
-              <p className="text-xs text-gray-500">{(selectedFile.size / 1024).toFixed(2)} KB</p>
-            </div>
+          <div className="flex items-center gap-3 rounded-lg bg-(--md-surface-container-low) p-3 text-sm">
+            <FileSpreadsheet aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground" />
+            <p className="min-w-0 truncate font-medium" title={selectedFile.name}>{selectedFile.name}</p>
+            <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
+              {t('supplierImport.size', { size: selectedFile.size / 1024 })}
+            </span>
           </div>
         )}
       </div>
 
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Format du fichier</label>
-        <Select value={fileFormat} onValueChange={setFileFormat}>
-          <SelectTrigger>
-            <SelectValue placeholder="Sélectionner le format" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="csv">CSV</SelectItem>
-            <SelectItem value="json">JSON</SelectItem>
-            <SelectItem value="xlsx">XLSX</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Options</label>
-        <label className="flex items-center space-x-2">
+      <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
+        <div className="space-y-2">
+          <Label htmlFor={formatId}>{t('supplierImport.format')}</Label>
+          <NativeSelect id={formatId} value={fileFormat} onChange={event => setFileFormat(event.target.value)}>
+            <option value="" disabled>{t('supplierImport.formatPlaceholder')}</option>
+            <option value="csv">CSV</option>
+            <option value="json">JSON</option>
+            <option value="xlsx">XLSX</option>
+          </NativeSelect>
+        </div>
+        <label htmlFor={headersId} className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
           <input
+            id={headersId}
             type="checkbox"
+            className="h-4 w-4 shrink-0 accent-(--md-primary)"
             checked={includeHeaders}
             onChange={(e) => setIncludeHeaders(e.target.checked)}
           />
-          <span className="text-sm">Le fichier contient des en-têtes</span>
+          {t('supplierImport.headers')}
         </label>
       </div>
 
-      <Alert>
-        <AlertCircle className="h-4 w-4" />
-        <AlertDescription>
-          <strong>Format attendu (CSV):</strong><br />
-          <code className="text-xs">name,email,phone,address,lead_time,min_order_quantity,max_order_quantity,products</code><br /><br />
-          <strong>Exemple:</strong><br />
-          <code className="text-xs">Fournisseur A,a@mail.com,032...,Antananarivo,7,10,500,Riz;Maïs;Farine</code><br /><br />
-          <strong>Champs obligatoires:</strong> name, email<br />
-          <strong>Produits:</strong> séparés par <code>;</code> dans la colonne <code>products</code>
-        </AlertDescription>
-      </Alert>
+      <section aria-labelledby={`${uid}-guide`} className="space-y-2 rounded-lg bg-(--md-surface-container-low) p-4 text-sm">
+        <h3 id={`${uid}-guide`} className="flex items-center gap-2 font-medium">
+          <Info aria-hidden="true" className="h-4 w-4 text-muted-foreground" />{t('supplierImport.guideTitle')}
+        </h3>
+        <p className="text-xs text-muted-foreground">{t('supplierImport.guideColumns')}</p>
+        <code className="block overflow-x-auto whitespace-nowrap rounded bg-(--md-surface-container-lowest) px-2 py-1 font-mono text-xs">
+          name,email,phone,address,lead_time,min_order_quantity,max_order_quantity,products
+        </code>
+        <p className="text-xs text-muted-foreground">{t('supplierImport.guideExample')}</p>
+        <code className="block overflow-x-auto whitespace-nowrap rounded bg-(--md-surface-container-lowest) px-2 py-1 font-mono text-xs">
+          Fournisseur A,a@mail.com,+261 34 12 345 67,Antananarivo,7,10,500,Riz;Maïs;Farine
+        </code>
+        <p>{t('supplierImport.guideRequired')}</p>
+        <p>{t('supplierImport.guideProducts')}</p>
+      </section>
 
-      <div className="flex justify-end space-x-2 pt-4">
-        <Button variant="outline" onClick={onClose}>Annuler</Button>
-        <Button
-          onClick={handlePreview}
-          disabled={!selectedFile || !fileFormat || isLoading}
-          className="bg-blue-600 hover:bg-blue-700 text-white"
-        >
-          {isLoading ? 'Analyse...' : 'Prévisualiser'}
+      {fileError && (
+        <p role="alert" className="flex items-center gap-2 rounded-lg bg-(--md-error-container) p-3 text-sm text-(--md-on-error-container)">
+          <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
+          {t('supplierImport.errorFile', { message: fileError.message })}
+        </p>
+      )}
+
+      <DialogFooter>
+        <Button type="button" variant="outlined" onClick={onClose}>{t('supplierImport.cancel')}</Button>
+        <Button type="submit" disabled={!selectedFile || !fileFormat || isLoading} aria-busy={isLoading}>
+          {isLoading && <LoaderCircle aria-hidden="true" className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" />}
+          {isLoading ? t('supplierImport.analysing') : t('supplierImport.preview')}
         </Button>
-      </div>
-    </CardContent>
+      </DialogFooter>
+    </form>
   )
 
-  const renderPreviewStep = () => (
-    <CardContent className="space-y-4">
-      {errors.length > 0 && (
-        <Alert className="border-red-200 bg-red-50">
-          <AlertCircle className="h-4 w-4 text-red-600" />
-          <AlertDescription className="text-red-800">
-            <strong>{errors.length} erreur(s) détectée(s):</strong>
-            <ul className="mt-2 space-y-1">
-              {errors.slice(0, 5).map((error, index) => (
-                <li key={index} className="text-sm">
-                  Ligne {error.row}: {error.message} ({error.field})
-                </li>
-              ))}
-              {errors.length > 5 && <li className="text-sm">... et {errors.length - 5} autres</li>}
-            </ul>
-          </AlertDescription>
-        </Alert>
-      )}
+  const stats = [
+    { key: 'valid', value: previewData.length, className: 'bg-(--md-success-container) text-(--md-on-success-container)' },
+    { key: 'errors', value: errors.length, className: errors.length > 0 ? 'bg-(--md-error-container) text-(--md-on-error-container)' : 'bg-(--md-surface-container-low)' },
+    { key: 'total', value: previewData.length + errors.length, className: 'bg-(--md-surface-container-low)' },
+  ] as const
 
-      <div className="grid grid-cols-3 gap-4">
-        <div className="text-center p-3 bg-green-50 rounded-lg">
-          <div className="text-2xl font-bold text-green-600">{previewData.length}</div>
-          <div className="text-sm text-green-800">Valides</div>
+  const renderPreviewStep = () => (
+    <div className="min-w-0 space-y-4">
+      <dl className="grid grid-cols-3 gap-3">
+        {stats.map(stat => (
+          <div key={stat.key} className={`rounded-lg p-3 text-center ${stat.className}`}>
+            <dt className="text-xs font-medium">{t(`supplierImport.stats.${stat.key}`)}</dt>
+            <dd className="ops-number">{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {errors.length > 0 && (
+        <div role="alert" className="rounded-lg bg-(--md-error-container) p-3 text-sm text-(--md-on-error-container)">
+          <p className="flex items-center gap-2 font-medium">
+            <AlertCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
+            {t('supplierImport.errorsTitle', { count: errors.length })}
+          </p>
+          <ul className="mt-2 space-y-1 pl-6">
+            {errors.slice(0, 5).map((error, index) => (
+              <li key={index}>{t('supplierImport.errorRow', { row: error.row, message: error.message, field: error.field })}</li>
+            ))}
+            {errors.length > 5 && <li>{t('supplierImport.errorsMore', { count: errors.length - 5 })}</li>}
+          </ul>
         </div>
-        <div className="text-center p-3 bg-red-50 rounded-lg">
-          <div className="text-2xl font-bold text-red-600">{errors.length}</div>
-          <div className="text-sm text-red-800">Erreurs</div>
-        </div>
-        <div className="text-center p-3 bg-blue-50 rounded-lg">
-          <div className="text-2xl font-bold text-blue-600">{previewData.length + errors.length}</div>
-          <div className="text-sm text-blue-800">Total</div>
-        </div>
-      </div>
+      )}
 
       {previewData.length > 0 && (
-        <div className="space-y-2">
-          <h4 className="font-medium">Aperçu des données valides (5 premiers)</h4>
-          <div className="border rounded-md max-h-64 overflow-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nom</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Téléphone</TableHead>
-                  <TableHead>Adresse</TableHead>
-                  <TableHead>Délai</TableHead>
-                  <TableHead>Qté min/max</TableHead>
-                  <TableHead>Produits</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+        <section aria-labelledby={`${uid}-preview`} className="min-w-0 space-y-2">
+          <h3 id={`${uid}-preview`} className="text-sm font-medium">{t('supplierImport.previewTitle')}</h3>
+          <div className="ops-surface ops-ledger-scroller max-h-64 overflow-y-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-(--md-surface-container-low)">
+                <tr>
+                  <th scope="col" className={TH}>{t('supplierImport.columns.name')}</th>
+                  <th scope="col" className={TH}>{t('supplierImport.columns.email')}</th>
+                  <th scope="col" className={TH}>{t('supplierImport.columns.phone')}</th>
+                  <th scope="col" className={TH}>{t('supplierImport.columns.address')}</th>
+                  <th scope="col" className={TH}>{t('supplierImport.columns.leadTime')}</th>
+                  <th scope="col" className={TH}>{t('supplierImport.columns.quantities')}</th>
+                  <th scope="col" className={TH}>{t('supplierImport.columns.products')}</th>
+                </tr>
+              </thead>
+              <tbody>
                 {previewData.slice(0, 5).map((supplier, index) => (
-                  <TableRow key={index}>
-                    <TableCell className="font-medium">{supplier.name}</TableCell>
-                    <TableCell>{supplier.email}</TableCell>
-                    <TableCell>{supplier.phone || '-'}</TableCell>
-                    <TableCell>{supplier.address || '-'}</TableCell>
-                    <TableCell>{supplier.lead_time ? `${supplier.lead_time} jours` : '-'}</TableCell>
-                    <TableCell>{supplier.min_order_quantity || '-'} / {supplier.max_order_quantity || '-'}</TableCell>
-                    <TableCell>{supplier.products?.replace(/;/g, ', ') || '-'}</TableCell>
-                  </TableRow>
+                  <tr key={index} className="border-t border-border">
+                    <td className={`${TD} font-medium`}>{supplier.name}</td>
+                    <td className={TD}>{supplier.email}</td>
+                    <td className={`${TD} whitespace-nowrap`}>{supplier.phone || '—'}</td>
+                    <td className={TD}>{supplier.address || '—'}</td>
+                    <td className={`${TD} whitespace-nowrap`}>{supplier.lead_time ? t('supplierImport.days', { count: supplier.lead_time }) : '—'}</td>
+                    <td className={`${TD} whitespace-nowrap tabular-nums`}>{supplier.min_order_quantity || '—'} / {supplier.max_order_quantity || '—'}</td>
+                    <td className={TD}>{supplier.products?.replace(/;/g, ', ') || '—'}</td>
+                  </tr>
                 ))}
-              </TableBody>
-            </Table>
+              </tbody>
+            </table>
           </div>
-        </div>
+        </section>
       )}
 
-      <div className="flex justify-end space-x-2 pt-4">
-        <Button variant="outline" onClick={() => setStep('upload')}>Retour</Button>
-        <Button variant="outline" onClick={onClose}>Annuler</Button>
-        <Button
-          onClick={handleImport}
-          disabled={previewData.length === 0 || isLoading}
-          className="bg-green-600 hover:bg-green-700 text-white"
-        >
-          {isLoading ? 'Importation...' : `Importer ${previewData.length} fournisseur(s)`}
+      <DialogFooter className="gap-2">
+        <Button type="button" variant="text" onClick={() => setStep('upload')} disabled={isLoading}>{t('supplierImport.back')}</Button>
+        <Button type="button" variant="outlined" onClick={onClose} disabled={isLoading}>{t('supplierImport.cancel')}</Button>
+        <Button type="button" onClick={() => void handleImport()} disabled={previewData.length === 0 || isLoading} aria-busy={isLoading}>
+          {isLoading && <LoaderCircle aria-hidden="true" className="mr-2 h-4 w-4 animate-spin motion-reduce:animate-none" />}
+          {isLoading ? t('supplierImport.importing') : t('supplierImport.import', { count: previewData.length })}
         </Button>
-      </div>
-    </CardContent>
+      </DialogFooter>
+    </div>
   )
 
   const renderSuccessStep = () => (
-    <CardContent className="text-center space-y-4">
-      <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-        <CheckCircle className="h-8 w-8 text-green-600" />
+    <div role="status" className="space-y-4 py-4 text-center">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-(--md-success-container) text-(--md-on-success-container)">
+        <CheckCircle2 aria-hidden="true" className="h-7 w-7" />
       </div>
-      <div>
-        <h3 className="text-lg font-semibold text-green-800">Importation réussie !</h3>
-        <p className="text-green-600">{previewData.length} fournisseur(s) ont été importé(s) avec succès.</p>
+      <div className="space-y-1">
+        <h3 className="text-lg font-semibold">{t('supplierImport.successTitle')}</h3>
+        <p className="text-sm text-muted-foreground">{t('supplierImport.successText', { count: importedCount })}</p>
       </div>
-      <Button onClick={onClose} className="bg-blue-600 hover:bg-blue-700 text-white">
-        Fermer
-      </Button>
-    </CardContent>
+      <Button type="button" onClick={onClose}>{t('supplierImport.close')}</Button>
+    </div>
   )
 
   return (
-    <div className="fixed inset-0 bg-background/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-4xl max-h-[90vh] overflow-auto">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Importer des Fournisseurs</CardTitle>
-              <CardDescription>
-                Importer des données fournisseur depuis un fichier CSV, JSON ou Excel
-              </CardDescription>
-            </div>
-            <Button variant="ghost" size="icon" onClick={onClose}>
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-        </CardHeader>
-
+    <Dialog open onOpenChange={open => { if (!open && !isLoading) onClose() }}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>{t('supplierImport.title')}</DialogTitle>
+          <DialogDescription>{t('supplierImport.description')}</DialogDescription>
+        </DialogHeader>
         {step === 'upload' && renderUploadStep()}
         {step === 'preview' && renderPreviewStep()}
         {step === 'success' && renderSuccessStep()}
-      </Card>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

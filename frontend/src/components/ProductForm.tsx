@@ -1,13 +1,16 @@
-import { useState, useEffect } from "react"
-import { ArrowLeft, ArrowRight, Upload, X } from "lucide-react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useEffect, useId, useState, type DragEvent, type ReactNode } from "react"
+import { useTranslation } from "react-i18next"
+import { ArrowLeft, ArrowRight, Check, ImagePlus, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Badge } from "@/components/ui/badge"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Switch } from "@/components/ui/switch";
+import { NativeSelect } from "@/components/ui/native-select"
+import { Switch } from "@/components/ui/switch"
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog"
+import { cn } from "@/lib/utils"
 import { unites_mesures } from "@/types/unites_mesures"
 import { categoryAPI, SupplierService } from "@/services/api"
 
@@ -48,24 +51,50 @@ interface ProductFormProps {
   onClose: () => void
   onSubmit: (data: FormData) => void
   initialData?: Partial<ProductFormData> & { tags?: string[]; threshold?: number | string }
+  /** true : l'appelant fournit déjà le DialogContent ; sinon le formulaire ouvre son propre dialogue. */
   isDialog?: boolean
 }
 
+const MAX_IMAGES = 4
+const STEPS = ["info", "media", "pricing"] as const
+type RequiredField = "name" | "stock_threshold" | "price" | "sku"
+const FIELD_STEP: Record<RequiredField, number> = { name: 1, stock_threshold: 1, price: 3, sku: 3 }
+
+function Field({ id, label, error, hint, children }: {
+  id: string; label: ReactNode; error?: string; hint?: string; children: ReactNode
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      {children}
+      {hint && !error && <p id={`${id}-hint`} className="text-xs text-muted-foreground">{hint}</p>}
+      {error && <p id={`${id}-error`} className="text-sm text-destructive">{error}</p>}
+    </div>
+  )
+}
+
+function describedBy(id: string, error?: string, hint?: boolean): string | undefined {
+  if (error) return `${id}-error`
+  return hint ? `${id}-hint` : undefined
+}
+
 export function ProductForm({ onClose, onSubmit, initialData, isDialog = false }: ProductFormProps) {
+  const { t } = useTranslation()
+  const uid = useId()
+  const id = (name: string) => `${uid}-${name}`
   const [categories, setCategories] = useState<Category[]>([])
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
   const [images, setImages] = useState<ProductImage[]>([])
   const [uploadError, setUploadError] = useState("")
+  const [dragging, setDragging] = useState(false)
   const [currentStep, setCurrentStep] = useState(1)
-  const [tags, setTags] = useState<string[]>(initialData?.tags || ["En stock"])
-  const [newTag, setNewTag] = useState("")
+  const [errors, setErrors] = useState<Partial<Record<RequiredField, string>>>({})
   const [formData, setFormData] = useState({
     name: initialData?.name || "",
     description: initialData?.description || "",
     stock_threshold: initialData?.stock_threshold || initialData?.threshold || "",
     category: initialData?.category || "",
     price: initialData?.price || "",
-    currency: initialData?.currency || "Ariary",
     sku: initialData?.sku || "",
     current_stock: initialData?.current_stock || 0,
     id: initialData?.id || null,
@@ -100,72 +129,79 @@ export function ProductForm({ onClose, onSubmit, initialData, isDialog = false }
     fetchData()
   }, [])
 
-  const steps = [
-    { number: 1, title: "INFOS PRODUIT", color: "bg-blue-500", color2: "text-blue-500" },
-    { number: 2, title: "MÉDIAS" , color: "bg-blue-500", color2: "text-blue-500" },
-    { number: 3, title: "TARIFICATION", color: "bg-blue-500", color2: "text-blue-500" },
-  ]
-
   const handleInputChange = (field: string, value: string | boolean) => {
-    setFormData(prev => {
-      const newData = { ...prev, [field]: value };
-      return newData;
-    });
+    setFormData(prev => ({ ...prev, [field]: value }))
+    if (field in FIELD_STEP) setErrors(prev => ({ ...prev, [field]: undefined }))
   }
 
-  const addTag = () => {
-    if (newTag.trim() && !tags.includes(newTag.trim())) {
-      setTags([...tags, newTag.trim()])
-      setNewTag("")
-    }
+  /** Champs requis manquants, dans l'ordre d'affichage. */
+  const missingFields = (only?: number): RequiredField[] => {
+    const missing: RequiredField[] = []
+    if (!formData.name) missing.push("name")
+    if (!formData.stock_threshold) missing.push("stock_threshold")
+    if (!formData.sku) missing.push("sku")
+    if (!formData.price) missing.push("price")
+    return only ? missing.filter(field => FIELD_STEP[field] === only) : missing
   }
 
-  const removeTag = (tagToRemove: string) => {
-    setTags(tags.filter(tag => tag !== tagToRemove))
+  const errorText: Record<RequiredField, string> = {
+    name: t("productForm.errors.nameRequired"),
+    stock_threshold: t("productForm.errors.thresholdRequired"),
+    price: t("productForm.errors.priceRequired"),
+    sku: t("productForm.errors.skuRequired"),
+  }
+
+  const showErrors = (missing: RequiredField[]): boolean => {
+    if (missing.length === 0) return false
+    setErrors(Object.fromEntries(missing.map(field => [field, errorText[field]])))
+    setCurrentStep(FIELD_STEP[missing[0]])
+    // Le champ n'existe qu'une fois son étape rendue : focus au tour suivant.
+    window.setTimeout(() => document.getElementById(id(missing[0]))?.focus(), 0)
+    return true
   }
 
   const handleNext = () => {
-    if (currentStep < steps.length) {
-      setCurrentStep(currentStep + 1)
-    }
+    if (showErrors(missingFields(currentStep))) return
+    if (currentStep < STEPS.length) setCurrentStep(currentStep + 1)
   }
 
   const handlePrev = () => {
-    if (currentStep > 1) {
-      setCurrentStep(currentStep - 1)
-    }
+    if (currentStep > 1) setCurrentStep(currentStep - 1)
   }
 
-  // ✅ CORRECTION: Bloquer à 4 images dès la sélection, ne prendre que les slots restants
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (!files) return
-
-    const remaining = 4 - images.length  // ✅ combien de slots restants
+  // Bloque à 4 images dès la sélection : seuls les emplacements restants sont pris.
+  const addFiles = (files: FileList | null) => {
+    if (!files || files.length === 0) return
+    const imageFiles = Array.from(files).filter(file => file.type.startsWith("image/"))
+    const remaining = MAX_IMAGES - images.length
 
     if (remaining <= 0) {
-      setUploadError("Maximum 4 images atteint. Supprimez une image avant d'en ajouter.")
+      setUploadError(t("productForm.imagesFull"))
       return
     }
 
-    // ✅ Ne prendre que ce qui rentre dans les slots restants
-    const filesToAdd = Array.from(files).slice(0, remaining)
-
-    if (files.length > remaining) {
-      setUploadError(`Seules ${filesToAdd.length} image(s) ajoutée(s) sur ${files.length} — maximum 4 au total.`)
-    } else {
-      setUploadError("")
-    }
+    const filesToAdd = imageFiles.slice(0, remaining)
+    setUploadError(imageFiles.length > remaining
+      ? t("productForm.imagesPartial", { added: filesToAdd.length, total: imageFiles.length })
+      : "")
 
     const newImages: ProductImage[] = filesToAdd.map(file => ({
       file,
       preview: URL.createObjectURL(file)
     }))
-
     setImages(prev => [...prev, ...newImages])
+  }
 
-    // ✅ Reset l'input pour permettre re-sélection
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    addFiles(e.target.files)
+    // Réinitialise l'input pour permettre de choisir à nouveau le même fichier.
     e.target.value = ""
+  }
+
+  const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
+    event.preventDefault()
+    setDragging(false)
+    addFiles(event.dataTransfer.files)
   }
 
   const removeImage = (index: number) => {
@@ -175,21 +211,19 @@ export function ProductForm({ onClose, onSubmit, initialData, isDialog = false }
       newImages.splice(index, 1)
       return newImages
     })
+    setUploadError("")
   }
 
   const handleSubmit = async () => {
     try {
-      if (!formData.name)            { alert("Le nom du produit est requis"); return; }
-      if (!formData.price)           { alert("Le prix est requis"); return; }
-      if (!formData.sku)             { alert("Le SKU est requis"); return; }
-      if (!formData.stock_threshold) { alert("Le seuil de stock est requis"); return; }
-  
+      if (showErrors(missingFields())) return
+
       const formDataToSend = new FormData();
-  
+
       const price           = parseFloat(formData.price.toString() || "0");
       const stock_threshold = parseInt(formData.stock_threshold.toString() || "10", 10);
       const current_stock   = parseInt(formData.current_stock.toString() || "0", 10);
-  
+
       const productData: Record<string, unknown> = {
         name:           formData.name.trim(),
         description:    formData.description?.trim() || "",
@@ -203,20 +237,20 @@ export function ProductForm({ onClose, onSubmit, initialData, isDialog = false }
         est_perissable: Boolean(formData.est_perissable),
         unite_mesure:   formData.unite_mesure,
       };
-  
+
       if (initialData?.id) {
         productData.id = initialData.id;
       }
-  
+
       // Champs scalaires
       Object.entries(productData).forEach(([key, value]) => {
         if (value !== null && value !== undefined) {
           formDataToSend.append(key, value.toString());
         }
       });
-  
-      // ✅ Toutes les images uploadées — chacune sous la clé "product_img"
-      // productApi.ts les collecte toutes via data.forEach et les uploade en boucle
+
+      // Toutes les images téléversées, chacune sous la clé "product_img"
+      // (productApi.ts les collecte via data.forEach et les envoie une à une).
       if (images.length > 0) {
         images.forEach((img) => {
           formDataToSend.append("product_img", img.file);
@@ -224,335 +258,282 @@ export function ProductForm({ onClose, onSubmit, initialData, isDialog = false }
       } else if (formData.product_img && typeof formData.product_img !== "string") {
         formDataToSend.append("product_img", formData.product_img as File);
       }
-  
+
       onSubmit(formDataToSend);
     } catch (error) {
       console.error("Erreur lors de la préparation des données:", error);
     }
   };
 
+  const optional = (label: string) => (
+    <>{label} <span className="font-normal text-muted-foreground">({t("productForm.optional")})</span></>
+  )
+  const existingImage = typeof formData.product_img === "string" && formData.product_img ? formData.product_img : null
+  const isLast = currentStep === STEPS.length
 
-  const cardContent = (
-    <Card className={isDialog ? "w-full border-none shadow-none" : "w-full max-w-4xl max-h-[90vh] overflow-y-auto"}>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-2xl">
-              {initialData ? "Modifier le produit" : "Ajouter un nouveau produit"}
-            </CardTitle>
-            <CardDescription>
-              Ces informations nous permettront d'en savoir plus sur votre produit.
-            </CardDescription>
-          </div>
-          {!isDialog && (
-            <Button variant="ghost" size="icon" onClick={onClose}>
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-      </CardHeader>
+  const body = (
+    <>
+      <DialogHeader>
+        <DialogTitle>{initialData ? t("productForm.editTitle") : t("productForm.createTitle")}</DialogTitle>
+        <DialogDescription>{t("productForm.description")}</DialogDescription>
+      </DialogHeader>
 
-      <CardContent className="space-y-6">
-        {/* Étapes */}
-        <div className="bg-card-foreground rounded-lg p-4">
-          <div className="flex items-center justify-between">
-            {steps.map((step, index) => (
-              <div key={step.number} className="flex items-center">
-                <div className={`flex items-center ${index < steps.length - 1 ? 'flex-1' : ''}`}>
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                    currentStep >= step.number 
-                      ? `${step.color} text-gray-300` 
-                      : 'bg-sidebar-accent/50 text-sidebar-foreground'
-                  }`}>
-                    {step.number}
-                  </div>
-                  <span className={`ml-2 text-sm font-medium ${
-                    currentStep >= step.number ? `${step.color2}` : 'text-sidebar-foreground'
-                  }`}>
-                    {step.title}
+      <nav aria-label={t("productForm.stepsLabel")}>
+        <ol className="grid grid-cols-3 gap-2">
+          {STEPS.map((step, index) => {
+            const number = index + 1
+            const done = currentStep > number
+            const current = currentStep === number
+            return (
+              <li key={step} aria-current={current ? "step" : undefined} className="min-w-0">
+                <div className={cn(
+                  "mb-2 h-1 rounded-full",
+                  done || current ? "bg-(--md-primary)" : "bg-(--md-surface-container-high)",
+                )} />
+                <p className={cn("flex items-center gap-1.5 text-xs font-medium sm:text-sm", current ? "text-foreground" : "text-muted-foreground")}>
+                  <span className={cn(
+                    "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[0.7rem] font-semibold",
+                    done || current ? "bg-(--md-primary) text-(--md-on-primary)" : "bg-(--md-surface-container-high) text-muted-foreground",
+                  )}>
+                    {done ? <Check aria-hidden="true" className="h-3 w-3" /> : number}
                   </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+                  <span className="truncate">{t(`productForm.steps.${step}`)}</span>
+                </p>
+              </li>
+            )
+          })}
+        </ol>
+        <p className="sr-only" aria-live="polite">{t("productForm.stepOf", { current: currentStep, total: STEPS.length })}</p>
+      </nav>
 
-        {/* Étape 1 - Infos produit */}
+      <form
+        noValidate
+        className="space-y-6"
+        onSubmit={event => { event.preventDefault(); if (isLast) void handleSubmit(); else handleNext() }}
+      >
         {currentStep === 1 && (
-          <div className="space-y-6">
-            <h3 className="text-xl font-semibold">Informations sur le produit</h3>
-
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="name">Nom</Label>
+          <fieldset className="space-y-4">
+            <legend className="sr-only">{t("productForm.steps.info")}</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field id={id("name")} label={t("productForm.name")} error={errors.name}>
                 <Input
-                  id="name"
+                  id={id("name")}
                   value={formData.name}
+                  placeholder={t("productForm.namePlaceholder")}
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={describedBy(id("name"), errors.name)}
                   onChange={(e) => handleInputChange("name", e.target.value)}
                 />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="stock_threshold">Seuil</Label>
+              </Field>
+              <Field id={id("stock_threshold")} label={t("productForm.threshold")} error={errors.stock_threshold} hint={t("productForm.thresholdHint")}>
                 <Input
-                  id="stock_threshold"
+                  id={id("stock_threshold")}
                   type="number"
+                  min="0"
+                  inputMode="numeric"
                   value={formData.stock_threshold}
+                  aria-invalid={Boolean(errors.stock_threshold)}
+                  aria-describedby={describedBy(id("stock_threshold"), errors.stock_threshold, true)}
                   onChange={(e) => handleInputChange("stock_threshold", e.target.value)}
                 />
-              </div>
+              </Field>
             </div>
 
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <Label htmlFor="description">Description (facultatif)</Label>
-                <Textarea
-                  id="description"
-                  rows={4}
-                  value={formData.description}
-                  onChange={(e) => handleInputChange("description", e.target.value)}
-                  placeholder="Ex : très léger et durable"
-                />
-                <div className="flex items-center space-x-2">
-                  <Switch
-                    id="est_perissable"
-                    checked={formData.est_perissable}
-                    onCheckedChange={(checked) => handleInputChange("est_perissable", checked)}
-                  />
-                  <Label htmlFor="est_perissable">Produit périssable</Label>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="category">Catégorie</Label>
-                <Select
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field id={id("category")} label={t("productForm.category")}>
+                <NativeSelect
+                  id={id("category")}
                   value={formData.category?.toString() || ""}
-                  onValueChange={(value) => handleInputChange("category", value)}
+                  onChange={(e) => handleInputChange("category", e.target.value)}
                 >
-                  <SelectTrigger id="category">
-                    <SelectValue placeholder="Sélectionner une catégorie" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Array.isArray(categories) && categories.map((category) => (
-                      <SelectItem key={category.id} value={category.id.toString()}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                
-                <div className="space-y-2 mt-4">
-                  <Label htmlFor="supplier">Fournisseur</Label>
-                  <Select
-                    value={formData.supplier?.toString() || ""}
-                    onValueChange={(value) => handleInputChange("supplier", value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Sélectionner un fournisseur" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {suppliers.map((supplier) => (
-                        <SelectItem key={supplier.id} value={supplier.id.toString()}>
-                          {supplier.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Étape 2 - Médias */}
-        {currentStep === 2 && (
-          <div className="space-y-6">
-            <h3 className="text-xl font-semibold">Médias</h3>
-            <div className="space-y-4">
-              <Label>Images du produit (Maximum 4)</Label>
-              <div 
-                className="border-2 border-dashed border-muted rounded-lg p-12 text-center cursor-pointer"
-                onClick={() => document.getElementById('image-upload')?.click()}
-              >
-                <Upload className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <p className="text-muted-foreground">
-                  Cliquez ou déposez les fichiers ici pour les téléverser
-                </p>
-                <input
-                  id="image-upload"
-                  type="file"
-                  name="product_img"
-                  multiple
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleImageUpload}
-                />
-              </div>
-              {uploadError && (
-                <p className="text-red-500 text-sm">{uploadError}</p>
-              )}
-              
-              {/* Aperçu des images */}
-              {images.length > 0 && (
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
-                  {images.map((image, index) => (
-                    <div key={index} className="relative group">
-                      <img
-                        src={image.preview}
-                        alt={`Preview ${index + 1}`}
-                        className="w-full h-32 object-cover rounded-lg"
-                      />
-                      <button
-                        onClick={() => removeImage(index)}
-                        className="absolute top-2 right-2 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
+                  <option value="">{t("productForm.categoryNone")}</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id.toString()}>{category.name}</option>
                   ))}
-                </div>
-              )}
+                </NativeSelect>
+              </Field>
+              <Field id={id("supplier")} label={t("productForm.supplier")}>
+                <NativeSelect
+                  id={id("supplier")}
+                  value={formData.supplier?.toString() || ""}
+                  onChange={(e) => handleInputChange("supplier", e.target.value)}
+                >
+                  <option value="">{t("productForm.supplierNone")}</option>
+                  {suppliers.map((supplier) => (
+                    <option key={supplier.id} value={supplier.id.toString()}>{supplier.name}</option>
+                  ))}
+                </NativeSelect>
+              </Field>
             </div>
-          </div>
+
+            <Field id={id("description")} label={optional(t("productForm.description_label"))}>
+              <Textarea
+                id={id("description")}
+                rows={3}
+                value={formData.description}
+                onChange={(e) => handleInputChange("description", e.target.value)}
+                placeholder={t("productForm.descriptionPlaceholder")}
+              />
+            </Field>
+
+            <div className="flex items-center gap-3">
+              <Switch
+                id={id("est_perissable")}
+                checked={formData.est_perissable}
+                onCheckedChange={(checked) => handleInputChange("est_perissable", checked)}
+              />
+              <Label htmlFor={id("est_perissable")}>{t("productForm.perishable")}</Label>
+            </div>
+          </fieldset>
         )}
 
-        {/* Étape 3 - Tarification */}
-        {currentStep === 3 && (
-          <div className="space-y-6">
-            <h3 className="text-xl font-semibold">Tarification</h3>
+        {currentStep === 2 && (
+          <fieldset className="space-y-4">
+            <legend className="text-sm font-medium">{t("productForm.images")}</legend>
+            {existingImage && images.length === 0 && (
+              <figure className="flex items-center gap-3 text-sm text-muted-foreground">
+                <img src={existingImage} alt="" className="h-16 w-16 rounded-lg object-cover" />
+                <figcaption>{t("productForm.currentImage")}</figcaption>
+              </figure>
+            )}
+            <label
+              htmlFor={id("images")}
+              onDragOver={(event) => { event.preventDefault(); setDragging(true) }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={handleDrop}
+              className={cn(
+                "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-8 text-center transition-colors",
+                "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                dragging ? "border-(--md-primary) bg-(--md-primary-container)" : "border-border hover:bg-(--md-surface-container-low)",
+                images.length >= MAX_IMAGES && "cursor-not-allowed opacity-60",
+              )}
+            >
+              <ImagePlus aria-hidden="true" className="h-8 w-8 text-muted-foreground" />
+              <span className="text-sm font-medium">{t("productForm.dropzone")}</span>
+              <span id={`${id("images")}-hint`} className="text-xs text-muted-foreground">
+                {t("productForm.imagesHint")} {t("productForm.dropzoneCount", { count: images.length })}
+              </span>
+              <input
+                id={id("images")}
+                type="file"
+                name="product_img"
+                multiple
+                accept="image/*"
+                className="sr-only"
+                disabled={images.length >= MAX_IMAGES}
+                aria-describedby={`${id("images")}-hint${uploadError ? ` ${id("images")}-error` : ""}`}
+                onChange={handleImageUpload}
+              />
+            </label>
+            {uploadError && <p id={`${id("images")}-error`} role="alert" className="text-sm text-destructive">{uploadError}</p>}
 
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="unite">Unité de mesures</Label>
-                <div className="flex gap-2">
-                  <select
-                    name="unite_mesure"
-                    id="unite_mesure"
-                    className="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                    value={formData.unite_mesure}
-                    onChange={(e) => handleInputChange("unite_mesure", e.target.value)}
-                  >
-                    {unites_mesures.map((unite) => (
-                      <option key={unite.symbol} value={unite.symbol}>
-                        {unite.name} - {unite.symbol} 
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="sku">Réference</Label>
+            {images.length > 0 && (
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {images.map((image, index) => (
+                  <li key={image.preview} className="relative">
+                    <img
+                      src={image.preview}
+                      alt={t("productForm.imageAlt", { index: index + 1 })}
+                      className="h-28 w-full rounded-lg object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeImage(index)}
+                      aria-label={t("productForm.removeImage", { index: index + 1 })}
+                      className="absolute right-1.5 top-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-(--md-surface-container-lowest)/90 text-foreground shadow-sm hover:bg-(--md-error-container) hover:text-(--md-on-error-container) focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      <X aria-hidden="true" className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </fieldset>
+        )}
+
+        {currentStep === 3 && (
+          <fieldset className="space-y-4">
+            <legend className="sr-only">{t("productForm.steps.pricing")}</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field id={id("sku")} label={t("productForm.sku")} error={errors.sku}>
                 <Input
-                  id="sku"
+                  id={id("sku")}
                   value={formData.sku}
+                  placeholder={t("productForm.skuPlaceholder")}
+                  aria-invalid={Boolean(errors.sku)}
+                  aria-describedby={describedBy(id("sku"), errors.sku)}
                   onChange={(e) => handleInputChange("sku", e.target.value)}
                 />
-              </div>
-              <div className="grid grid-cols-2 gap-6">
-                <div className="space-y-2">
-                    <Label htmlFor="price">Prix</Label>
-                    <div className="flex gap-2">
-                        <Input
-                            id="price"
-                            type="number"
-                            value={formData.price}
-                            onChange={(e) => handleInputChange("price", e.target.value)}
-                            placeholder="Ex: 15000"
-                        />
-                        <Select
-                            value={formData.currency}
-                            onValueChange={(value) => handleInputChange("currency", value)}
-                        >
-                            <SelectTrigger className="w-32">
-                                <SelectValue placeholder="Devise" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="Ariary">Ariary</SelectItem>
-                                <SelectItem value="EUR">EUR</SelectItem>
-                                <SelectItem value="USD">USD</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
+              </Field>
+              <Field id={id("unite_mesure")} label={t("productForm.unit")}>
+                <NativeSelect
+                  id={id("unite_mesure")}
+                  name="unite_mesure"
+                  value={formData.unite_mesure}
+                  onChange={(e) => handleInputChange("unite_mesure", e.target.value)}
+                >
+                  {unites_mesures.map((unite) => (
+                    <option key={unite.symbol} value={unite.symbol}>{unite.name} ({unite.symbol})</option>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <Field id={id("price")} label={t("productForm.price")} error={errors.price}>
+                <div className="relative">
+                  <Input
+                    id={id("price")}
+                    type="number"
+                    min="0"
+                    inputMode="decimal"
+                    className="pr-10"
+                    value={formData.price}
+                    placeholder={t("productForm.pricePlaceholder")}
+                    aria-invalid={Boolean(errors.price)}
+                    aria-describedby={describedBy(id("price"), errors.price)}
+                    onChange={(e) => handleInputChange("price", e.target.value)}
+                  />
+                  <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                    {t("productForm.currency")}
+                  </span>
                 </div>
-
-                <div className="space-y-2">
-                    <Label htmlFor="current_stock">Stock initial</Label>
-                    <Input
-                        id="current_stock"
-                        type="number"
-                        value={formData.current_stock}
-                        onChange={(e) => handleInputChange("current_stock", e.target.value)}
-                        placeholder="Ex: 100"
-                    />
-                </div>
-              </div>
-
-
-            </div>
-            <div className="space-y-2">
-              <Label>Étiquettes</Label>
-              <div className="flex gap-2 flex-wrap mb-2">
-                {tags.map((tag, index) => (
-                  <Badge
-                    key={index}
-                    variant={tag === "En stock" ? "default" : "secondary"}
-                    className="flex items-center gap-1"
-                  >
-                    {tag}
-                    <button onClick={() => removeTag(tag)}>
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                ))}
-              </div>
-              <div className="flex gap-2">
+              </Field>
+              <Field id={id("current_stock")} label={t("productForm.initialStock")}>
                 <Input
-                  placeholder="Ajouter une étiquette"
-                  value={newTag}
-                  onChange={(e) => setNewTag(e.target.value)}
-                  onKeyPress={(e) => e.key === "Enter" && addTag()}
+                  id={id("current_stock")}
+                  type="number"
+                  min="0"
+                  inputMode="numeric"
+                  value={formData.current_stock}
+                  placeholder={t("productForm.initialStockPlaceholder")}
+                  onChange={(e) => handleInputChange("current_stock", e.target.value)}
                 />
-                <Button type="button" onClick={addTag}>
-                  Ajouter
-                </Button>
-              </div>
+              </Field>
             </div>
-          </div>
+          </fieldset>
         )}
 
-        {/* Navigation */}
-        <div className="flex justify-between pt-6">
-          <Button
-            variant="outline"
-            onClick={currentStep === 1 ? onClose : handlePrev}
-          >
-            {currentStep === 1 ? (
-              <>
-                <X className="h-4 w-4 mr-2" />
-                Annuler
-              </>
-            ) : (
-              <>
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Précédent
-              </>
-            )}
+        <DialogFooter className="gap-2 sm:justify-between">
+          <Button type="button" variant="outlined" onClick={currentStep === 1 ? onClose : handlePrev}>
+            {currentStep === 1
+              ? t("productForm.cancel")
+              : <><ArrowLeft aria-hidden="true" className="mr-2 h-4 w-4" />{t("productForm.previous")}</>}
           </Button>
-
-          <Button className="text-white bg-bouton hover:bg-bouton-hover" onClick={currentStep === steps.length ? handleSubmit : handleNext}>
-            {currentStep === steps.length ? "Envoyer" : "Suivant"}
-            {currentStep < steps.length && <ArrowRight className="h-4 w-4 ml-2" />}
+          <Button type="submit">
+            {isLast
+              ? t("productForm.submit")
+              : <>{t("productForm.next")}<ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" /></>}
           </Button>
-        </div>
-      </CardContent>
-    </Card>
+        </DialogFooter>
+      </form>
+    </>
   )
 
-  if (isDialog) return cardContent
+  if (isDialog) return body
 
   return (
-    <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      {cardContent}
-    </div>
+    <Dialog open onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        {body}
+      </DialogContent>
+    </Dialog>
   )
 }

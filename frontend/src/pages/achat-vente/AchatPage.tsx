@@ -432,13 +432,17 @@ export default function AchatPage() {
         onCancel={() => setDeleteConfirmId(null)} onConfirm={() => { if (deleteConfirmId) deleteMut.mutate(deleteConfirmId) }} />
 
       <Dialog open={showProductForm} onOpenChange={setShowProductForm}>
-        <DialogContent className="max-w-4xl border-none bg-transparent p-0">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
           <ProductForm isDialog onClose={() => setShowProductForm(false)} onSubmit={(data) => createProductMut.mutate(data)} />
         </DialogContent>
       </Dialog>
 
       <Dialog open={showSupplierForm} onOpenChange={setShowSupplierForm}>
-        <DialogContent className="max-w-2xl border-none p-0">
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{t("suppliers.form.createTitle")}</DialogTitle>
+            <DialogDescription>{t("suppliers.form.description")}</DialogDescription>
+          </DialogHeader>
           <SupplierForm onCancel={() => setShowSupplierForm(false)} onSubmit={(data) => createSupplierMut.mutate(data)} />
         </DialogContent>
       </Dialog>
