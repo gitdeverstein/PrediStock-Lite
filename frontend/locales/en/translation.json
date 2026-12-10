@@ -768,5 +768,204 @@
       "applyErrorTitle": "Could not apply",
       "applyErrorText": "The recommendation could not be applied. Try again."
     }
+  },
+  "ledger": {
+    "refresh": "Refresh",
+    "cancel": "Cancel",
+    "close": "Close",
+    "print": "Print",
+    "loading": "Loading…",
+    "status": {
+      "pending": "Pending",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
+    },
+    "payment": {
+      "unpaid": "Unpaid",
+      "partial": "Partial",
+      "paid": "Paid"
+    },
+    "paymentModes": {
+      "cash": "Cash",
+      "transfer": "Bank transfer",
+      "cheque": "Cheque",
+      "other": "Other"
+    },
+    "selectRow": "Select {{ref}}",
+    "selectPage": "Select the whole page",
+    "view": "View {{ref}}",
+    "actions": "Actions for {{ref}}",
+    "markPaid": "Mark as paid",
+    "markDelivered": "Mark as delivered",
+    "collect": "Record payment",
+    "remove": "Delete record",
+    "deleteTitle": "Delete this record?",
+    "deleteText": "This cannot be undone.",
+    "deleteConfirm": "Delete",
+    "lines": {
+      "title": "Items",
+      "add": "Add a line",
+      "product": "Product or variant",
+      "choose": "Choose an item…",
+      "variant": "Variant: {{name}}",
+      "stock": "stock {{stock}}",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price (Ar)",
+      "lineTotal": "Line total",
+      "removeLine": "Remove line {{index}}",
+      "createProduct": "Create a product",
+      "count": "Items",
+      "total": "Estimated total"
+    },
+    "detail": {
+      "lines": "Lines",
+      "product": "Product",
+      "quantity": "Qty",
+      "unitPrice": "Unit price",
+      "total": "Total",
+      "grandTotal": "Grand total"
+    },
+    "pagination": "Pagination",
+    "summary_one": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} record",
+    "summary_other": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} records",
+    "toasts": {
+      "updated": "Update saved.",
+      "deleted": "Record deleted.",
+      "userMissing": "User not identified. Please sign in again.",
+      "productMissing": "Choose a product or variant for each line."
+    }
+  },
+  "purchases": {
+    "title": "Purchases",
+    "description": "Track supplier orders, deliveries and payments.",
+    "create": "New order",
+    "metrics": {
+      "label": "Purchase indicators",
+      "total": "Orders",
+      "totalNote": "Excluding cancelled orders",
+      "pending": "Pending",
+      "pendingNote": "Awaiting delivery",
+      "delivered": "Delivered",
+      "deliveredNote": "Stock updated",
+      "paid": "Paid / total",
+      "paidNote": "Cash tracking"
+    },
+    "filters": {
+      "label": "Order status",
+      "all": "All"
+    },
+    "search": "Search an order",
+    "searchPlaceholder": "Order no. or supplier",
+    "table": "Purchase orders",
+    "columns": {
+      "reference": "Reference",
+      "supplier": "Supplier",
+      "status": "Status",
+      "amount": "Amount",
+      "payment": "Payment",
+      "date": "Order date",
+      "actions": "Actions"
+    },
+    "empty": "No purchase order matches.",
+    "cancel": "Cancel the order",
+    "form": {
+      "title": "New supplier order",
+      "description": "Record a replenishment; stock is updated on delivery.",
+      "supplier": "Supplier",
+      "chooseSupplier": "Choose a supplier",
+      "createSupplier": "Create a supplier",
+      "orderDate": "Order date",
+      "paymentMode": "Payment method",
+      "expectedDelivery": "Expected delivery",
+      "submit": "Confirm the order"
+    },
+    "detail": {
+      "title": "Purchase order {{ref}}",
+      "supplier": "Supplier",
+      "status": "Status",
+      "date": "Order date",
+      "payment": "Payment"
+    },
+    "toasts": {
+      "created": "Purchase order created.",
+      "productCreated": "Product created.",
+      "supplierCreated": "Supplier created.",
+      "productError": "The product could not be created.",
+      "supplierError": "The supplier could not be created.",
+      "supplierMissing": "Choose a supplier.",
+      "dateMissing": "The order date is required."
+    }
+  },
+  "sales": {
+    "title": "Sales",
+    "description": "Track deliveries, collections and credit sales.",
+    "create": "New sale",
+    "metrics": {
+      "label": "Sales indicators",
+      "total": "Sales",
+      "totalNote": "Excluding cancelled sales",
+      "collected": "Collected",
+      "collectedNote": "of {{total}}",
+      "credit": "Credit sales",
+      "creditNote_one": "{{count}} file",
+      "creditNote_other": "{{count}} files",
+      "outstanding": "Outstanding",
+      "outstandingNote": "Customer receivables"
+    },
+    "filters": {
+      "label": "Sale status",
+      "all": "All"
+    },
+    "search": "Search a sale",
+    "searchPlaceholder": "Sale no.",
+    "table": "Sales",
+    "columns": {
+      "reference": "Reference",
+      "status": "Status",
+      "amount": "Amount",
+      "payment": "Payment",
+      "mode": "Method",
+      "customer": "Customer",
+      "due": "Due date",
+      "date": "Date",
+      "actions": "Actions"
+    },
+    "empty": "No sale matches.",
+    "cancel": "Cancel the sale",
+    "alreadyCancelled": "Sale already cancelled",
+    "overdue": "Overdue",
+    "segments": {
+      "Particulier": "Individual",
+      "Professionnel": "Business",
+      "Grossiste": "Wholesaler",
+      "VIP/Fidélisé": "VIP / loyal"
+    },
+    "types": {
+      "Normal": "Cash sale",
+      "Crédit": "Credit sale"
+    },
+    "form": {
+      "title": "New sale",
+      "description": "Record a sale; available stock is checked before sending.",
+      "segment": "Customer segment",
+      "type": "Sale type",
+      "paymentMode": "Payment method",
+      "dueDate": "Payment due date",
+      "creditHint": "Credit is reserved for VIP / loyal customers.",
+      "submit": "Confirm the sale"
+    },
+    "detail": {
+      "title": "Sale {{ref}}",
+      "customer": "Customer",
+      "type": "Type",
+      "date": "Date",
+      "user": "Seller"
+    },
+    "toasts": {
+      "created": "Sale recorded.",
+      "creditVipOnly": "Credit sales are reserved for VIP / loyal customers.",
+      "creditDueMissing": "Set a payment due date for the credit sale.",
+      "insufficientStock": "Not enough stock for “{{name}}”: {{available}} available, {{requested}} requested."
+    }
   }
 }

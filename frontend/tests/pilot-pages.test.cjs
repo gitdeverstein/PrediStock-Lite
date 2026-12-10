@@ -1,4 +1,4 @@
-// Migrated pages (Login, Dashboard, Products, Stock, Forecasting): labels come from the locales, colours from the tokens.
+// Migrated pages (Login, Dashboard, Products, Stock, Forecasting, Purchases, Sales): labels come from the locales, colours from the tokens.
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const fs = require("node:fs")
@@ -24,6 +24,11 @@ const PILOT_FILES = [
   "src/components/stock/StockLevelsPanel.tsx",
   "src/components/stock/StockAlertsPanel.tsx",
   "src/pages/Forecasting.tsx",
+  "src/pages/achat-vente/AchatPage.tsx",
+  "src/pages/achat-vente/VentePage.tsx",
+  "src/components/achat-vente/LedgerUI.tsx",
+  "src/components/achat-vente/OrderLines.tsx",
+  "src/components/achat-vente/format.ts",
 ]
 
 /** Resolve a dotted key, accepting i18next plural forms (key_one, key_other). */
@@ -67,6 +72,11 @@ test("template keys resolve for every value they can take", () => {
     ...["rupture", "critical", "warning", "inStock"].map((key) => `stock.status.${key}`),
     ...["critical", "order_now", "monitor", "sufficient"].map((key) => `forecasting.status.${key}`),
     ...["HAUTE", "MOYENNE", "BASSE"].map((key) => `forecasting.priority.${key}`),
+    ...["pending", "delivered", "cancelled"].map((key) => `ledger.status.${key}`),
+    ...["unpaid", "partial", "paid"].map((key) => `ledger.payment.${key}`),
+    ...["cash", "transfer", "cheque", "other"].map((key) => `ledger.paymentModes.${key}`),
+    ...["Particulier", "Professionnel", "Grossiste", "VIP/Fidélisé"].map((key) => `sales.segments.${key}`),
+    ...["Normal", "Crédit"].map((key) => `sales.types.${key}`),
   ]
   for (const key of expansions) {
     for (const [name, locale] of Object.entries(locales)) assert.equal(typeof resolve(locale, key), "string", `"${key}" missing in ${name}`)

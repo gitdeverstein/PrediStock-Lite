@@ -53,7 +53,7 @@
 .ops-stock-table th:first-child { width: 38%; }
 .ops-stock-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
 .ops-product-link { display: inline-flex; min-height: 28px; align-items: center; color: var(--ops-ink); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
-.ops-ledger-scroller { overflow-x: auto; }
+.ops-ledger-scroller { position: relative; overflow-x: auto; }
 .ops-ledger-scroller table { min-width: 660px; font-variant-numeric: tabular-nums; }
 .ops-ledger-scroller :is(th,td) { padding-inline: 12px; }
 .ops-ledger-scroller :focus-visible { outline-offset: -2px; }

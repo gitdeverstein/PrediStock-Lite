@@ -768,5 +768,204 @@
       "applyErrorTitle": "Échec de l’application",
       "applyErrorText": "La recommandation n’a pas pu être appliquée. Réessayez."
     }
+  },
+  "ledger": {
+    "refresh": "Actualiser",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "print": "Imprimer",
+    "loading": "Chargement…",
+    "status": {
+      "pending": "En attente",
+      "delivered": "Livré",
+      "cancelled": "Annulé"
+    },
+    "payment": {
+      "unpaid": "Non payé",
+      "partial": "Partiel",
+      "paid": "Payé"
+    },
+    "paymentModes": {
+      "cash": "Espèces",
+      "transfer": "Virement",
+      "cheque": "Chèque",
+      "other": "Autre"
+    },
+    "selectRow": "Sélectionner {{ref}}",
+    "selectPage": "Sélectionner toute la page",
+    "view": "Voir le détail de {{ref}}",
+    "actions": "Actions pour {{ref}}",
+    "markPaid": "Marquer comme payé",
+    "markDelivered": "Marquer comme livré",
+    "collect": "Encaisser le paiement",
+    "remove": "Supprimer l’enregistrement",
+    "deleteTitle": "Supprimer cet enregistrement ?",
+    "deleteText": "Cette suppression est définitive.",
+    "deleteConfirm": "Supprimer",
+    "lines": {
+      "title": "Articles",
+      "add": "Ajouter une ligne",
+      "product": "Produit ou variante",
+      "choose": "Choisir un article…",
+      "variant": "Variante : {{name}}",
+      "stock": "stock {{stock}}",
+      "quantity": "Quantité",
+      "unitPrice": "Prix unitaire (Ar)",
+      "lineTotal": "Total de la ligne",
+      "removeLine": "Retirer la ligne {{index}}",
+      "createProduct": "Créer un produit",
+      "count": "Articles",
+      "total": "Total estimé"
+    },
+    "detail": {
+      "lines": "Lignes",
+      "product": "Produit",
+      "quantity": "Qté",
+      "unitPrice": "P.U.",
+      "total": "Total",
+      "grandTotal": "Total général"
+    },
+    "pagination": "Pagination",
+    "summary_one": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} enregistrement",
+    "summary_other": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} enregistrements",
+    "toasts": {
+      "updated": "Mise à jour enregistrée.",
+      "deleted": "Enregistrement supprimé.",
+      "userMissing": "Utilisateur non identifié. Reconnectez-vous.",
+      "productMissing": "Choisissez un produit ou une variante pour chaque ligne."
+    }
+  },
+  "purchases": {
+    "title": "Achats",
+    "description": "Suivez les commandes fournisseurs, les livraisons et les paiements.",
+    "create": "Nouvelle commande",
+    "metrics": {
+      "label": "Indicateurs des achats",
+      "total": "Commandes",
+      "totalNote": "Hors commandes annulées",
+      "pending": "En attente",
+      "pendingNote": "À réceptionner",
+      "delivered": "Livrées",
+      "deliveredNote": "Stock mis à jour",
+      "paid": "Payé / total",
+      "paidNote": "Suivi de trésorerie"
+    },
+    "filters": {
+      "label": "Statut des commandes",
+      "all": "Toutes"
+    },
+    "search": "Rechercher une commande",
+    "searchPlaceholder": "N° de commande ou fournisseur",
+    "table": "Commandes d’achat",
+    "columns": {
+      "reference": "Référence",
+      "supplier": "Fournisseur",
+      "status": "Statut",
+      "amount": "Montant",
+      "payment": "Paiement",
+      "date": "Date de commande",
+      "actions": "Actions"
+    },
+    "empty": "Aucun bon de commande ne correspond.",
+    "cancel": "Annuler la commande",
+    "form": {
+      "title": "Nouvelle commande fournisseur",
+      "description": "Enregistrez un approvisionnement ; le stock sera mis à jour à la livraison.",
+      "supplier": "Fournisseur",
+      "chooseSupplier": "Choisir un fournisseur",
+      "createSupplier": "Créer un fournisseur",
+      "orderDate": "Date de commande",
+      "paymentMode": "Mode de paiement",
+      "expectedDelivery": "Livraison prévue",
+      "submit": "Valider la commande"
+    },
+    "detail": {
+      "title": "Bon d’achat {{ref}}",
+      "supplier": "Fournisseur",
+      "status": "Statut",
+      "date": "Date de commande",
+      "payment": "Paiement"
+    },
+    "toasts": {
+      "created": "Bon de commande créé.",
+      "productCreated": "Produit créé.",
+      "supplierCreated": "Fournisseur créé.",
+      "productError": "La création du produit a échoué.",
+      "supplierError": "La création du fournisseur a échoué.",
+      "supplierMissing": "Choisissez un fournisseur.",
+      "dateMissing": "La date de commande est obligatoire."
+    }
+  },
+  "sales": {
+    "title": "Ventes",
+    "description": "Suivez les livraisons, les encaissements et les ventes à crédit.",
+    "create": "Nouvelle vente",
+    "metrics": {
+      "label": "Indicateurs des ventes",
+      "total": "Ventes",
+      "totalNote": "Hors ventes annulées",
+      "collected": "Encaissements",
+      "collectedNote": "sur {{total}}",
+      "credit": "Ventes à crédit",
+      "creditNote_one": "{{count}} dossier",
+      "creditNote_other": "{{count}} dossiers",
+      "outstanding": "Reste à recouvrer",
+      "outstandingNote": "Créances clients"
+    },
+    "filters": {
+      "label": "Statut des ventes",
+      "all": "Toutes"
+    },
+    "search": "Rechercher une vente",
+    "searchPlaceholder": "N° de vente",
+    "table": "Ventes",
+    "columns": {
+      "reference": "Référence",
+      "status": "Statut",
+      "amount": "Montant",
+      "payment": "Paiement",
+      "mode": "Mode",
+      "customer": "Client",
+      "due": "Échéance",
+      "date": "Date",
+      "actions": "Actions"
+    },
+    "empty": "Aucune vente ne correspond.",
+    "cancel": "Annuler la vente",
+    "alreadyCancelled": "Vente déjà annulée",
+    "overdue": "Échéance dépassée",
+    "segments": {
+      "Particulier": "Particulier",
+      "Professionnel": "Professionnel",
+      "Grossiste": "Grossiste",
+      "VIP/Fidélisé": "VIP / fidélisé"
+    },
+    "types": {
+      "Normal": "Vente au comptant",
+      "Crédit": "Vente à crédit"
+    },
+    "form": {
+      "title": "Nouvelle vente",
+      "description": "Enregistrez une vente ; le stock disponible est vérifié avant l’envoi.",
+      "segment": "Segment client",
+      "type": "Type de vente",
+      "paymentMode": "Mode de paiement",
+      "dueDate": "Échéance de paiement",
+      "creditHint": "Le crédit est réservé aux clients VIP / fidélisés.",
+      "submit": "Confirmer la vente"
+    },
+    "detail": {
+      "title": "Vente {{ref}}",
+      "customer": "Client",
+      "type": "Type",
+      "date": "Date",
+      "user": "Vendeur"
+    },
+    "toasts": {
+      "created": "Vente enregistrée.",
+      "creditVipOnly": "La vente à crédit est réservée aux clients VIP / fidélisés.",
+      "creditDueMissing": "Indiquez une échéance de paiement pour la vente à crédit.",
+      "insufficientStock": "Stock insuffisant pour « {{name}} » : {{available}} disponible(s), {{requested}} demandé(s)."
+    }
   }
 }
