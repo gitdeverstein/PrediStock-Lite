@@ -1,4 +1,4 @@
-import API from '@/lib/api-client';
+import API, { apiFetch } from '@/lib/api-client';
 
 export interface AxiosResponseWithBlob {
 	headers?: Record<string, string | number | undefined> | { get?(key: string): string | number | undefined };
@@ -146,4 +146,20 @@ export async function downloadPdf(
 	const parsed = await fetchAndDownload(url, method, data, config);
 	// parsed.files a déjà été téléchargé par downloadFromAxiosResponse via fetchAndDownload
 	return parsed;
+}
+
+/**
+ * Downloads a file the API serves from another origin (e.g. /media/... on the backend).
+ * A plain <a download> link to another origin is followed as a navigation and leaves the app,
+ * so the file is fetched as a blob first. If that fails, it opens in a new tab instead.
+ */
+export async function downloadFromUrl(url: string, filename: string): Promise<void> {
+	try {
+		const response = await apiFetch(url);
+		if (!response.ok) throw new Error(String(response.status));
+		downloadBlob(await response.blob(), filename);
+	} catch (error) {
+		console.error(error);
+		window.open(url, '_blank', 'noopener');
+	}
 }

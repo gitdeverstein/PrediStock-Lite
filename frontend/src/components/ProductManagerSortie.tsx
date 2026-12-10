@@ -12,6 +12,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { ProductSearchCombobox } from "@/components/stock-manager/ProductSearchCombobox";
+import { downloadFromUrl } from "@/utils/blobUtils";
 
 interface StockExitItem {
   id_produit: number;
@@ -136,7 +137,7 @@ const ProductManagerSortie = () => {
 
     // Grouper par produit parent
     const grouped: Record<number, {
-      id: number | null;
+      id?: number;
       quantite: number;
       count?: number;
       designation: string;
@@ -148,7 +149,8 @@ const ProductManagerSortie = () => {
       const pid = Number(item.id_produit);
       if (!grouped[pid]) grouped[pid] = [];
       grouped[pid].push({
-        id: item.id_deriv ?? null,
+        // No id for a direct movement (product without variants): the backend rejects null.
+        ...(item.id_deriv != null ? { id: item.id_deriv } : {}),
         quantite: item.quantite,
         count: item.count,
         designation: item.designation,
@@ -168,21 +170,16 @@ const ProductManagerSortie = () => {
     try {
       const res = await API.post("catalogue/produits-dv/sortie/", payload);
       const { url, filename } = res.data;
-
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      await downloadFromUrl(url, filename);
 
       setStockExits([]);
       setRaison('');
       setShowModal(false);
       toast({ title: t("stockManager.successTitle"), description: t("stockManager.exit.success") });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : t("stockManager.saveError");
-      toast({ title: t("stockManager.errorTitle"), description: msg, variant: "destructive" });
+      // The raw error is an HTTP status ("Request failed with status code 400"): log it, show the translated message.
+      console.error(err);
+      toast({ title: t("stockManager.errorTitle"), description: t("stockManager.saveError"), variant: "destructive" });
     } finally {
       setIsloading(false);
     }

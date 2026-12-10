@@ -12,6 +12,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 import { ProductSearchCombobox } from "@/components/stock-manager/ProductSearchCombobox";
+import { downloadFromUrl } from "@/utils/blobUtils";
 
 interface ProduitInserer {
   id_produit: number;
@@ -103,25 +104,21 @@ const ProductManagerEntree = () => {
       const liste_inserer = {
         liste_inserer: products.map(product => ({
           id_produit: product.id_produit,
-          panier: product.panier,
+          // A direct movement (product without variants) carries no variant id: the backend rejects one.
+          panier: product.panier.map(({ id, ...item }) => (item.is_direct ? item : { ...item, id })),
         })),
       };
 
       const res = await API.post("catalogue/produits-dv/entree/", liste_inserer);
       const { url, filename } = res.data;
-
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
+      await downloadFromUrl(url, filename);
 
       setProducts([]);
       toast({ title: t("stockManager.successTitle"), description: t("stockManager.entry.success") });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : t("stockManager.saveError");
-      toast({ title: t("stockManager.errorTitle"), description: msg, variant: "destructive" });
+      // The raw error is an HTTP status ("Request failed with status code 400"): log it, show the translated message.
+      console.error(err);
+      toast({ title: t("stockManager.errorTitle"), description: t("stockManager.saveError"), variant: "destructive" });
     } finally {
       setIsloading(false);
     }
