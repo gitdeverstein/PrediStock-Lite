@@ -12,6 +12,8 @@ interface ActivityItem {
   action: string;
   details: string;
   date: string;
+  /** Auteur de l'action (nom complet ou e-mail), null si l'utilisateur a été supprimé. */
+  utilisateur: string | null;
 }
 
 const ActivityMonitor = () => {
@@ -23,13 +25,9 @@ const ActivityMonitor = () => {
   useEffect(() => {    
     const fetchActivite = async () => {
       try {
-        const response = await API.get('notifications/activites/');
-        const apiData = Array.isArray(response.data)
-          ? response.data
-          : Array.isArray(response.data)
-            ? response.data.reverse()
-            : [];
-        setActivite(apiData);
+        // Réponse `{success, data}` déjà déballée par l'intercepteur : `data` est la liste, la plus récente d'abord.
+        const response = await API.get<ActivityItem[]>('notifications/activites/');
+        setActivite(Array.isArray(response.data) ? response.data : []);
         setLoading(false);
       } catch (err) {
         setError('Erreur lors du chargement des activités');
@@ -44,7 +42,8 @@ const ActivityMonitor = () => {
 
   const filteredActivite = activite.filter(
     item => item.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.details.toLowerCase().includes(searchTerm.toLowerCase())
+      item.details.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (item.utilisateur ?? '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const getActivityIcon = (action: string) => {
@@ -157,7 +156,7 @@ const ActivityMonitor = () => {
                 <div>
                   <p className="text-sm text-muted-foreground font-medium">Acteurs Uniques</p>
                   <p className="text-3xl font-bold mt-2 bg-gradient-to-r from-secondary to-accent bg-clip-text text-transparent">
-                    {new Set(activite.map(a => a.action)).size}
+                    {new Set(activite.map(a => a.utilisateur).filter(Boolean)).size}
                   </p>
                 </div>
                 <div className="p-4 rounded-xl bg-gradient-to-br from-secondary to-primary">
@@ -176,7 +175,7 @@ const ActivityMonitor = () => {
               Recherche
             </CardTitle>
             <CardDescription>
-              Filtrez les activités par action ou détails
+              Filtrez les activités par action, détails ou auteur
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -228,6 +227,10 @@ const ActivityMonitor = () => {
                           </h3>
                           <p className="text-sm text-muted-foreground mt-1">
                             {activity.details}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                            <User className="h-3 w-3" aria-hidden="true" />
+                            {activity.utilisateur ?? 'Utilisateur supprimé'}
                           </p>
                         </div>
                         <Badge variant="secondary" className="flex-shrink-0">
