@@ -62,6 +62,11 @@ const PILOT_FILES = [
   "src/pages/Reports.tsx",
   "src/components/GenerateReportModal.tsx",
   "src/components/ReportsDetails.tsx",
+  "src/components/Chatbot.tsx",
+  "src/components/ChatHeader.tsx",
+  "src/components/ChatMessage.tsx",
+  "src/components/ChatInput.tsx",
+  "src/components/SkeletonLoader.tsx",
 ]
 
 /** Resolve a dotted key, accepting i18next plural forms (key_one, key_other). */

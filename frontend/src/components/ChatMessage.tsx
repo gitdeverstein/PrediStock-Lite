@@ -1,4 +1,4 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useTranslation } from "react-i18next";
 
 export interface Message {
   id: string;
@@ -12,33 +12,32 @@ interface ChatMessageProps {
 }
 
 const ChatMessage = ({ message }: ChatMessageProps) => {
+  const { t, i18n } = useTranslation();
   const isBot = message.sender === 'bot';
-  
+
   return (
-    <div className={`flex gap-3 mb-4 ${!isBot ? 'flex-row-reverse' : ''}`}>
-      <Avatar className="w-8 h-8 flex-shrink-0">
-        <AvatarImage
-          src={isBot ? '/bot-avatar.png' : '/user-avatar.png'}
-          alt={isBot ? 'StockTalk AI' : 'User'}
-        />
-        <AvatarFallback className={isBot ? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium' : 'bg-chat-secondary bg-sidebar-accent text-sidebar-accent-foreground'}>
-          {isBot ? 'AI' : 'U'}
-        </AvatarFallback>
-      </Avatar>
-      
-      <div className={`max-w-[75%] ${!isBot ? 'text-right' : ''}`}>
+    <div className={`flex gap-3 ${isBot ? '' : 'flex-row-reverse'}`}>
+      <span
+        aria-hidden="true"
+        className={`grid size-8 shrink-0 place-items-center rounded-full text-xs font-semibold ${isBot
+          ? 'bg-(--md-prediction) text-(--md-on-prediction)'
+          : 'bg-(--md-primary-container) text-(--md-on-primary-container)'}`}
+      >
+        {isBot ? 'AI' : t("chat.you").slice(0, 1)}
+      </span>
+
+      <div className={`max-w-[75%] ${isBot ? '' : 'text-right'}`}>
+        <p className="sr-only">{isBot ? t("chat.botName") : t("chat.you")}</p>
         <div
-          className={`whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm bg-sidebar-accent ${
-            isBot
-              ? 'bg-chat-bubble-bot text-white rounded-bl-md'
-              : 'bg-chat-bubble-user text-white bg-slate-300 rounded-br-md'
-          }`}
+          className={`whitespace-pre-wrap rounded-2xl px-4 py-3 text-left text-sm ${isBot
+            ? 'rounded-bl-md bg-(--md-surface-container-high) text-foreground'
+            : 'rounded-br-md bg-primary text-primary-foreground'}`}
         >
           {message.content}
         </div>
-        <div className="text-xs text-muted-foreground mt-1 px-1">
-          {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-        </div>
+        <time className="mt-1 block px-1 text-xs text-muted-foreground" dateTime={message.timestamp.toISOString()}>
+          {message.timestamp.toLocaleTimeString(i18n.resolvedLanguage, { hour: '2-digit', minute: '2-digit' })}
+        </time>
       </div>
     </div>
   );

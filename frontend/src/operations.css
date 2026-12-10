@@ -1,7 +1,7 @@
 /* Shared visual language for the application shell and operations screens. */
 
 .ops-topbar { background: var(--card); }
-.ops-brand-mark { background: #2b665b; }
+.ops-brand-mark { background: var(--md-nav-active); }
 .ops-content { scroll-margin-top: 4rem; }
 .ops-shell :is(a, button, input, select) { scroll-margin-block: 4.5rem; }
 .ops-skip { position: fixed; z-index: 100; top: 8px; left: 8px; padding: 10px 14px; border-radius: 6px; background: var(--md-surface-container-lowest); color: var(--md-brand-ink); transform: translateY(-150%); }

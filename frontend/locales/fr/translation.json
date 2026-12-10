@@ -2175,5 +2175,20 @@
       "close": "Fermer",
       "unknown": "Non renseigné"
     }
+  },
+  "chat": {
+    "title": "StockTalk AI",
+    "subtitle": "Votre assistant de prévision des stocks",
+    "region": "Assistant de stock",
+    "close": "Fermer l’assistant",
+    "welcome": "Bonjour ! Je suis l’assistant IA de prévision. Demandez-moi une recommandation pour un produit à une date donnée. Ex. : « Que faire pour la banane le 15 mai ? »",
+    "failed": "Désolé, je n’ai pas pu traiter votre demande. Veuillez réessayer.",
+    "error": "Une erreur s’est produite. Veuillez réessayer plus tard.",
+    "typing": "L’assistant écrit…",
+    "botName": "Assistant",
+    "you": "Vous",
+    "input": "Votre message",
+    "placeholder": "Posez une question sur les stocks…",
+    "send": "Envoyer le message"
   }
 }

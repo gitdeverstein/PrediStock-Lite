@@ -1,4 +1,5 @@
 import { TrendingUp, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 
 interface ChatHeaderProps {
@@ -6,33 +7,23 @@ interface ChatHeaderProps {
 }
 
 const ChatHeader = ({ onClose }: ChatHeaderProps) => {
+  const { t } = useTranslation();
   return (
-    <div className="bg-sidebar-accent text-sidebar-accent-foreground font-medium px-6 py-4 rounded-t-2xl">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="bg-white/20 p-2 rounded-lg">
-            <TrendingUp className="h-5 w-5" />
-          </div>
-          <div>
-            <h2 className="font-semibold text-lg">StockTalk AI</h2>
-            <p className="text-sm text-white/100">Votre assistant de prévision des stocks</p>
-          </div>
-        </div>
-        
-        <div className="flex items-center gap-2">
-          {onClose && (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label="Fermer l’assistant"
-              onClick={onClose}
-              className="h-8 w-8 p-0 text-white rounded-full"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          )}
+    <div className="flex items-center justify-between gap-3 border-b border-border bg-(--md-surface-container-high) px-5 py-4">
+      <div className="flex min-w-0 items-center gap-3">
+        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-(--md-prediction) text-(--md-on-prediction)">
+          <TrendingUp className="h-5 w-5" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="font-semibold">{t("chat.title")}</h2>
+          <p className="text-sm text-muted-foreground">{t("chat.subtitle")}</p>
         </div>
       </div>
+      {onClose && (
+        <Button variant="text" size="icon" aria-label={t("chat.close")} onClick={onClose} className="h-9 w-9 shrink-0 rounded-full">
+          <X aria-hidden="true" />
+        </Button>
+      )}
     </div>
   );
 };

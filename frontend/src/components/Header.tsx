@@ -87,7 +87,7 @@ export function Header({ children }: { children?: ReactNode }) {
           <Button variant="ghost" size="icon" className="relative size-11" aria-label={unreadCount ? t("shell.notificationsUnread", { count: unreadCount }) : t("shell.notifications")} onClick={() => navigate('/notifications')}>
             <Bell className="h-5 w-5 text-muted-foreground" />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 h-4 w-4 rounded-full bg-destructive text-[10px] font-bold text-white flex items-center justify-center animate-in zoom-in duration-300">
+              <span className="absolute top-1 right-1 h-4 w-4 rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground flex items-center justify-center animate-in zoom-in duration-300">
                 {unreadCount}
               </span>
             )}

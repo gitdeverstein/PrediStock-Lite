@@ -2175,5 +2175,20 @@
       "close": "Close",
       "unknown": "Not provided"
     }
+  },
+  "chat": {
+    "title": "StockTalk AI",
+    "subtitle": "Your stock forecasting assistant",
+    "region": "Stock assistant",
+    "close": "Close the assistant",
+    "welcome": "Hello! I am the AI forecasting assistant. Ask me for a recommendation for a product on a given date, e.g. “What should I do for bananas on 15 May?”",
+    "failed": "Sorry, I could not process your request. Please try again.",
+    "error": "Something went wrong. Please try again later.",
+    "typing": "The assistant is typing…",
+    "botName": "Assistant",
+    "you": "You",
+    "input": "Your message",
+    "placeholder": "Ask a question about your stock…",
+    "send": "Send message"
   }
 }

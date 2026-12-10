@@ -17,7 +17,7 @@ const Chatbot = ({ open: isOpen, onOpenChange }: { open: boolean; onOpenChange: 
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
-      content: "Bonjour ! Je suis l'assistant IA de prévision. Demandez-moi une recommandation pour un produit à une date donnée. Ex : \"Que faire pour la Banane le 15 mai ?\"",
+      content: t("chat.welcome"),
       sender: 'bot',
       timestamp: new Date(),
     },
@@ -66,7 +66,7 @@ const Chatbot = ({ open: isOpen, onOpenChange }: { open: boolean; onOpenChange: 
         // Handle error response
         const errorMessage: Message = {
           id: (Date.now() + 1).toString(),
-          content: response.error || "Désolé, je n'ai pas pu traiter votre demande. Veuillez réessayer.",
+          content: response.error || t("chat.failed"),
           sender: 'bot',
           timestamp: new Date(),
         };
@@ -77,7 +77,7 @@ const Chatbot = ({ open: isOpen, onOpenChange }: { open: boolean; onOpenChange: 
       console.error('Error details:', error);
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
-        content: error instanceof Error ? error.message : "Une erreur s'est produite. Veuillez réessayer plus tard.",
+        content: error instanceof Error ? error.message : t("chat.error"),
         sender: 'bot',
         timestamp: new Date(),
       };
@@ -104,24 +104,23 @@ const Chatbot = ({ open: isOpen, onOpenChange }: { open: boolean; onOpenChange: 
 
       {/* Chatbot window */}
       {isOpen && (
-        <div id="chat-panel" ref={panelRef} role="region" aria-label="Assistant de stock" tabIndex={-1} onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); close(); } }} className="fixed bottom-24 right-4 z-50 flex h-[600px] max-h-[calc(100dvh-8rem)] w-[min(500px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl outline-none sm:right-6">
+        <div id="chat-panel" ref={panelRef} role="region" aria-label={t("chat.region")} tabIndex={-1} onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); close(); } }} className="fixed bottom-24 right-4 z-50 flex h-[600px] max-h-[calc(100dvh-8rem)] w-[min(500px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl outline-none sm:right-6">
           <ChatHeader onClose={close} />
           
-          <ScrollArea ref={scrollAreaRef} className="flex-1 p-4">
+          <ScrollArea ref={scrollAreaRef} className="flex-1 p-4" aria-live="polite">
             <div className="space-y-4">
               {messages.map((message) => (
                 <ChatMessage key={message.id} message={message} />
               ))}
               {isLoading && (
-                <div className="flex gap-3 mb-4">
-                  <div className="w-8 h-8 bg-chat-primary rounded-full flex items-center justify-center">
-                    <span className="text-white bg-purple-400 rounded-full px-2 py-2 text-xs font-semibold">AI</span>
-                  </div>
-                  <div className="bg-chat-bubble-bot text-white rounded-2xl rounded-bl-md px-4 py-3">
-                    <div className="flex gap-1">
-                      <div className="w-2 h-2 bg-white rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-                      <div className="w-2 h-2 bg-white rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-                      <div className="w-2 h-2 bg-white rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                <div className="flex gap-3" role="status">
+                  <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-(--md-prediction) text-xs font-semibold text-(--md-on-prediction)">AI</span>
+                  <div className="rounded-2xl rounded-bl-md bg-(--md-surface-container-high) px-4 py-3">
+                    <span className="sr-only">{t("chat.typing")}</span>
+                    <div aria-hidden="true" className="flex gap-1">
+                      {[0, 150, 300].map(delay => (
+                        <span key={delay} className="size-2 animate-bounce rounded-full bg-muted-foreground motion-reduce:animate-none" style={{ animationDelay: `${delay}ms` }} />
+                      ))}
                     </div>
                   </div>
                 </div>
