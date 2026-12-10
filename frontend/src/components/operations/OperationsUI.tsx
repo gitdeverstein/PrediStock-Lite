@@ -1,11 +1,10 @@
 import type { ReactNode } from "react"
 
-export function OperationsHeading({ section, title, description, actions }: {
-  section: string; title: string; description: string; actions?: ReactNode
+export function OperationsHeading({ title, description, actions }: {
+  title: string; description: string; actions?: ReactNode
 }) {
   return <div className="ops-heading" data-enter>
     <div className="min-w-0">
-      <p className="ops-eyebrow">{section}</p>
       <h1>{title}</h1>
       <p className="mt-2 text-sm text-muted-foreground">{description}</p>
     </div>

@@ -1,19 +1,19 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
+import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import "@/operations.css"
-import { Eye, EyeOff, AlertCircle, Moon, Sun, PackageCheck, TrendingUp, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, AlertCircle, Moon, Sun, PackageCheck, TrendingUp, ShieldCheck, LoaderCircle } from "lucide-react";
 import { LoginData } from "@/types/login"
 import { useAuth } from "@/contexts/AuthContext"
-import { loginSchema, type LoginFormData } from "@/lib/validations/auth"
+import { LOGIN_PASSWORD_MIN_LENGTH, loginSchema, type LoginFormData } from "@/lib/validations/auth"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import predistockLogo from "@/image/predistock.png";
 
-// Generic error message for security (prevents user enumeration)
-const GENERIC_LOGIN_ERROR = "Adresse e-mail ou mot de passe incorrect.";
+// The login page keeps its own light/dark switch until the application-wide dark theme ships.
 const LOGIN_THEME_KEY = "predistock:login-theme";
 type LoginTheme = "light" | "dark";
 
@@ -26,11 +26,13 @@ function readLoginTheme(): LoginTheme {
 }
 
 export default function Connexion() {
+  const { t } = useTranslation()
   const [theme, setTheme] = useState<LoginTheme>(readLoginTheme)
   const isDark = theme === "dark"
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [loginError, setLoginError] = useState<string | null>(null)
+  // A single generic message for every failure, so the form never reveals which accounts exist.
+  const [loginFailed, setLoginFailed] = useState(false)
   const navigate = useNavigate()
   const { login } = useAuth()
 
@@ -51,9 +53,10 @@ export default function Connexion() {
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
   })
+  const fieldError = (message?: string) => message && t(message, { min: LOGIN_PASSWORD_MIN_LENGTH })
 
   const onSubmit = async (data: LoginFormData) => {
-    setLoginError(null)
+    setLoginFailed(false)
     setIsLoading(true)
 
     try {
@@ -68,12 +71,11 @@ export default function Connexion() {
         navigate("/dashboard")
         console.log("Authentifié avec succès")
       } else {
-        setLoginError(GENERIC_LOGIN_ERROR)
+        setLoginFailed(true)
       }
     } catch (error) {
       console.error("Erreur de connexion:", error)
-      // Display generic error message for security
-      setLoginError(GENERIC_LOGIN_ERROR)
+      setLoginFailed(true)
     } finally {
       setIsLoading(false)
     }
@@ -81,122 +83,108 @@ export default function Connexion() {
 
   return (
     <div className="ops-shell ops-auth">
-      <aside className="ops-auth-aside" aria-label="PrediStock">
+      <aside className="ops-auth-aside" aria-label={t("login.asideLabel")}>
         <div className="ops-auth-brand">
           <img src={predistockLogo} width={40} height={40} alt="" />
           <span className="font-bold">PrediStock</span>
         </div>
         <div className="space-y-4">
-          <p className="ops-auth-tagline">Pilotez vos stocks</p>
-          <p>Catalogue, achats, ventes et prévisions dans le même espace.</p>
+          <p className="ops-auth-tagline">{t("login.tagline")}</p>
+          <p>{t("login.intro")}</p>
           <ul className="ops-auth-points">
-            <li><PackageCheck aria-hidden="true" />Niveaux de stock et alertes en temps réel</li>
-            <li><TrendingUp aria-hidden="true" />Prévisions de demande par produit</li>
-            <li><ShieldCheck aria-hidden="true" />Session sécurisée par cookie HttpOnly</li>
+            <li><PackageCheck aria-hidden="true" />{t("login.points.stock")}</li>
+            <li><TrendingUp aria-hidden="true" />{t("login.points.forecast")}</li>
+            <li><ShieldCheck aria-hidden="true" />{t("login.points.session")}</li>
           </ul>
         </div>
-        <p className="text-sm">Espace de gestion</p>
+        <p className="text-sm">{t("login.workspace")}</p>
       </aside>
       <main className="ops-auth-main" data-login-theme={theme}>
         <button type="button" className="ops-auth-theme" onClick={toggleTheme}>
           {isDark ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
-          {isDark ? "Mode clair" : "Mode sombre"}
+          {isDark ? t("login.themeLight") : t("login.themeDark")}
         </button>
         <section className="ops-surface ops-auth-card" aria-labelledby="login-title">
           <div className="ops-heading mb-4" data-enter>
             <div>
-              <p className="ops-eyebrow">Accès à PrediStock</p>
-              <h1 id="login-title">Connexion</h1>
-              <p className="mt-2 text-sm text-muted-foreground">Saisissez les identifiants de votre compte.</p>
+              <h1 id="login-title">{t("login.title")}</h1>
+              <p className="mt-2 text-sm text-muted-foreground">{t("login.subtitle")}</p>
             </div>
           </div>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-              {/* Display generic error message */}
-              {loginError && (
-                <div role="alert" className="ops-auth-alert">
-                  <AlertCircle aria-hidden="true" />
-                  <span>{loginError}</span>
-                </div>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+            {loginFailed && (
+              <div role="alert" className="ops-auth-alert">
+                <AlertCircle aria-hidden="true" />
+                <span>{t("login.invalidCredentials")}</span>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="email" className="text-sm font-medium">
+                {t("login.email")}
+              </Label>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="username"
+                aria-invalid={!!formErrors.email}
+                aria-describedby={formErrors.email ? "email-error" : undefined}
+                placeholder={t("login.emailPlaceholder")}
+                {...register("email")}
+              />
+              {formErrors.email && (
+                <p id="email-error" role="alert" className="ops-auth-error mt-1 text-sm">{fieldError(formErrors.email.message)}</p>
               )}
+            </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-medium">
-                  Adresse e-mail
-                </Label>
+            <div className="space-y-2">
+              <Label htmlFor="password" className="text-sm font-medium">
+                {t("login.password")}
+              </Label>
+              <div className="ops-auth-password">
                 <Input
-                  id="email"
-                  type="email"
-                  autoComplete="username"
-                  aria-invalid={!!formErrors.email}
-                  aria-describedby={formErrors.email ? "email-error" : undefined}
-                  placeholder="exemple@entreprise.com"
-                  {...register("email")}
-
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  aria-invalid={!!formErrors.password}
+                  aria-describedby={formErrors.password ? "password-error" : undefined}
+                  placeholder={t("login.passwordPlaceholder")}
+                  {...register("password")}
                 />
-                {formErrors.email && (
-                  <p id="email-error" role="alert" className="ops-auth-error text-sm mt-1">{formErrors.email.message}</p>
-                )}
-              </div>
-
-              <div className="space-y-4">
-                <Label htmlFor="password" className="text-sm font-medium">
-                  Mot de passe
-                </Label>
-                <div className="ops-auth-password">
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    aria-invalid={!!formErrors.password}
-                    aria-describedby={formErrors.password ? "password-error" : undefined}
-                    placeholder="Entrez votre mot de passe"
-                    {...register("password")}
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="ops-auth-toggle"
-                    aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-                    aria-pressed={showPassword}
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-6 w-6" />
-                    ) : (
-                      <Eye className="h-6 w-6" />
-                    )}
-                  </Button>
-                </div>
-                {formErrors.password && (
-                  <p id="password-error" role="alert" className="ops-auth-error text-sm mt-1">{formErrors.password.message}</p>
-                )}
-              </div>
-
-              <Button 
-                type="submit" 
-                className="ops-auth-submit"
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <div className="flex items-center space-x-4">
-                    <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Connexion...</span>
-                  </div>
-                ) : (
-                  "Se connecter"
-                )}
-              </Button>
-              <div className="text-center">
-                <span className="text-muted-foreground text-sm">Vous n'avez pas de compte ? </span>
-                <Link
-                  to="/register"
-                  className="ops-product-link text-sm"
+                <Button
+                  type="button"
+                  variant="text"
+                  size="icon"
+                  className="ops-auth-toggle"
+                  aria-label={showPassword ? t("login.hidePassword") : t("login.showPassword")}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword(!showPassword)}
                 >
-                  Créez un compte
-                </Link>
+                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </Button>
               </div>
-            </form>
+              {formErrors.password && (
+                <p id="password-error" role="alert" className="ops-auth-error mt-1 text-sm">{fieldError(formErrors.password.message)}</p>
+              )}
+            </div>
+
+            <Button type="submit" className="ops-auth-submit" disabled={isLoading} aria-busy={isLoading}>
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin motion-reduce:animate-none" />
+                  {t("login.submitting")}
+                </span>
+              ) : (
+                t("login.submit")
+              )}
+            </Button>
+            <p className="text-center text-sm">
+              <span className="text-muted-foreground">{t("login.noAccount")} </span>
+              <Link to="/register" className="ops-product-link">
+                {t("login.createAccount")}
+              </Link>
+            </p>
+          </form>
         </section>
       </main>
     </div>

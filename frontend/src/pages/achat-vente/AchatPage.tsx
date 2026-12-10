@@ -259,7 +259,7 @@ export default function AchatPage() {
 
   return (
     <div className="ops-page">
-      <OperationsHeading section="Achats et ventes / Approvisionnement" title="Achats" description="Suivez les commandes fournisseurs, les livraisons et les paiements." actions={<>
+      <OperationsHeading title="Achats" description="Suivez les commandes fournisseurs, les livraisons et les paiements." actions={<>
           <Button variant="outline" onClick={() => refetch()} className="gap-2">
             <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} /> Actualiser
           </Button>

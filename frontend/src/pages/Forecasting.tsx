@@ -166,7 +166,7 @@ export default function Forecasting(): React.JSX.Element {
 
   return (
     <div className="ops-page">
-      <OperationsHeading section="Opérations / Anticiper" title="Prévisions" description="Consultez les risques de rupture et les recommandations de réapprovisionnement." actions={<>
+      <OperationsHeading title="Prévisions" description="Consultez les risques de rupture et les recommandations de réapprovisionnement." actions={<>
           <Button variant="outline" onClick={fetchData} disabled={loading}>
             <RefreshCw className={loading ? 'animate-spin' : ''} /> Actualiser
           </Button>

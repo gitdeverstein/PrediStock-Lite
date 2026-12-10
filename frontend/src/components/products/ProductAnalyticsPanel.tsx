@@ -1,12 +1,9 @@
 import type { ProductMovement, ChartDataPoint, StockMovement } from './types';
-
-import { Search } from "lucide-react";
+import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-
+import { SearchBar } from "@/components/ui/search-bar"
 import { TabsContent } from "@/components/ui/tabs";
-
 import { BarChart } from "@/components/charts/BarChart"
 import { LineChart } from "@/components/charts/LineChart"
 
@@ -24,43 +21,33 @@ interface Props {
   stockMovementsLoading: boolean;
   timeRange: "month" | "day" | "year";
 }
+
+const RANGES = ["day", "month", "year"] as const
+/** Series colours come from the theme so charts follow the accent and, later, dark mode. */
+const MOVEMENT_COLORS = { inbound: "var(--md-primary)", outbound: "var(--md-error)", net: "var(--md-success)" }
+const CATEGORY_COLORS = ["var(--md-primary)", "var(--md-prediction)", "var(--md-success)", "var(--md-brand-ink)"]
+
 export function ProductAnalyticsPanel({ analyticsSearchTerm, revenueError, revenueLoading, retryRevenue, productMovements, productMovementsLoading, revenueData, setAnalyticsSearchTerm, setTimeRange, stockMovements, stockMovementsLoading, timeRange }: Props) {
+  const { t } = useTranslation()
+  const movementBars = (["inbound", "outbound", "net"] as const).map(key => ({ key, name: t(`products.analytics.${key}`), color: MOVEMENT_COLORS[key] }))
+  const query = analyticsSearchTerm.trim().toLowerCase()
+  const filteredProductMovements = query ? productMovements.filter(p => p.product.toLowerCase().includes(query)) : productMovements
+
   return (<TabsContent value="analytics">
           <div className="space-y-6">
-            <Card>
-              <CardContent className="pt-6">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input placeholder="Rechercher dans les analyses..." value={analyticsSearchTerm}
-                    onChange={(e) => setAnalyticsSearchTerm(e.target.value)} className="pl-10" />
-                </div>
-              </CardContent>
-            </Card>
-
             <div className="grid gap-6 lg:grid-cols-2">
-              {/* ✅ Graphique mouvements — données réelles avec sélecteur jour/mois/année */}
               <Card>
                 <CardHeader>
-                  <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <CardTitle className="flex items-center gap-2">
-                        Tendances des mouvements de stock
-                        {stockMovements.length === 0 && !stockMovementsLoading && (
-                          <span className="text-xs font-normal text-muted-foreground italic">(aucune donnée)</span>
-                        )}
-                        {stockMovementsLoading && (
-                          <span className="text-xs font-normal text-muted-foreground italic">Chargement...</span>
-                        )}
-                      </CardTitle>
-                      <CardDescription>
-                        {timeRange === "day" ? "Mouvements journaliers" : timeRange === "year" ? "Mouvements annuels" : "Mouvements mensuels"} · données réelles
-                      </CardDescription>
+                      <CardTitle>{t("products.analytics.trendsTitle")}</CardTitle>
+                      <CardDescription>{t(`products.analytics.trendsDescription.${timeRange}`)}</CardDescription>
                     </div>
-                    <div className="flex gap-1">
-                      {(["day", "month", "year"] as const).map(r => (
-                        <Button key={r} size="sm" variant={timeRange === r ? "default" : "outline"}
-                          onClick={() => setTimeRange(r)} className="h-7 px-2 text-xs">
-                          {r === "day" ? "Jour" : r === "month" ? "Mois" : "Année"}
+                    <div role="group" aria-label={t("products.analytics.rangeLabel")} className="flex gap-1">
+                      {RANGES.map(range => (
+                        <Button key={range} size="sm" variant={timeRange === range ? "filled" : "outlined"}
+                          aria-pressed={timeRange === range} onClick={() => setTimeRange(range)} className="h-9 px-3 text-xs">
+                          {t(`products.analytics.ranges.${range}`)}
                         </Button>
                       ))}
                     </div>
@@ -68,61 +55,42 @@ export function ProductAnalyticsPanel({ analyticsSearchTerm, revenueError, reven
                 </CardHeader>
                 <CardContent>
                   {stockMovements.length === 0 ? (
-                    <div className="flex items-center justify-center h-[350px] text-muted-foreground text-sm">
-                      {stockMovementsLoading ? "Chargement des données..." : "Aucun mouvement pour cette période"}
+                    <div role={stockMovementsLoading ? "status" : undefined} className="flex h-[350px] items-center justify-center text-sm text-muted-foreground">
+                      {stockMovementsLoading ? t("products.analytics.loadingData") : t("products.analytics.emptyPeriod")}
                     </div>
                   ) : (
-                    <BarChart
-                      data={stockMovements}
-                      xAxisKey="period"
-                      bars={[
-                        { key: "inbound", name: "Entrées", color: "rgb(67, 110, 240)" },
-                        { key: "outbound", name: "Sorties", color: "var(--destructive)" },
-                        { key: "net", name: "Net", color: "var(--success)" },
-                      ]}
-                      height={350}
-                    />
+                    <BarChart data={stockMovements} xAxisKey="period" bars={movementBars} height={350} />
                   )}
                 </CardContent>
               </Card>
 
               <Card>
                 <CardHeader>
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div>
-                      <CardTitle className="flex items-center gap-2">
-                        Mouvements par produit
-                        {productMovements.length === 0 && !productMovementsLoading && (
-                          <span className="text-xs font-normal text-muted-foreground italic">(aucune donnée)</span>
-                        )}
-                        {productMovementsLoading && (
-                          <span className="text-xs font-normal text-muted-foreground italic">Chargement...</span>
-                        )}
-                      </CardTitle>
-                      <CardDescription>Entrées, sorties et net par produit · données réelles</CardDescription>
-                    </div>
-                  </div>
+                  <CardTitle>{t("products.analytics.byProductTitle")}</CardTitle>
+                  <CardDescription>{t("products.analytics.byProductDescription")}</CardDescription>
+                  {productMovements.length > 0 && (
+                    <SearchBar
+                      className="pt-2"
+                      label={t("products.analytics.searchLabel")}
+                      placeholder={t("products.analytics.searchPlaceholder")}
+                      value={analyticsSearchTerm}
+                      onValueChange={setAnalyticsSearchTerm}
+                    />
+                  )}
                 </CardHeader>
                 <CardContent>
                   {productMovements.length === 0 ? (
-                    <div className="flex items-center justify-center h-[350px] text-muted-foreground text-sm">
-                      {productMovementsLoading ? "Chargement des données..." : "Aucun mouvement par produit disponible"}
+                    <div role={productMovementsLoading ? "status" : undefined} className="flex h-[350px] items-center justify-center text-sm text-muted-foreground">
+                      {productMovementsLoading ? t("products.analytics.loadingData") : t("products.analytics.emptyByProduct")}
+                    </div>
+                  ) : filteredProductMovements.length === 0 ? (
+                    <div className="flex h-[350px] items-center justify-center text-sm text-muted-foreground">
+                      {t("products.analytics.noMatch", { query: analyticsSearchTerm.trim() })}
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
-                      <div style={{ minWidth: '800px', width: `${productMovements.length * 80}px` }}>
-                        <BarChart
-                          data={productMovements.filter((p) =>
-                            p.product.toLowerCase().includes(analyticsSearchTerm.toLowerCase())
-                          )}
-                          xAxisKey="product"
-                          bars={[
-                            { key: "inbound", name: "Entrées", color: "rgb(67, 110, 240)" },
-                            { key: "outbound", name: "Sorties", color: "var(--destructive)" },
-                            { key: "net", name: "Net", color: "var(--success)" },
-                          ]}
-                          height={350}
-                        />
+                      <div style={{ minWidth: '800px', width: `${filteredProductMovements.length * 80}px` }}>
+                        <BarChart data={filteredProductMovements} xAxisKey="product" bars={movementBars} height={350} />
                       </div>
                     </div>
                   )}
@@ -130,18 +98,14 @@ export function ProductAnalyticsPanel({ analyticsSearchTerm, revenueError, reven
               </Card>
             </div>
 
-            {/* Revenus */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  Revenus par catégorie
-
-                </CardTitle>
-                <CardDescription>Revenus mensuels par catégorie de produit</CardDescription>
+                <CardTitle>{t("products.analytics.revenueTitle")}</CardTitle>
+                <CardDescription>{t("products.analytics.revenueDescription")}</CardDescription>
               </CardHeader>
               <CardContent>
-                {revenueLoading ? <p role="status">Chargement des revenus…</p> : revenueError ? <div role="alert" className="space-y-3"><p>Impossible de charger les revenus.</p><Button variant="outline" onClick={retryRevenue}>Réessayer</Button></div> : revenueData.length === 0 ? (
-                  <div className="text-sm text-muted-foreground text-center py-8">Aucune donnée de revenus disponible</div>
+                {revenueLoading ? <p role="status" className="text-muted-foreground">{t("products.analytics.revenueLoading")}</p> : revenueError ? <div role="alert" className="space-y-3"><p>{t("products.analytics.revenueError")}</p><Button variant="outlined" onClick={retryRevenue}>{t("products.analytics.retry")}</Button></div> : revenueData.length === 0 ? (
+                  <div className="py-8 text-center text-sm text-muted-foreground">{t("products.analytics.revenueEmpty")}</div>
                 ) : (
                   <LineChart
                     data={revenueData}
@@ -149,10 +113,7 @@ export function ProductAnalyticsPanel({ analyticsSearchTerm, revenueError, reven
                     lines={
                       Object.keys(revenueData[0] || {})
                             .filter(k => k !== "month" && k !== "actual")
-                            .map((key, i) => ({
-                              key, name: key,
-                              color: ["rgb(67,110,240)", "var(--success)", "var(--warning)", "var(--destructive)"][i % 4],
-                            }))
+                            .map((key, i) => ({ key, name: key, color: CATEGORY_COLORS[i % CATEGORY_COLORS.length] }))
                     }
                     height={400}
                   />

@@ -5,11 +5,11 @@ import { InventoryPanel } from '@/components/products/InventoryPanel';
 import { useState, useCallback, useEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { categoryAPI } from '@/services/api'
-import { Package, Plus, BarChart3, DollarSign, AlertTriangle } from "lucide-react";
+import { Package, Plus, BarChart3, Boxes, AlertTriangle, LoaderCircle } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
-import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { ProductForm } from "@/components/ProductForm"
@@ -53,6 +53,8 @@ type Product = {
 // critique    : 0 < stock <= 25% du seuil
 // stock_faible: 25% < stock <= 50% du seuil
 // en_stock    : stock > 50% du seuil (ou seuil = 0)
+const STATUS_TONE = { rupture: "danger", critique: "danger", stock_faible: "warning", en_stock: "success" } as const
+
 function getStockStatus(current_stock: number, stock_threshold: number): "rupture" | "critique" | "stock_faible" | "en_stock" {
   if (current_stock === 0) return "rupture"
   if (stock_threshold <= 0) return "en_stock"
@@ -63,43 +65,43 @@ function getStockStatus(current_stock: number, stock_threshold: number): "ruptur
 }
 
 const MetricCardsStats = ({ stats }: { stats: ProductStats }) => {
+  const { t } = useTranslation()
+  const share = stats.total_produits > 0 ? ((stats.total_stock_rupture * 100) / stats.total_produits).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : "0"
   return (
-    <div className="ops-grid">
-      <OperationsMetric label="Références" value={stats.total_produits?.toString() || "0"} icon={<Package />} />
-      <OperationsMetric label="Unités en stock" value={stats.total_stock?.toString() || "0"} icon={<DollarSign />} />
+    <div className="ops-grid" role="group" aria-label={t("products.metrics.label")}>
+      <OperationsMetric label={t("products.metrics.references")} value={stats.total_produits?.toString() || "0"} icon={<Package />} />
+      <OperationsMetric label={t("products.metrics.units")} value={stats.total_stock?.toString() || "0"} icon={<Boxes />} />
       <OperationsMetric
-        label="Produits en rupture"
+        label={t("products.metrics.outOfStock")}
         value={stats.total_stock_rupture?.toString() || "0"}
-        note={stats.total_produits > 0 ? `${((stats.total_stock_rupture * 100) / stats.total_produits).toFixed(2)}% du catalogue` : "0%"}
-        icon={<BarChart3 className="h-4 w-4" />}
+        note={t("products.metrics.outOfStockShare", { share })}
+        icon={<BarChart3 />}
       />
-
-      {/* ✅ Carte Alertes splitée — identique au Dashboard */}
       <div className="ops-metric">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-sm text-muted-foreground font-medium">Alertes Stock</p>
-            <p className="text-xs text-muted-foreground">Produits sous seuil</p>
+            <p className="text-sm font-medium text-muted-foreground">{t("products.metrics.alertsTitle")}</p>
+            <p className="text-xs text-muted-foreground">{t("products.metrics.alertsSubtitle")}</p>
           </div>
-          <AlertTriangle className="h-5 w-5 text-amber-500" />
+          <span aria-hidden="true" className="ops-metric-icon" data-tone="warning"><AlertTriangle /></span>
         </div>
-        <div className="grid grid-cols-2 gap-3 mt-2">
-          <div className="rounded-lg border p-3 text-center">
-            <p className="text-xs text-muted-foreground">Faible</p>
-            <p className="text-xl font-bold text-orange-500">{stats.total_stock_faible ?? 0}</p>
+        <dl className="grid grid-cols-2 gap-2">
+          <div className="rounded-lg bg-(--md-warning-container) px-3 py-2 text-(--md-on-warning-container)">
+            <dt className="text-xs font-medium">{t("products.metrics.low")}</dt>
+            <dd className="ops-number">{stats.total_stock_faible ?? 0}</dd>
           </div>
-          <div className="rounded-lg border p-3 text-center">
-            <p className="text-xs text-muted-foreground">Critique</p>
-            <p className="text-xl font-bold text-red-500">{stats.total_stock_critique ?? 0}</p>
+          <div className="rounded-lg bg-(--md-error-container) px-3 py-2 text-(--md-on-error-container)">
+            <dt className="text-xs font-medium">{t("products.metrics.critical")}</dt>
+            <dd className="ops-number">{stats.total_stock_critique ?? 0}</dd>
           </div>
-        </div>
-        <div className="mt-4 text-xs text-muted-foreground">Surveillance des stocks critiques</div>
+        </dl>
       </div>
     </div>
   )
 }
 
 export default function Products() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [currentPage, setCurrentPage] = useState(1)
   const [categories, setCategories] = useState<{ [key: number]: string }>({})
@@ -178,21 +180,17 @@ export default function Products() {
   const activeFilterCount = [filterCategory !== "all", filterUnit !== "", filterStatus !== "all"].filter(Boolean).length
 
   const statusLabel: Record<StockStatusFilter, string> = {
-    all: "Tous",
-    en_stock: "En stock",
-    stock_faible: "Stock faible",
-    critique: "Critique",
-    rupture: "Rupture",
+    all: t("products.status.all"),
+    en_stock: t("products.status.en_stock"),
+    stock_faible: t("products.status.stock_faible"),
+    critique: t("products.status.critique"),
+    rupture: t("products.status.rupture"),
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   const getStatusBadge = (current_stock: number, threshold: number) => {
-    switch (getStockStatus(current_stock, threshold)) {
-      case "rupture":      return <Badge variant="destructive">Rupture</Badge>
-      case "critique":     return <Badge className="bg-orange-600 hover:bg-orange-600 text-white">Critique</Badge>
-      case "stock_faible": return <Badge variant="secondary" className="bg-warning text-warning-foreground">Stock faible</Badge>
-      case "en_stock":     return <Badge variant="default" className="bg-success text-success-foreground">En stock</Badge>
-    }
+    const status = getStockStatus(current_stock, threshold)
+    return <span className="ops-pill" data-tone={STATUS_TONE[status]}>{statusLabel[status]}</span>
   }
 
   // ── Appels API ─────────────────────────────────────────────────────────────
@@ -326,20 +324,20 @@ export default function Products() {
   const Redresser_Inventaire = async (id_histo: number) => {
     try {
       await API.post("stock/inventaire/redresser/", { historique: id_histo })
-      toast({ title: "Succès", description: "Inventaire redressé avec succès." })
+      toast({ title: t("products.toasts.successTitle"), description: t("products.toasts.rectified") })
       getListeHisto(id_histo)
     } catch (e) {
-      toast({ title: "Erreur", description: "Échec du redressement.", variant: "destructive" })
+      toast({ title: t("products.toasts.errorTitle"), description: t("products.toasts.rectifyFailed"), variant: "destructive" })
     }
   }
 
   const Supprimer_Inventaire = async (id_histo: number) => {
     try {
       await API.delete(`stock/historique-inventaire/${id_histo}/`)
-      toast({ title: "Succès", description: "Inventaire supprimé." })
+      toast({ title: t("products.toasts.successTitle"), description: t("products.toasts.deleted") })
       getListeHisto()
     } catch (e) {
-      toast({ title: "Erreur", description: "Échec de la suppression.", variant: "destructive" })
+      toast({ title: t("products.toasts.errorTitle"), description: t("products.toasts.deleteFailed"), variant: "destructive" })
       throw e
     }
   }
@@ -353,8 +351,8 @@ export default function Products() {
       const res = (await API.post("core/pdf/dynamic/", details, { responseType: 'blob' })) as unknown as AxiosResponseWithBlob
       const parsed = await parseAxiosBlobResponse(res, details.titre)
       if (parsed.files?.length) downloadAll(parsed.files)
-      toast({ title: "Succès", description: "PDF téléchargé." })
-    } catch { toast({ title: "Erreur", description: "Échec du téléchargement.", variant: "destructive" }) }
+      toast({ title: t("products.toasts.successTitle"), description: t("products.toasts.pdfDownloaded") })
+    } catch { toast({ title: t("products.toasts.errorTitle"), description: t("products.toasts.pdfFailed"), variant: "destructive" }) }
     finally { setIsDownloadingPdf(false) }
   }
 
@@ -371,12 +369,12 @@ export default function Products() {
       })
       if (!res.data?.job_id) throw new Error('Identifiant de traitement manquant.')
       window.dispatchEvent(new Event('predistock:jobs'))
-      toast({ title: "Document reçu", description: "L’extraction est en attente. Vérifiez ensuite les quantités dans Traitements." })
+      toast({ title: t("products.toasts.uploadReceivedTitle"), description: t("products.toasts.uploadReceived") })
       setShowUploadModal(false); setSelectedPdfFile(null)
       getInventaire(currentHistoriqueId) // Refetch to see OCR results
     } catch (err) {
       const e = err as { response?: { data?: { error?: string } } }
-      toast({ title: "Erreur", description: e.response?.data?.error || "Échec upload.", variant: "destructive" })
+      toast({ title: t("products.toasts.errorTitle"), description: e.response?.data?.error || t("products.toasts.uploadFailed"), variant: "destructive" })
     } finally { setIsUploading(false) }
   }
 
@@ -397,9 +395,9 @@ export default function Products() {
     try {
       const items = Object.entries(localInventaire).map(([id, qte]) => ({ id: parseInt(id), quantite_phy: qte }))
       await API.post('stock/inventaire/bulk-update/', { items })
-      toast({ title: "Succès", description: "Quantités sauvegardées." })
+      toast({ title: t("products.toasts.successTitle"), description: t("products.toasts.quantitiesSaved") })
       getInventaire(currentHistoriqueId)
-    } catch { toast({ title: "Erreur", description: "Échec de la sauvegarde.", variant: "destructive" }) }
+    } catch { toast({ title: t("products.toasts.errorTitle"), description: t("products.toasts.saveFailed"), variant: "destructive" }) }
     finally { setIsSavingInventaire(false) }
   }
 
@@ -418,17 +416,13 @@ export default function Products() {
     if (!productToDelete) return
     try {
       await API.delete(`catalogue/products/${productToDelete.id}/`)
-      toast({ title: "Succès", description: "Produit supprimé." })
+      toast({ title: t("products.toasts.successTitle"), description: t("products.toasts.productDeleted") })
       setShowDeleteModal(false)
       setProductToDelete(null)
       refetch() // ← rafraîchit la liste
     } catch (error) {
       console.error("Erreur suppression:", error)
-      toast({ 
-        title: "Erreur", 
-        description: "Impossible de supprimer le produit.", 
-        variant: "destructive" 
-      })
+      toast({ title: t("products.toasts.errorTitle"), description: t("products.toasts.productDeleteFailed"), variant: "destructive" })
     }
   }
 
@@ -443,7 +437,7 @@ export default function Products() {
         setCategories(map)
       }
     } catch (e) { console.error("Erreur catégories:", e) }
-    toast({ title: "Succès", description: `Catégorie "${data.name}" ${data.id ? 'modifiée' : 'créée'}.` })
+    toast({ title: t("products.toasts.successTitle"), description: t(data.id ? "products.toasts.categoryUpdated" : "products.toasts.categoryCreated", { name: data.name }) })
   }
 
   const handleSubmitProduct = async (data: FormData | Record<string, unknown>) => {
@@ -456,25 +450,25 @@ export default function Products() {
     try {
       const res = await API.post('stock/inventaire/lancer/', { description: inventoryDescription })
       setShowInventoryForm(false); setInventoryDescription(""); 
-      toast({ title: "Succès", description: "Inventaire préparé avec succès." })
+      toast({ title: t("products.toasts.successTitle"), description: t("products.toasts.inventoryPrepared") })
       
       // On récupère l'ID du nouvel inventaire depuis la réponse du backend
       const newId = res.data?.id || res.data?.id
       
       // On rafraîchit la liste et on sélectionne le nouvel inventaire
       await getListeHisto(newId)
-    } catch { toast({ title: "Erreur", description: "Échec inventaire.", variant: "destructive" }) }
+    } catch { toast({ title: t("products.toasts.errorTitle"), description: t("products.toasts.inventoryFailed"), variant: "destructive" }) }
   }
 
   const handleExportCSV = async () => {
     try {
       const res = await API.get('catalogue/products/', { params: { page_size: 100 } })
       const allProducts = res.data?.results || res.data || []
-      if (allProducts.length === 0) { toast({ title: "Exportation", description: "Aucune donnée." }); return }
-      const headers = ["Produit", "Catégorie", "Prix", "Quantité", "Statut"]
+      if (allProducts.length === 0) { toast({ title: t("products.toasts.exportTitle"), description: t("products.toasts.exportEmpty") }); return }
+      const headers = (["product", "category", "price", "quantity", "status"] as const).map(column => t(`products.list.columns.${column}`))
       const rows = allProducts.map((p: Product) => {
-        const sl = { rupture: "Rupture", critique: "Critique", stock_faible: "Stock faible", en_stock: "En stock" }[getStockStatus(p.current_stock, p.stock_threshold)]
-        const cat = p.category ? (categories[p.category] || "Catégorie inconnue") : "Non catégorisé"
+        const sl = statusLabel[getStockStatus(p.current_stock, p.stock_threshold)]
+        const cat = p.category ? (categories[p.category] || t("products.list.unknownCategory")) : t("products.list.uncategorized")
         return [`"${p.name.replace(/"/g, '""')}"`, `"${cat}"`, p.price, p.current_stock, sl]
       })
       const csv = [headers.join(";"), ...rows.map((r: (string | number)[]) => r.join(";"))].join("\n")
@@ -484,8 +478,8 @@ export default function Products() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a'); a.href = url; a.setAttribute('download', filename)
       document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url)
-      toast({ title: "Succès", description: `${allProducts.length} produits exportés.` })
-    } catch { toast({ title: "Erreur", description: "Échec export CSV.", variant: "destructive" }) }
+      toast({ title: t("products.toasts.successTitle"), description: t("products.toasts.exported", { count: allProducts.length }) })
+    } catch { toast({ title: t("products.toasts.errorTitle"), description: t("products.toasts.exportFailed"), variant: "destructive" }) }
   }
 
   const handlePreviousHistorique = () => {
@@ -532,28 +526,28 @@ export default function Products() {
   }, [timeRange, getStockMovements])
 
 
-  if (loading) return <div role="status" className="flex min-h-64 items-center justify-center"><p>Chargement des produits…</p></div>
-  if (error) return <div role="alert" className="mx-auto my-8 max-w-md space-y-4 rounded-lg border border-red-200 bg-red-50 p-6"><h2 className="text-xl font-bold text-red-700">Produits indisponibles</h2><p>Impossible de charger les produits. Vérifiez votre connexion puis réessayez.</p><Button onClick={() => void refetch()}>Réessayer</Button></div>
+  if (loading) return <div role="status" className="flex min-h-64 items-center justify-center text-muted-foreground"><p>{t("products.loading")}</p></div>
+  if (error) return <div role="alert" className="mx-auto my-8 max-w-md space-y-4 rounded-xl border border-(--md-error) bg-(--md-error-container) p-6 text-(--md-on-error-container)"><h2 className="text-title font-semibold">{t("products.loadError.title")}</h2><p>{t("products.loadError.text")}</p><Button onClick={() => void refetch()}>{t("products.loadError.retry")}</Button></div>
 
   return (
     <div className="ops-page">
-      <OperationsHeading section="Opérations / Catalogue" title="Produits" description="Consultez les références et préparez vos inventaires périodiques." actions={<>
-          <Button variant="outline" onClick={handleAddCategory}>
-            <Plus /> Nouvelle catégorie
+      <OperationsHeading title={t("products.title")} description={t("products.description")} actions={<>
+          <Button variant="outlined" onClick={handleAddCategory}>
+            <Plus /> {t("products.actions.newCategory")}
           </Button>
-          <Button variant="outline" onClick={() => setShowInventoryForm(true)}>
-            Préparer un inventaire
+          <Button variant="outlined" onClick={() => setShowInventoryForm(true)}>
+            {t("products.actions.prepareInventory")}
           </Button>
-          <Button onClick={handleAddProduct}><Plus /> Nouveau produit</Button>
+          <Button onClick={handleAddProduct}><Plus /> {t("products.actions.newProduct")}</Button>
       </>} />
 
-      {isloadingStats ? <p role="status">Chargement des indicateurs…</p> : stats ? <MetricCardsStats stats={stats} /> : <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border p-4"><p>Indicateurs indisponibles.</p><Button variant="outline" onClick={() => { setIsLoadingStats(true); void getStats() }}>Réessayer</Button></div>}
+      {isloadingStats ? <p role="status" className="text-muted-foreground">{t("products.metrics.loading")}</p> : stats ? <MetricCardsStats stats={stats} /> : <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border p-4"><p>{t("products.metrics.unavailable")}</p><Button variant="outlined" onClick={() => { setIsLoadingStats(true); void getStats() }}>{t("products.metrics.retry")}</Button></div>}
 
       <Tabs defaultValue="inventory" className="space-y-6">
-        <TabsList aria-label="Vues du catalogue" className="ops-tabs grid h-auto w-full grid-cols-3 gap-1 [&>button]:whitespace-normal">
-          <TabsTrigger value="inventory">Catalogue</TabsTrigger>
-          <TabsTrigger value="analytics">Analyses</TabsTrigger>
-          <TabsTrigger value="metrics">Inventaire périodique</TabsTrigger>
+        <TabsList aria-label={t("products.tabs.label")} className="ops-tabs grid h-auto w-full grid-cols-3 gap-1 [&>button]:whitespace-normal">
+          <TabsTrigger value="inventory">{t("products.tabs.catalogue")}</TabsTrigger>
+          <TabsTrigger value="analytics">{t("products.tabs.analytics")}</TabsTrigger>
+          <TabsTrigger value="metrics">{t("products.tabs.inventory")}</TabsTrigger>
         </TabsList>
 
         {/* ── Inventaire ── */}
@@ -575,39 +569,33 @@ export default function Products() {
 
       <Dialog open={showUploadModal} onOpenChange={setShowUploadModal}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Uploader un PDF d'inventaire</DialogTitle><DialogDescription>Sélectionnez un PDF scanné pour extraire automatiquement les quantités avec l'IA (OCR).</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{t("products.dialogs.upload.title")}</DialogTitle><DialogDescription>{t("products.dialogs.upload.description")}</DialogDescription></DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="pdf-upload">Fichier PDF</Label>
+              <Label htmlFor="pdf-upload">{t("products.dialogs.upload.file")}</Label>
               <Input id="pdf-upload" type="file" accept=".pdf" className="cursor-pointer" disabled={isUploading}
                 onChange={(e) => {
                   const file = e.target.files?.[0]
                   if (file?.type === 'application/pdf') setSelectedPdfFile(file)
-                  else toast({ title: "Erreur", description: "Fichier PDF requis.", variant: "destructive" })
+                  else toast({ title: t("products.toasts.errorTitle"), description: t("products.toasts.pdfRequired"), variant: "destructive" })
                 }} />
-              {selectedPdfFile && !isUploading && <p className="text-sm text-muted-foreground">Fichier : <strong>{selectedPdfFile.name}</strong></p>}
-              
+              {selectedPdfFile && !isUploading && <p className="text-sm text-muted-foreground"><Trans i18nKey="products.dialogs.upload.selected" values={{ name: selectedPdfFile.name }} components={{ strong: <strong className="text-foreground" /> }} /></p>}
+
               {isUploading && (
-                <div className="mt-4 space-y-3">
-                  <p className="text-sm font-medium text-blue-600 flex items-center gap-2">
-                    <span className="relative flex h-3 w-3">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
-                    </span>
-                    Extraction des données par OCR en cours... Veuillez patienter.
+                <div role="status" className="mt-4 space-y-1 rounded-lg bg-(--md-primary-container) p-3 text-(--md-on-primary-container)">
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+                    {t("products.dialogs.upload.processing")}
                   </p>
-                  <div className="w-full bg-blue-100 rounded-full h-2.5 overflow-hidden">
-                    <div className="bg-blue-600 h-2.5 rounded-full animate-pulse w-full" style={{ width: '100%', animationDuration: '2s' }}></div>
-                  </div>
-                  <p className="text-xs text-muted-foreground">Cette opération peut prendre jusqu'à quelques minutes selon la taille du PDF.</p>
+                  <p className="text-xs">{t("products.dialogs.upload.processingNote")}</p>
                 </div>
               )}
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowUploadModal(false)} disabled={isUploading}>Annuler</Button>
-            <Button onClick={handlePdfUpload} disabled={!selectedPdfFile || isUploading} className="bg-indigo-600 hover:bg-indigo-700 text-white">
-              {isUploading ? "Traitement..." : "Extraire les données"}
+            <Button variant="outlined" onClick={() => setShowUploadModal(false)} disabled={isUploading}>{t("products.dialogs.upload.cancel")}</Button>
+            <Button onClick={handlePdfUpload} disabled={!selectedPdfFile || isUploading}>
+              {isUploading ? t("products.dialogs.upload.submitting") : t("products.dialogs.upload.submit")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -615,14 +603,12 @@ export default function Products() {
 
       <Dialog open={showInventoryForm} onOpenChange={setShowInventoryForm}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Préparer un inventaire</DialogTitle><DialogDescription>Entrez la description de l'inventaire.</DialogDescription></DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="description" className="text-right">Description</Label>
-              <Input id="description" value={inventoryDescription} onChange={(e) => setInventoryDescription(e.target.value)} className="col-span-3" />
-            </div>
+          <DialogHeader><DialogTitle>{t("products.dialogs.prepare.title")}</DialogTitle><DialogDescription>{t("products.dialogs.prepare.description")}</DialogDescription></DialogHeader>
+          <div className="grid gap-2 py-4">
+            <Label htmlFor="description">{t("products.dialogs.prepare.label")}</Label>
+            <Input id="description" value={inventoryDescription} onChange={(e) => setInventoryDescription(e.target.value)} />
           </div>
-          <DialogFooter><Button onClick={handleSubmitInventory}>Soumettre</Button></DialogFooter>
+          <DialogFooter><Button onClick={handleSubmitInventory}>{t("products.dialogs.prepare.submit")}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -1,0 +1,95 @@
+// Pilot pages (Login, Dashboard, Products): labels come from the locales, colours from the tokens.
+const test = require("node:test")
+const assert = require("node:assert/strict")
+const fs = require("node:fs")
+const path = require("node:path")
+
+const root = path.join(__dirname, "..")
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8")
+const locales = { fr: JSON.parse(read("locales/fr/translation.json")), en: JSON.parse(read("locales/en/translation.json")) }
+
+const PILOT_FILES = [
+  "src/pages/Login.tsx",
+  "src/pages/Dashboard.tsx",
+  "src/pages/Products.tsx",
+  "src/components/products/ProductListPanel.tsx",
+  "src/components/products/ProductAnalyticsPanel.tsx",
+  "src/components/products/InventoryPanel.tsx",
+  "src/components/operations/RecentMovements.tsx",
+  "src/components/operations/OperationsUI.tsx",
+]
+
+/** Resolve a dotted key, accepting i18next plural forms (key_one, key_other). */
+function resolve(locale, key) {
+  const parts = key.split(".")
+  const last = parts.pop()
+  let node = locale
+  for (const part of parts) node = node?.[part]
+  if (!node || typeof node !== "object") return undefined
+  return node[last] ?? node[`${last}_other`]
+}
+
+function keysUsed(source) {
+  const keys = new Set()
+  for (const [, key] of source.matchAll(/\bt\(\s*"([\w.]+)"/g)) keys.add(key)
+  for (const [, key] of source.matchAll(/i18nKey="([\w.]+)"/g)) keys.add(key)
+  return keys
+}
+
+test("every literal translation key used by the pilot pages exists in fr and en", () => {
+  let total = 0
+  for (const file of PILOT_FILES) {
+    for (const key of keysUsed(read(file))) {
+      total++
+      for (const [name, locale] of Object.entries(locales)) {
+        assert.equal(typeof resolve(locale, key), "string", `${file}: "${key}" missing in ${name}`)
+      }
+    }
+  }
+  assert.ok(total > 150, `expected the pilot pages to be translated, found ${total} keys`)
+})
+
+test("template keys resolve for every value they can take", () => {
+  const expansions = [
+    ...["day", "month", "year"].flatMap((range) => [`products.analytics.ranges.${range}`, `products.analytics.trendsDescription.${range}`]),
+    ...["inbound", "outbound", "net"].map((key) => `products.analytics.${key}`),
+    ...["shortfall", "surplus", "match"].map((key) => `products.inventory.gapStatus.${key}`),
+    ...["product", "category", "price", "quantity", "status"].map((key) => `products.list.columns.${key}`),
+    ...["IN", "OUT", "RETURN", "SCRAP", "ADJUSTMENT", "ALLOCATION"].map((key) => `movements.types.${key}`),
+  ]
+  for (const key of expansions) {
+    for (const [name, locale] of Object.entries(locales)) assert.equal(typeof resolve(locale, key), "string", `"${key}" missing in ${name}`)
+  }
+})
+
+test("login validation messages are translation keys", () => {
+  const schema = read("src/lib/validations/auth.ts").split("export const registerSchema")[0]
+  const keys = [...schema.matchAll(/"(login\.validation\.\w+)"/g)].map((match) => match[1])
+  assert.equal(keys.length, 4)
+  for (const key of keys) for (const locale of Object.values(locales)) assert.equal(typeof resolve(locale, key), "string", key)
+})
+
+test("pilot pages use theme tokens, not hard-coded palette colours", () => {
+  const palette = /\b(?:bg|text|border|from|to)-(?:red|blue|green|orange|amber|yellow|indigo|emerald|purple|violet|gray|slate)-\d{2,3}\b/
+  for (const file of PILOT_FILES) {
+    const source = read(file)
+    assert.doesNotMatch(source, palette, `${file} uses a Tailwind palette colour`)
+    assert.doesNotMatch(source, /#[0-9a-fA-F]{6}\b|rgba?\(/, `${file} uses a literal colour`)
+  }
+})
+
+test("page headings no longer carry an eyebrow", () => {
+  for (const file of ["src/components/operations/OperationsUI.tsx", "src/pages/Login.tsx"]) {
+    assert.doesNotMatch(read(file), /ops-eyebrow/, file)
+  }
+})
+
+test("status pills and the attention card read the status containers", () => {
+  const css = read("src/operations.css")
+  for (const tone of ["danger", "warning", "success", "neutral"]) {
+    const rule = css.match(new RegExp(`\\.ops-pill\\[data-tone="${tone}"\\] \\{([^}]*)\\}`))
+    assert.ok(rule, `missing pill tone ${tone}`)
+    assert.doesNotMatch(rule[1], /#[0-9a-fA-F]{3,6}/, `pill tone ${tone} is hard-coded`)
+  }
+  assert.doesNotMatch(css, /\.ops-attention/, "the one-sided attention bar should be gone")
+})

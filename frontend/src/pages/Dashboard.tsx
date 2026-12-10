@@ -4,6 +4,7 @@ import { OperationsHeading, OperationsMetric } from "@/components/operations/Ope
 import { LineChart } from "@/components/charts/LineChart"
 import { BarChart } from "@/components/charts/BarChart"
 import { useState, useCallback, useMemo } from "react"
+import { Trans, useTranslation } from "react-i18next"
 import { useQuery } from "@tanstack/react-query"
 import { fetchAllPages, normalizeProduct } from "@/lib/pagination"
 import { Link } from "react-router-dom"
@@ -73,6 +74,7 @@ function calculateStatus(current: number, threshold: number): CriticalProduct['s
 }
 
 export default function Dashboard() {
+  const { t } = useTranslation()
   const statsQuery = useQuery({
     queryKey: ['dashboard', 'stats'],
     queryFn: async ({ signal }) => (await axios.get<DashboardStats>('catalogue/products/stats/', { signal })).data,
@@ -117,11 +119,11 @@ export default function Dashboard() {
   const categoryStockData: CategoryStockData[] = useMemo(() => {
     const totals: Record<string, number> = {}
     for (const product of products ?? []) {
-      const category = product.category_name || product.category?.toString() || 'Non catégorisé'
+      const category = product.category_name || product.category?.toString() || t("dashboard.categories.uncategorized")
       totals[category] = (totals[category] ?? 0) + product.current_stock
     }
     return Object.entries(totals).map(([category, stock]) => ({ category, stock })).sort((a, b) => b.stock - a.stock)
-  }, [products])
+  }, [products, t])
   const [requestedPage, setCurrentPage] = useState(1)
   const totalPages = Math.ceil(criticalProductsState.length / ITEMS_PER_PAGE)
   const currentPage = Math.min(requestedPage, Math.max(totalPages, 1))
@@ -133,8 +135,8 @@ export default function Dashboard() {
   const refreshAllData = async () => {
     const results = await Promise.all([statsQuery.refetch(), productsQuery.refetch(), revenuesQuery.refetch(), movementsQuery.refetch()])
     const failed = results.some(result => result.isError)
-    toast({ title: failed ? 'Actualisation incomplète' : 'Données actualisées',
-      description: failed ? 'Certaines données sont indisponibles. Réessayez.' : 'Les données disponibles sont à jour.',
+    toast({ title: t(failed ? "dashboard.refreshResult.partialTitle" : "dashboard.refreshResult.doneTitle"),
+      description: t(failed ? "dashboard.refreshResult.partialText" : "dashboard.refreshResult.doneText"),
       variant: failed ? 'destructive' : 'default' })
   }
 
@@ -152,148 +154,140 @@ export default function Dashboard() {
 
   return (
     <div className="ops-page">
-      <OperationsHeading section="Opérations / Vue d’ensemble" title="Tableau de bord"
-        description="Repérez les ruptures et suivez les derniers mouvements de stock."
+      <OperationsHeading title={t("dashboard.title")}
+        description={t("dashboard.description")}
         actions={<>
-          <Button variant="outline" onClick={refreshAllData} disabled={isRefreshing}><RefreshCw className={isRefreshing ? 'animate-spin' : ''} />{isRefreshing ? 'Actualisation…' : 'Actualiser'}</Button>
-          <Button asChild><Link to="/stock"><Package /> Consulter le stock</Link></Button>
+          <Button variant="outlined" onClick={refreshAllData} disabled={isRefreshing}><RefreshCw className={isRefreshing ? 'animate-spin motion-reduce:animate-none' : ''} />{isRefreshing ? t("dashboard.refreshing") : t("dashboard.refresh")}</Button>
+          <Button asChild><Link to="/stock"><Package /> {t("dashboard.viewStock")}</Link></Button>
         </>} />
 
       {connectionError && (
-        <Alert variant="destructive" className="animate-in fade-in slide-in-from-top-4 duration-500">
+        <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
-          <AlertTitle>Erreur de connexion</AlertTitle>
-          <AlertDescription>
-            Certaines données sont indisponibles. Vérifiez votre connexion, puis utilisez Actualiser pour réessayer.
-          </AlertDescription>
+          <AlertTitle>{t("dashboard.connectionError.title")}</AlertTitle>
+          <AlertDescription>{t("dashboard.connectionError.text")}</AlertDescription>
         </Alert>
       )}
 
-      <div className="ops-grid" aria-label="Indicateurs de stock">
-        <OperationsMetric label="Produits actifs" value={stats?.total_produits?.toLocaleString('fr-FR') ?? '—'} icon={<Package />} />
-        <OperationsMetric label="Valeur du stock" value={stats?.total_stock_value != null ? `${Number(stats.total_stock_value).toLocaleString('fr-FR')} Ar` : '—'} icon={<Wallet />} />
-        <OperationsMetric label="En rupture" value={stats?.total_stock_rupture ?? '—'} icon={<AlertTriangle />} note="Produits sans stock" />
+      <div className="ops-grid" role="group" aria-label={t("dashboard.metrics.label")}>
+        <OperationsMetric label={t("dashboard.metrics.activeProducts")} value={stats?.total_produits?.toLocaleString('fr-FR') ?? '—'} icon={<Package />} />
+        <OperationsMetric label={t("dashboard.metrics.stockValue")} value={stats?.total_stock_value != null ? `${Number(stats.total_stock_value).toLocaleString('fr-FR')} Ar` : '—'} icon={<Wallet />} />
+        <OperationsMetric label={t("dashboard.metrics.outOfStock")} value={stats?.total_stock_rupture ?? '—'} icon={<AlertTriangle />} note={t("dashboard.metrics.outOfStockNote")} />
       </div>
       <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
-      {/* ── Tableau produits critiques avec pagination ─────────────────────── */}
-      <section className="ops-surface ops-attention" aria-labelledby="ops-attention-title">
+      {/* Products that need restocking, paginated */}
+      <section className="ops-surface" aria-labelledby="ops-attention-title">
         <div className="ops-section-head">
-          <div>
-            <h2 id="ops-attention-title" className="ops-section-title">À traiter</h2>
-            <CardDescription>
-              Produits en rupture, critiques ou faibles —{" "}
-              {productsQuery.isError ? 'données indisponibles' : `${Math.min(currentPage * ITEMS_PER_PAGE, criticalProductsState.length)} / ${criticalProductsState.length} affichés`}
-            </CardDescription>
+          <div className="flex min-w-0 items-start gap-3">
+            <span aria-hidden="true" className="ops-metric-icon" data-tone="warning"><AlertTriangle /></span>
+            <div className="min-w-0">
+              <h2 id="ops-attention-title" className="ops-section-title">{t("dashboard.attention.title")}</h2>
+              <p className="text-sm text-muted-foreground">
+                {productsQuery.isError
+                  ? t("dashboard.attention.summaryUnavailable")
+                  : t("dashboard.attention.summary", { shown: Math.min(currentPage * ITEMS_PER_PAGE, criticalProductsState.length), total: criticalProductsState.length })}
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" asChild><Link to="/product-manager">Réapprovisionner</Link></Button>
-            <Button variant="outline" size="sm" asChild><Link to="/stock?vue=alertes">Voir les alertes <ArrowRight /></Link></Button>
+            <Button variant="outlined" size="sm" asChild><Link to="/product-manager">{t("dashboard.attention.restock")}</Link></Button>
+            <Button variant="outlined" size="sm" asChild><Link to="/stock?vue=alertes">{t("dashboard.attention.viewAlerts")} <ArrowRight /></Link></Button>
           </div>
         </div>
 
-        <div className="pb-3">
-          <div className="min-w-0">
-            {isLoading ? (
-              <div className="text-center py-4">
-                <div className="inline-block w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-                <span className="ml-2">Chargement des produits critiques...</span>
-              </div>
-            ) : productsQuery.isError ? (
-              <div role="alert" className="py-8 text-center">
-                <p>Impossible de vérifier les produits critiques.</p>
-                <Button variant="outline" className="mt-3" onClick={fetchCriticalProducts} disabled={isRefreshing}>Réessayer</Button>
-              </div>
-            ) : criticalProductsState.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                <Package className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p>Aucun produit critique trouvé</p>
-                <p className="text-sm mt-1">Aucun produit en rupture, critique ou en stock faible dans le catalogue chargé.</p>
-              </div>
-            ) : (
-              <>
-                {pagedCriticalProducts.map(product => (
-                  <div className="ops-row" key={product.id}>
-                    <div className="min-w-0">
-                      <strong className="text-sm">{product.name}</strong>
-                      <p className="text-xs tabular-nums text-muted-foreground">Stock : {product.current_stock} · Seuil : {product.stock_threshold}</p>
-                    </div>
-                    <span className="ops-pill" data-tone={product.status === 'critical' ? 'danger' : 'warning'}>{product.current_stock === 0 ? 'Rupture' : product.status === 'critical' ? 'Critique' : 'Stock faible'}</span>
-                    <Button variant="outline" size="sm" className="min-h-10" asChild><Link to={`/product/${product.id}`} aria-label={`Voir le produit ${product.name}`}>Voir le produit</Link></Button>
+        <div className="min-w-0 pb-3">
+          {productsQuery.isError ? (
+            <div role="alert" className="py-8 text-center">
+              <p>{t("dashboard.attention.error")}</p>
+              <Button variant="outlined" className="mt-3" onClick={fetchCriticalProducts} disabled={isRefreshing}>{t("dashboard.attention.retry")}</Button>
+            </div>
+          ) : criticalProductsState.length === 0 ? (
+            <div className="px-4 py-8 text-center text-muted-foreground">
+              <Package aria-hidden="true" className="mx-auto mb-4 h-12 w-12 opacity-50" />
+              <p className="font-medium text-foreground">{t("dashboard.attention.emptyTitle")}</p>
+              <p className="mt-1 text-sm">{t("dashboard.attention.emptyText")}</p>
+            </div>
+          ) : (
+            <>
+              {pagedCriticalProducts.map(product => (
+                <div className="ops-row" key={product.id}>
+                  <div className="min-w-0">
+                    <strong className="text-sm">{product.name}</strong>
+                    <p className="text-xs tabular-nums text-muted-foreground">{t("dashboard.attention.stockLine", { stock: product.current_stock, threshold: product.stock_threshold })}</p>
                   </div>
-                ))}
-                {totalPages > 1 && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 pt-3">
-                    <p className="text-sm text-muted-foreground">
-                      Page <span className="font-medium text-foreground">{currentPage}</span> sur{" "}
-                      <span className="font-medium text-foreground">{totalPages}</span>
-                      {" "}· {criticalProductsState.length} produits
-                    </p>
-                    <div className="flex flex-wrap items-center gap-1">
-                      <Button variant="outline" size="sm" onClick={() => goToPage(currentPage - 1)}
-                        disabled={currentPage === 1} className="h-8 w-8 p-0" aria-label="Page précédente">
-                        <ChevronLeft className="h-4 w-4" />
+                  <span className="ops-pill" data-tone={product.status === 'critical' ? 'danger' : 'warning'}>{t(product.current_stock === 0 ? "dashboard.attention.status.outOfStock" : product.status === 'critical' ? "dashboard.attention.status.critical" : "dashboard.attention.status.low")}</span>
+                  <Button variant="outlined" size="sm" className="min-h-10" asChild><Link to={`/product/${product.id}`} aria-label={t("dashboard.attention.viewProductNamed", { name: product.name })}>{t("dashboard.attention.viewProduct")}</Link></Button>
+                </div>
+              ))}
+              {totalPages > 1 && (
+                <nav aria-label={t("dashboard.attention.title")} className="flex flex-wrap items-center justify-between gap-2 border-t px-4 pt-3">
+                  <p className="text-sm text-muted-foreground">
+                    <Trans i18nKey="dashboard.pagination.summary" values={{ page: currentPage, total: totalPages, count: criticalProductsState.length }}
+                      components={{ strong: <span className="font-medium text-foreground" /> }} />
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <Button variant="outlined" size="sm" onClick={() => goToPage(currentPage - 1)}
+                      disabled={currentPage === 1} className="h-9 w-9 p-0" aria-label={t("dashboard.pagination.previous")}>
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+
+                    {getVisiblePages()[0] > 1 && (
+                      <>
+                        <Button variant="outlined" size="sm" onClick={() => goToPage(1)} className="h-9 w-9 p-0 text-xs" aria-label={t("dashboard.pagination.goTo", { page: 1 })}>1</Button>
+                        {getVisiblePages()[0] > 2 && <span aria-hidden="true" className="px-1 text-sm text-muted-foreground">…</span>}
+                      </>
+                    )}
+
+                    {getVisiblePages().map(page => (
+                      <Button key={page} variant={page === currentPage ? "filled" : "outlined"} size="sm"
+                        onClick={() => goToPage(page)} className="h-9 w-9 p-0 text-xs"
+                        aria-label={t("dashboard.pagination.goTo", { page })}
+                        aria-current={page === currentPage ? "page" : undefined}>
+                        {page}
                       </Button>
+                    ))}
 
-                      {getVisiblePages()[0] > 1 && (
-                        <>
-                          <Button variant="outline" size="sm" onClick={() => goToPage(1)} className="h-8 w-8 p-0 text-xs">1</Button>
-                          {getVisiblePages()[0] > 2 && <span className="px-1 text-muted-foreground text-sm">…</span>}
-                        </>
-                      )}
+                    {getVisiblePages()[getVisiblePages().length - 1] < totalPages && (
+                      <>
+                        {getVisiblePages()[getVisiblePages().length - 1] < totalPages - 1 && (
+                          <span aria-hidden="true" className="px-1 text-sm text-muted-foreground">…</span>
+                        )}
+                        <Button variant="outlined" size="sm" onClick={() => goToPage(totalPages)} className="h-9 w-9 p-0 text-xs" aria-label={t("dashboard.pagination.goTo", { page: totalPages })}>{totalPages}</Button>
+                      </>
+                    )}
 
-                      {getVisiblePages().map(page => (
-                        <Button key={page} variant={page === currentPage ? "default" : "outline"} size="sm"
-                          onClick={() => goToPage(page)} className="h-8 w-8 p-0 text-xs"
-                          aria-current={page === currentPage ? "page" : undefined}>
-                          {page}
-                        </Button>
-                      ))}
-
-                      {getVisiblePages()[getVisiblePages().length - 1] < totalPages && (
-                        <>
-                          {getVisiblePages()[getVisiblePages().length - 1] < totalPages - 1 && (
-                            <span className="px-1 text-muted-foreground text-sm">…</span>
-                          )}
-                          <Button variant="outline" size="sm" onClick={() => goToPage(totalPages)} className="h-8 w-8 p-0 text-xs">{totalPages}</Button>
-                        </>
-                      )}
-
-                      <Button variant="outline" size="sm" onClick={() => goToPage(currentPage + 1)}
-                        disabled={currentPage === totalPages} className="h-8 w-8 p-0" aria-label="Page suivante">
-                        <ChevronRight className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    <Button variant="outlined" size="sm" onClick={() => goToPage(currentPage + 1)}
+                      disabled={currentPage === totalPages} className="h-9 w-9 p-0" aria-label={t("dashboard.pagination.next")}>
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
                   </div>
-                )}
-              </>
-            )}
-          </div>
+                </nav>
+              )}
+            </>
+          )}
         </div>
       </section>
         <div className="grid min-w-0 gap-4">
           <RecentMovements rows={movementsQuery.isError ? [] : movementsQuery.data ?? []} loading={movementsQuery.isPending} failed={movementsQuery.isError} />
           <section className="ops-surface ops-section-head" aria-labelledby="ops-jobs-title">
-            <div><h2 className="ops-section-title" id="ops-jobs-title">Traitements</h2><p className="text-sm text-muted-foreground">Suivre les imports, lectures de documents et prévisions.</p></div>
-            <Button variant="outline" onClick={() => window.dispatchEvent(new Event('predistock:jobs'))}><ListChecks /> Ouvrir le suivi</Button>
+            <div><h2 className="ops-section-title" id="ops-jobs-title">{t("dashboard.jobs.title")}</h2><p className="text-sm text-muted-foreground">{t("dashboard.jobs.text")}</p></div>
+            <Button variant="outlined" onClick={() => window.dispatchEvent(new Event('predistock:jobs'))}><ListChecks /> {t("dashboard.jobs.open")}</Button>
           </section>
         </div>
       </div>
-      {/* Graphiques */}
+
       <div className="grid gap-4 xl:grid-cols-2">
         <Card className="ops-surface">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <span className="w-2 h-6 bg-primary rounded-full"></span>
-              Ventes mensuelles
-            </CardTitle>
-            <CardDescription>Revenus réels enregistrés</CardDescription>
+            <CardTitle>{t("dashboard.sales.title")}</CardTitle>
+            <CardDescription>{t("dashboard.sales.description")}</CardDescription>
           </CardHeader>
           <CardContent>
-            {revenuesQuery.isError ? <p role="alert">Données de revenus indisponibles. Utilisez Actualiser pour réessayer.</p> : salesData.length === 0 ? <p>Aucune donnée de revenus enregistrée.</p> : <LineChart
+            {revenuesQuery.isError ? <p role="alert">{t("dashboard.sales.error")}</p> : salesData.length === 0 ? <p className="text-muted-foreground">{t("dashboard.sales.empty")}</p> : <LineChart
               data={salesData}
               xAxisKey="month"
               lines={[
-                { key: "actual", name: "Ventes Réelles", color: "#24665b" }
+                { key: "actual", name: t("dashboard.sales.series"), color: "var(--md-primary)" }
               ]}
               height={320}
             />}
@@ -304,22 +298,19 @@ export default function Dashboard() {
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <span className="w-2 h-6 bg-primary rounded-full"></span>
-                  Niveaux de Stock Actuels
-                </CardTitle>
-                <CardDescription>Les 20 produits les plus proches de la rupture</CardDescription>
+                <CardTitle>{t("dashboard.stockLevels.title")}</CardTitle>
+                <CardDescription>{t("dashboard.stockLevels.description")}</CardDescription>
               </div>
-              <Button variant="outline" size="sm" onClick={fetchStockData} disabled={isRefreshing} className="gap-2 transition-all duration-300">
-                <Package className="h-4 w-4" />
-                Actualiser
+              <Button variant="outlined" size="sm" onClick={fetchStockData} disabled={isRefreshing}>
+                <RefreshCw className="h-4 w-4" />
+                {t("dashboard.refresh")}
               </Button>
             </div>
           </CardHeader>
           <CardContent className="relative">
             {stockData.length === 0 ? (
-              <div className="flex items-center justify-center h-[320px] text-muted-foreground">
-                {productsQuery.isError ? "Données de stock indisponibles. Réessayez avec Actualiser." : "Aucun produit sous le seuil."}
+              <div className="flex h-[320px] items-center justify-center text-muted-foreground">
+                {productsQuery.isError ? t("dashboard.stockLevels.error") : t("dashboard.stockLevels.empty")}
               </div>
             ) : (
               <div className="overflow-x-auto pb-4">
@@ -328,8 +319,8 @@ export default function Dashboard() {
                     data={stockData as unknown as Record<string, unknown>[]}
                     xAxisKey="product"
                     bars={[
-                      { key: "current", name: "Stock Actuel", color: "#24665b", tooltip: (value) => `Stock actuel : ${value} unités` },
-                      { key: "critical", name: "Seuil Critique", color: "var(--destructive)", tooltip: (value) => `Seuil critique : ${value} unités` }
+                      { key: "current", name: t("dashboard.stockLevels.current"), color: "var(--md-primary)", tooltip: (value) => t("dashboard.stockLevels.currentTooltip", { value }) },
+                      { key: "critical", name: t("dashboard.stockLevels.threshold"), color: "var(--destructive)", tooltip: (value) => t("dashboard.stockLevels.thresholdTooltip", { value }) }
                     ]}
                     height={320} showLegend showGrid showTooltip className="mt-4"
                     xAxisProps={{ angle: -45, textAnchor: "end", dominantBaseline: "auto", fontSize: 12, interval: 0, dy: 8, dx: -8 }}
@@ -341,45 +332,39 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card className="xl:col-span-2 ops-surface">
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <span className="w-2 h-6 bg-emerald-500 rounded-full"></span>
-                  Stock Global par Catégorie
-                </CardTitle>
-                <CardDescription>Répartition réelle des stocks actuels par catégorie de produits</CardDescription>
-              </div>
-              <Button variant="outline" size="sm" onClick={fetchCategoryStockData} disabled={isRefreshing} className="gap-2 transition-all duration-300">
-                <Package className="h-4 w-4" />
-                Actualiser
-              </Button>
+      <Card className="ops-surface">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle>{t("dashboard.categories.title")}</CardTitle>
+              <CardDescription>{t("dashboard.categories.description")}</CardDescription>
             </div>
-          </CardHeader>
-          <CardContent>
-            {categoryStockData.length === 0 ? (
-              <div className="flex items-center justify-center h-[300px] text-muted-foreground">
-                {productsQuery.isError ? "Données de catégories indisponibles. Réessayez avec Actualiser." : "Aucune donnée de catégorie enregistrée."}
+            <Button variant="outlined" size="sm" onClick={fetchCategoryStockData} disabled={isRefreshing}>
+              <RefreshCw className="h-4 w-4" />
+              {t("dashboard.refresh")}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {categoryStockData.length === 0 ? (
+            <div className="flex h-[300px] items-center justify-center text-muted-foreground">
+              {productsQuery.isError ? t("dashboard.categories.error") : t("dashboard.categories.empty")}
+            </div>
+          ) : (
+            <div className="overflow-x-auto pb-4">
+              <div style={{ minWidth: Math.max(600, categoryStockData.length * 120) + 'px' }}>
+                <BarChart
+                  data={categoryStockData as unknown as Record<string, unknown>[]}
+                  xAxisKey="category"
+                  bars={[{ key: "stock", name: t("dashboard.categories.series"), color: "var(--md-primary)", tooltip: (value) => t("dashboard.categories.tooltip", { value }) }]}
+                  height={300} showLegend showGrid showTooltip className="mt-4"
+                  xAxisProps={{ angle: -30, textAnchor: "end", dominantBaseline: "auto", fontSize: 12, interval: 0, dy: 8, dx: -4 }}
+                />
               </div>
-            ) : (
-              <div className="overflow-x-auto pb-4">
-                <div style={{ minWidth: Math.max(600, categoryStockData.length * 120) + 'px' }}>
-                  <BarChart
-                    data={categoryStockData as unknown as Record<string, unknown>[]}
-                    xAxisKey="category"
-                    bars={[{ key: "stock", name: "Stock Total (unités)", color: "rgb(16, 185, 129)", tooltip: (value) => `Stock : ${value} unités` }]}
-                    height={300} showLegend showGrid showTooltip className="mt-4"
-                    xAxisProps={{ angle: -30, textAnchor: "end", dominantBaseline: "auto", fontSize: 12, interval: 0, dy: 8, dx: -4 }}
-                  />
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

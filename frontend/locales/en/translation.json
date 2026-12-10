@@ -94,7 +94,9 @@
     "profile": "Profile",
     "settings": "Settings",
     "logout": "Sign out",
-    "loggingOut": "Signing out…"
+    "loggingOut": "Signing out…",
+    "assistantOpen": "Open the assistant",
+    "assistantClose": "Close the assistant"
   },
   "nav": {
     "groups": {
@@ -125,6 +127,338 @@
       "notifications": "Notifications",
       "settings": "Settings",
       "accounts": "Accounts"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "description": "Spot stock-outs and follow the latest stock movements.",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
+    "viewStock": "View stock",
+    "refreshResult": {
+      "doneTitle": "Data refreshed",
+      "doneText": "Available data is up to date.",
+      "partialTitle": "Refresh incomplete",
+      "partialText": "Some data is unavailable. Please try again."
+    },
+    "connectionError": {
+      "title": "Connection error",
+      "text": "Some data is unavailable. Check your connection, then use Refresh to try again."
+    },
+    "metrics": {
+      "label": "Stock indicators",
+      "activeProducts": "Active products",
+      "stockValue": "Stock value",
+      "outOfStock": "Out of stock",
+      "outOfStockNote": "Products with no stock"
+    },
+    "attention": {
+      "title": "Needs attention",
+      "summary": "Out-of-stock, critical or low products — {{shown}} / {{total}} shown",
+      "summaryUnavailable": "Out-of-stock, critical or low products — data unavailable",
+      "restock": "Restock",
+      "viewAlerts": "View alerts",
+      "error": "Critical products could not be checked.",
+      "retry": "Try again",
+      "emptyTitle": "No critical products",
+      "emptyText": "No out-of-stock, critical or low-stock product in the loaded catalogue.",
+      "stockLine": "Stock: {{stock}} · Threshold: {{threshold}}",
+      "status": {
+        "outOfStock": "Out of stock",
+        "critical": "Critical",
+        "low": "Low stock"
+      },
+      "viewProduct": "View product",
+      "viewProductNamed": "View product {{name}}"
+    },
+    "pagination": {
+      "summary": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} products",
+      "previous": "Previous page",
+      "next": "Next page",
+      "goTo": "Page {{page}}"
+    },
+    "jobs": {
+      "title": "Background tasks",
+      "text": "Follow imports, document reading and forecasts.",
+      "open": "Open tracker"
+    },
+    "sales": {
+      "title": "Monthly sales",
+      "description": "Recorded actual revenue",
+      "error": "Revenue data unavailable. Use Refresh to try again.",
+      "empty": "No revenue recorded yet.",
+      "series": "Actual sales"
+    },
+    "stockLevels": {
+      "title": "Current stock levels",
+      "description": "The 20 products closest to running out",
+      "error": "Stock data unavailable. Use Refresh to try again.",
+      "empty": "No product below its threshold.",
+      "current": "Current stock",
+      "threshold": "Critical threshold",
+      "currentTooltip": "Current stock: {{value}} units",
+      "thresholdTooltip": "Critical threshold: {{value}} units"
+    },
+    "categories": {
+      "title": "Total stock by category",
+      "description": "Actual distribution of current stock by product category",
+      "error": "Category data unavailable. Use Refresh to try again.",
+      "empty": "No category data recorded yet.",
+      "series": "Total stock (units)",
+      "tooltip": "Stock: {{value}} units",
+      "uncategorized": "Uncategorised"
+    }
+  },
+  "movements": {
+    "title": "Recent movements",
+    "history": "View history",
+    "error": "History unavailable. Use Refresh to try again.",
+    "loading": "Loading movements…",
+    "empty": "No movement recorded yet.",
+    "productNumber": "Product no. {{id}}",
+    "productUnknown": "Unknown product",
+    "types": {
+      "IN": "In",
+      "OUT": "Out",
+      "RETURN": "Return",
+      "SCRAP": "Scrapped",
+      "ADJUSTMENT": "Adjustment",
+      "ALLOCATION": "Allocation"
+    }
+  },
+  "login": {
+    "asideLabel": "PrediStock",
+    "tagline": "Run your stock",
+    "intro": "Catalogue, purchasing, sales and forecasts in one place.",
+    "points": {
+      "stock": "Real-time stock levels and alerts",
+      "forecast": "Demand forecasts per product",
+      "session": "Session secured by an HttpOnly cookie"
+    },
+    "workspace": "Workspace",
+    "themeLight": "Light mode",
+    "themeDark": "Dark mode",
+    "title": "Sign in",
+    "subtitle": "Enter your account credentials.",
+    "email": "Email address",
+    "emailPlaceholder": "name@company.com",
+    "password": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "noAccount": "No account yet?",
+    "createAccount": "Create an account",
+    "invalidCredentials": "Incorrect email or password.",
+    "validation": {
+      "emailRequired": "Email address is required.",
+      "emailInvalid": "Invalid email format.",
+      "passwordRequired": "Password is required.",
+      "passwordTooShort": "Password must be at least {{min}} characters long."
+    }
+  },
+  "products": {
+    "title": "Products",
+    "description": "Browse your catalogue and prepare periodic stock counts.",
+    "actions": {
+      "newCategory": "New category",
+      "prepareInventory": "Prepare a stock count",
+      "newProduct": "New product"
+    },
+    "loading": "Loading products…",
+    "loadError": {
+      "title": "Products unavailable",
+      "text": "Products could not be loaded. Check your connection and try again.",
+      "retry": "Try again"
+    },
+    "metrics": {
+      "label": "Catalogue indicators",
+      "loading": "Loading indicators…",
+      "unavailable": "Indicators unavailable.",
+      "retry": "Try again",
+      "references": "Products",
+      "units": "Units in stock",
+      "outOfStock": "Out-of-stock products",
+      "outOfStockShare": "{{share}}% of the catalogue",
+      "alertsTitle": "Stock alerts",
+      "alertsSubtitle": "Products below threshold",
+      "low": "Low",
+      "critical": "Critical"
+    },
+    "status": {
+      "all": "All",
+      "en_stock": "In stock",
+      "stock_faible": "Low stock",
+      "critique": "Critical",
+      "rupture": "Out of stock"
+    },
+    "tabs": {
+      "label": "Catalogue views",
+      "catalogue": "Catalogue",
+      "analytics": "Analytics",
+      "inventory": "Periodic stock count"
+    },
+    "list": {
+      "title": "Product list",
+      "description": "Manage your catalogue and see stock levels.",
+      "searchLabel": "Search the catalogue",
+      "searchPlaceholder": "Search a product or category…",
+      "filter": "Filter",
+      "activeFilters_one": "{{count}} active filter",
+      "activeFilters_other": "{{count}} active filters",
+      "filtersTitle": "Filters",
+      "filtersText": "Narrow down your product list.",
+      "category": "Category",
+      "allCategories": "All categories",
+      "unit": "Unit",
+      "unitPlaceholder": "kg, pieces, litres…",
+      "stockStatus": "Stock status",
+      "allStatuses": "All statuses",
+      "resetFilters": "Reset filters",
+      "import": "Import",
+      "export": "Export",
+      "tableLabel": "Product catalogue",
+      "columns": {
+        "product": "Product",
+        "category": "Category",
+        "price": "Price",
+        "quantity": "Quantity",
+        "unit": "Unit",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "empty": "No products found.",
+      "emptyWithStatus": "No products with status “{{status}}”.",
+      "unknownCategory": "Unknown category",
+      "uncategorized": "Uncategorised",
+      "price": "{{price}} Ar",
+      "view": "View {{name}}",
+      "edit": "Edit {{name}}",
+      "delete": "Delete {{name}}",
+      "summary_one": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} product",
+      "summary_other": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} products",
+      "filteredBy": "filter: <strong>{{status}}</strong>",
+      "pagination": "Catalogue pagination",
+      "previous": "Previous page",
+      "next": "Next page",
+      "goTo": "Page {{page}}"
+    },
+    "analytics": {
+      "searchLabel": "Filter movements by product",
+      "searchPlaceholder": "Product name…",
+      "trendsTitle": "Stock movement trends",
+      "noData": "No data",
+      "loading": "Loading…",
+      "rangeLabel": "Period",
+      "ranges": {
+        "day": "Day",
+        "month": "Month",
+        "year": "Year"
+      },
+      "trendsDescription": {
+        "day": "Daily movements",
+        "month": "Monthly movements",
+        "year": "Yearly movements"
+      },
+      "emptyPeriod": "No movement for this period.",
+      "loadingData": "Loading data…",
+      "byProductTitle": "Movements by product",
+      "byProductDescription": "In, out and net per product",
+      "emptyByProduct": "No movement by product available.",
+      "noMatch": "No product matches “{{query}}”.",
+      "inbound": "In",
+      "outbound": "Out",
+      "net": "Net",
+      "revenueTitle": "Revenue by category",
+      "revenueDescription": "Monthly revenue per product category",
+      "revenueLoading": "Loading revenue…",
+      "revenueError": "Revenue could not be loaded.",
+      "retry": "Try again",
+      "revenueEmpty": "No revenue data available."
+    },
+    "inventory": {
+      "title": "Periodic stock count",
+      "description": "Track theoretical and physical quantities",
+      "navigation": "Saved stock counts",
+      "previous": "Previous stock count",
+      "next": "Next stock count",
+      "current": "Stock count",
+      "none": "No stock count",
+      "idLabel": "no. {{id}}",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "rectify": "Reconcile",
+      "rectified": "Already reconciled",
+      "pdf": "PDF",
+      "downloading": "Downloading…",
+      "importPdf": "Import a PDF",
+      "delete": "Delete",
+      "deleting": "Deleting…",
+      "cancel": "Cancel",
+      "deleteTitle": "Delete this stock count?",
+      "deleteText": "You are about to delete the stock count “{{name}}” and its data. This cannot be undone.",
+      "columns": {
+        "product": "Product",
+        "variant": "Variant",
+        "theoretical": "Theoretical qty",
+        "physical": "Physical qty",
+        "gap": "Gap"
+      },
+      "physicalLabel": "Physical quantity of {{name}}",
+      "empty": "No stock count data available.",
+      "unknownProduct": "Unknown product",
+      "gapStatus": {
+        "shortfall": "Shortfall",
+        "surplus": "Surplus",
+        "match": "Matches"
+      }
+    },
+    "dialogs": {
+      "upload": {
+        "title": "Import a stock count PDF",
+        "description": "Choose a scanned PDF: quantities are extracted automatically (OCR).",
+        "file": "PDF file",
+        "selected": "File: <strong>{{name}}</strong>",
+        "processing": "Extracting quantities… Please wait.",
+        "processingNote": "This can take a few minutes depending on the PDF size.",
+        "cancel": "Cancel",
+        "submit": "Extract data",
+        "submitting": "Processing…"
+      },
+      "prepare": {
+        "title": "Prepare a stock count",
+        "description": "Describe this stock count so you can find it later.",
+        "label": "Description",
+        "submit": "Prepare stock count"
+      }
+    },
+    "toasts": {
+      "successTitle": "Done",
+      "errorTitle": "Error",
+      "rectified": "Stock count reconciled.",
+      "rectifyFailed": "Reconciliation failed.",
+      "deleted": "Stock count deleted.",
+      "deleteFailed": "Deletion failed.",
+      "pdfDownloaded": "PDF downloaded.",
+      "pdfFailed": "Download failed.",
+      "uploadReceivedTitle": "Document received",
+      "uploadReceived": "Extraction is queued. Then check the quantities in Background tasks.",
+      "uploadFailed": "Upload failed.",
+      "pdfRequired": "Choose a PDF file.",
+      "quantitiesSaved": "Quantities saved.",
+      "saveFailed": "Saving failed.",
+      "productDeleted": "Product deleted.",
+      "productDeleteFailed": "The product could not be deleted.",
+      "categoryCreated": "Category “{{name}}” created.",
+      "categoryUpdated": "Category “{{name}}” updated.",
+      "inventoryPrepared": "Stock count prepared.",
+      "inventoryFailed": "The stock count could not be prepared.",
+      "exportTitle": "Export",
+      "exportEmpty": "Nothing to export.",
+      "exported_one": "{{count}} product exported.",
+      "exported_other": "{{count}} products exported.",
+      "exportFailed": "CSV export failed."
     }
   }
 }

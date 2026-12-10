@@ -211,7 +211,7 @@ export default function VentePage() {
 
   return (
     <div className="ops-page">
-      <OperationsHeading section="Achats et ventes / Clients" title="Ventes" description="Suivez les livraisons, les encaissements et les ventes à crédit." actions={<>
+      <OperationsHeading title="Ventes" description="Suivez les livraisons, les encaissements et les ventes à crédit." actions={<>
           <Button variant="outline" onClick={() => refetch()} className="gap-2">
             <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} /> Actualiser
           </Button>

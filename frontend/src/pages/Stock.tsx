@@ -455,7 +455,7 @@ export default function Stock() {
 
   return (
     <div className="ops-page">
-      <OperationsHeading section="Opérations / Inventaire" title="Stock"
+      <OperationsHeading title="Stock"
         description="Consultez les quantités, retrouvez un mouvement et repérez les articles sous seuil."
         actions={<Button variant="outline"
           onClick={() => { void refetch(); fetchStats(); fetchCategories(); fetchStockMouvements(); getListePDV(); fetchSeuilHistorique(); fetchCategoryChart() }}>

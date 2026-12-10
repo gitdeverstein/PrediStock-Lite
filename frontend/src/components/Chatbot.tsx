@@ -2,12 +2,14 @@ import { useState, useRef, useEffect } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { MessageCircle, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { sendChatMessage } from '@/services/chatbotService';
 import ChatHeader from './ChatHeader';
 import ChatMessage, { Message } from './ChatMessage';
 import ChatInput from './ChatInput';
 
 const Chatbot = ({ open: isOpen, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) => {
+  const { t } = useTranslation();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const close = () => { onOpenChange(false); triggerRef.current?.focus(); };
@@ -92,8 +94,8 @@ const Chatbot = ({ open: isOpen, onOpenChange }: { open: boolean; onOpenChange: 
       <Button
         ref={triggerRef}
         onClick={() => onOpenChange(!isOpen)}
-        className="fixed bottom-6 right-6 z-50 h-14 w-14 rounded-full p-0 bg-purple-400 hover:bg-chat-primary-light shadow-lg transition-all duration-300 hover:scale-110"
-        aria-label={isOpen ? "Fermer l’assistant" : "Ouvrir l’assistant"}
+        className="fixed bottom-6 right-6 z-50 h-14 w-14 rounded-2xl bg-(--md-prediction) p-0 text-(--md-on-prediction) shadow-lg hover:bg-(--md-prediction)"
+        aria-label={isOpen ? t("shell.assistantClose") : t("shell.assistantOpen")}
         aria-expanded={isOpen}
         aria-controls="chat-panel"
       >

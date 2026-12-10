@@ -94,7 +94,9 @@
     "profile": "Profil",
     "settings": "Paramètres",
     "logout": "Se déconnecter",
-    "loggingOut": "Déconnexion…"
+    "loggingOut": "Déconnexion…",
+    "assistantOpen": "Ouvrir l’assistant",
+    "assistantClose": "Fermer l’assistant"
   },
   "nav": {
     "groups": {
@@ -125,6 +127,338 @@
       "notifications": "Notifications",
       "settings": "Paramètres",
       "accounts": "Comptes"
+    }
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "description": "Repérez les ruptures et suivez les derniers mouvements de stock.",
+    "refresh": "Actualiser",
+    "refreshing": "Actualisation…",
+    "viewStock": "Consulter le stock",
+    "refreshResult": {
+      "doneTitle": "Données actualisées",
+      "doneText": "Les données disponibles sont à jour.",
+      "partialTitle": "Actualisation incomplète",
+      "partialText": "Certaines données sont indisponibles. Réessayez."
+    },
+    "connectionError": {
+      "title": "Erreur de connexion",
+      "text": "Certaines données sont indisponibles. Vérifiez votre connexion, puis utilisez Actualiser pour réessayer."
+    },
+    "metrics": {
+      "label": "Indicateurs de stock",
+      "activeProducts": "Produits actifs",
+      "stockValue": "Valeur du stock",
+      "outOfStock": "En rupture",
+      "outOfStockNote": "Produits sans stock"
+    },
+    "attention": {
+      "title": "À traiter",
+      "summary": "Produits en rupture, critiques ou faibles — {{shown}} / {{total}} affichés",
+      "summaryUnavailable": "Produits en rupture, critiques ou faibles — données indisponibles",
+      "restock": "Réapprovisionner",
+      "viewAlerts": "Voir les alertes",
+      "error": "Impossible de vérifier les produits critiques.",
+      "retry": "Réessayer",
+      "emptyTitle": "Aucun produit critique",
+      "emptyText": "Aucun produit en rupture, critique ou en stock faible dans le catalogue chargé.",
+      "stockLine": "Stock : {{stock}} · Seuil : {{threshold}}",
+      "status": {
+        "outOfStock": "Rupture",
+        "critical": "Critique",
+        "low": "Stock faible"
+      },
+      "viewProduct": "Voir le produit",
+      "viewProductNamed": "Voir le produit {{name}}"
+    },
+    "pagination": {
+      "summary": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} produits",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "goTo": "Page {{page}}"
+    },
+    "jobs": {
+      "title": "Traitements",
+      "text": "Suivre les imports, lectures de documents et prévisions.",
+      "open": "Ouvrir le suivi"
+    },
+    "sales": {
+      "title": "Ventes mensuelles",
+      "description": "Revenus réels enregistrés",
+      "error": "Données de revenus indisponibles. Utilisez Actualiser pour réessayer.",
+      "empty": "Aucune donnée de revenus enregistrée.",
+      "series": "Ventes réelles"
+    },
+    "stockLevels": {
+      "title": "Niveaux de stock actuels",
+      "description": "Les 20 produits les plus proches de la rupture",
+      "error": "Données de stock indisponibles. Réessayez avec Actualiser.",
+      "empty": "Aucun produit sous le seuil.",
+      "current": "Stock actuel",
+      "threshold": "Seuil critique",
+      "currentTooltip": "Stock actuel : {{value}} unités",
+      "thresholdTooltip": "Seuil critique : {{value}} unités"
+    },
+    "categories": {
+      "title": "Stock global par catégorie",
+      "description": "Répartition réelle des stocks actuels par catégorie de produits",
+      "error": "Données de catégories indisponibles. Réessayez avec Actualiser.",
+      "empty": "Aucune donnée de catégorie enregistrée.",
+      "series": "Stock total (unités)",
+      "tooltip": "Stock : {{value}} unités",
+      "uncategorized": "Non catégorisé"
+    }
+  },
+  "movements": {
+    "title": "Mouvements récents",
+    "history": "Voir l’historique",
+    "error": "Historique indisponible. Utilisez Actualiser pour réessayer.",
+    "loading": "Chargement des mouvements…",
+    "empty": "Aucun mouvement enregistré.",
+    "productNumber": "Produit nº {{id}}",
+    "productUnknown": "Produit non renseigné",
+    "types": {
+      "IN": "Entrée",
+      "OUT": "Sortie",
+      "RETURN": "Retour",
+      "SCRAP": "Mise au rebut",
+      "ADJUSTMENT": "Ajustement",
+      "ALLOCATION": "Allocation"
+    }
+  },
+  "login": {
+    "asideLabel": "PrediStock",
+    "tagline": "Pilotez vos stocks",
+    "intro": "Catalogue, achats, ventes et prévisions dans le même espace.",
+    "points": {
+      "stock": "Niveaux de stock et alertes en temps réel",
+      "forecast": "Prévisions de demande par produit",
+      "session": "Session sécurisée par cookie HttpOnly"
+    },
+    "workspace": "Espace de gestion",
+    "themeLight": "Mode clair",
+    "themeDark": "Mode sombre",
+    "title": "Connexion",
+    "subtitle": "Saisissez les identifiants de votre compte.",
+    "email": "Adresse e-mail",
+    "emailPlaceholder": "exemple@entreprise.com",
+    "password": "Mot de passe",
+    "passwordPlaceholder": "Entrez votre mot de passe",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "submit": "Se connecter",
+    "submitting": "Connexion…",
+    "noAccount": "Vous n’avez pas de compte ?",
+    "createAccount": "Créez un compte",
+    "invalidCredentials": "Adresse e-mail ou mot de passe incorrect.",
+    "validation": {
+      "emailRequired": "L’adresse e-mail est requise.",
+      "emailInvalid": "Format d’e-mail invalide.",
+      "passwordRequired": "Le mot de passe est requis.",
+      "passwordTooShort": "Le mot de passe doit contenir au moins {{min}} caractères."
+    }
+  },
+  "products": {
+    "title": "Produits",
+    "description": "Consultez les références et préparez vos inventaires périodiques.",
+    "actions": {
+      "newCategory": "Nouvelle catégorie",
+      "prepareInventory": "Préparer un inventaire",
+      "newProduct": "Nouveau produit"
+    },
+    "loading": "Chargement des produits…",
+    "loadError": {
+      "title": "Produits indisponibles",
+      "text": "Impossible de charger les produits. Vérifiez votre connexion puis réessayez.",
+      "retry": "Réessayer"
+    },
+    "metrics": {
+      "label": "Indicateurs du catalogue",
+      "loading": "Chargement des indicateurs…",
+      "unavailable": "Indicateurs indisponibles.",
+      "retry": "Réessayer",
+      "references": "Références",
+      "units": "Unités en stock",
+      "outOfStock": "Produits en rupture",
+      "outOfStockShare": "{{share}} % du catalogue",
+      "alertsTitle": "Alertes stock",
+      "alertsSubtitle": "Produits sous le seuil",
+      "low": "Faible",
+      "critical": "Critique"
+    },
+    "status": {
+      "all": "Tous",
+      "en_stock": "En stock",
+      "stock_faible": "Stock faible",
+      "critique": "Critique",
+      "rupture": "Rupture"
+    },
+    "tabs": {
+      "label": "Vues du catalogue",
+      "catalogue": "Catalogue",
+      "analytics": "Analyses",
+      "inventory": "Inventaire périodique"
+    },
+    "list": {
+      "title": "Liste des produits",
+      "description": "Gérez votre catalogue et visualisez les niveaux de stock.",
+      "searchLabel": "Rechercher dans le catalogue",
+      "searchPlaceholder": "Rechercher un produit ou une catégorie…",
+      "filter": "Filtrer",
+      "activeFilters_one": "{{count}} filtre actif",
+      "activeFilters_other": "{{count}} filtres actifs",
+      "filtersTitle": "Filtres",
+      "filtersText": "Affinez votre liste de produits.",
+      "category": "Catégorie",
+      "allCategories": "Toutes les catégories",
+      "unit": "Unité",
+      "unitPlaceholder": "kg, pièces, litres…",
+      "stockStatus": "Statut du stock",
+      "allStatuses": "Tous les statuts",
+      "resetFilters": "Réinitialiser les filtres",
+      "import": "Importer",
+      "export": "Exporter",
+      "tableLabel": "Catalogue des produits",
+      "columns": {
+        "product": "Produit",
+        "category": "Catégorie",
+        "price": "Prix",
+        "quantity": "Quantité",
+        "unit": "Unité",
+        "status": "Statut",
+        "actions": "Actions"
+      },
+      "empty": "Aucun produit trouvé.",
+      "emptyWithStatus": "Aucun produit avec le statut « {{status}} ».",
+      "unknownCategory": "Catégorie inconnue",
+      "uncategorized": "Non catégorisé",
+      "price": "{{price}} Ar",
+      "view": "Voir {{name}}",
+      "edit": "Modifier {{name}}",
+      "delete": "Supprimer {{name}}",
+      "summary_one": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} produit",
+      "summary_other": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} produits",
+      "filteredBy": "filtre : <strong>{{status}}</strong>",
+      "pagination": "Pagination du catalogue",
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "goTo": "Page {{page}}"
+    },
+    "analytics": {
+      "searchLabel": "Filtrer les mouvements par produit",
+      "searchPlaceholder": "Nom du produit…",
+      "trendsTitle": "Tendances des mouvements de stock",
+      "noData": "Aucune donnée",
+      "loading": "Chargement…",
+      "rangeLabel": "Période",
+      "ranges": {
+        "day": "Jour",
+        "month": "Mois",
+        "year": "Année"
+      },
+      "trendsDescription": {
+        "day": "Mouvements journaliers",
+        "month": "Mouvements mensuels",
+        "year": "Mouvements annuels"
+      },
+      "emptyPeriod": "Aucun mouvement pour cette période.",
+      "loadingData": "Chargement des données…",
+      "byProductTitle": "Mouvements par produit",
+      "byProductDescription": "Entrées, sorties et net par produit",
+      "emptyByProduct": "Aucun mouvement par produit disponible.",
+      "noMatch": "Aucun produit ne correspond à « {{query}} ».",
+      "inbound": "Entrées",
+      "outbound": "Sorties",
+      "net": "Net",
+      "revenueTitle": "Revenus par catégorie",
+      "revenueDescription": "Revenus mensuels par catégorie de produit",
+      "revenueLoading": "Chargement des revenus…",
+      "revenueError": "Impossible de charger les revenus.",
+      "retry": "Réessayer",
+      "revenueEmpty": "Aucune donnée de revenus disponible."
+    },
+    "inventory": {
+      "title": "Inventaire périodique",
+      "description": "Suivi des quantités théoriques et physiques",
+      "navigation": "Inventaires enregistrés",
+      "previous": "Inventaire précédent",
+      "next": "Inventaire suivant",
+      "current": "Inventaire",
+      "none": "Aucun inventaire",
+      "idLabel": "nº {{id}}",
+      "save": "Enregistrer les modifications",
+      "saving": "Enregistrement…",
+      "rectify": "Redresser",
+      "rectified": "Déjà redressé",
+      "pdf": "PDF",
+      "downloading": "Téléchargement…",
+      "importPdf": "Importer un PDF",
+      "delete": "Supprimer",
+      "deleting": "Suppression…",
+      "cancel": "Annuler",
+      "deleteTitle": "Supprimer cet inventaire ?",
+      "deleteText": "Vous allez supprimer l’inventaire « {{name}} » et ses données associées. Cette action est irréversible.",
+      "columns": {
+        "product": "Produit",
+        "variant": "Produit DV",
+        "theoretical": "Qté théorique",
+        "physical": "Qté physique",
+        "gap": "Écart"
+      },
+      "physicalLabel": "Quantité physique de {{name}}",
+      "empty": "Aucune donnée d’inventaire disponible.",
+      "unknownProduct": "Produit inconnu",
+      "gapStatus": {
+        "shortfall": "Manquant",
+        "surplus": "Excédent",
+        "match": "Conforme"
+      }
+    },
+    "dialogs": {
+      "upload": {
+        "title": "Importer un PDF d’inventaire",
+        "description": "Sélectionnez un PDF scanné : les quantités seront extraites automatiquement (OCR).",
+        "file": "Fichier PDF",
+        "selected": "Fichier : <strong>{{name}}</strong>",
+        "processing": "Extraction des quantités en cours… Veuillez patienter.",
+        "processingNote": "Cette opération peut prendre quelques minutes selon la taille du PDF.",
+        "cancel": "Annuler",
+        "submit": "Extraire les données",
+        "submitting": "Traitement…"
+      },
+      "prepare": {
+        "title": "Préparer un inventaire",
+        "description": "Donnez une description à cet inventaire pour le retrouver ensuite.",
+        "label": "Description",
+        "submit": "Préparer l’inventaire"
+      }
+    },
+    "toasts": {
+      "successTitle": "Succès",
+      "errorTitle": "Erreur",
+      "rectified": "Inventaire redressé.",
+      "rectifyFailed": "Échec du redressement.",
+      "deleted": "Inventaire supprimé.",
+      "deleteFailed": "Échec de la suppression.",
+      "pdfDownloaded": "PDF téléchargé.",
+      "pdfFailed": "Échec du téléchargement.",
+      "uploadReceivedTitle": "Document reçu",
+      "uploadReceived": "L’extraction est en attente. Vérifiez ensuite les quantités dans Traitements.",
+      "uploadFailed": "Échec de l’envoi.",
+      "pdfRequired": "Choisissez un fichier PDF.",
+      "quantitiesSaved": "Quantités enregistrées.",
+      "saveFailed": "Échec de l’enregistrement.",
+      "productDeleted": "Produit supprimé.",
+      "productDeleteFailed": "Impossible de supprimer le produit.",
+      "categoryCreated": "Catégorie « {{name}} » créée.",
+      "categoryUpdated": "Catégorie « {{name}} » modifiée.",
+      "inventoryPrepared": "Inventaire préparé.",
+      "inventoryFailed": "Échec de la préparation de l’inventaire.",
+      "exportTitle": "Exportation",
+      "exportEmpty": "Aucune donnée à exporter.",
+      "exported_one": "{{count}} produit exporté.",
+      "exported_other": "{{count}} produits exportés.",
+      "exportFailed": "Échec de l’export CSV."
     }
   }
 }

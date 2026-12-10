@@ -1,20 +1,16 @@
-
-
-import { Package, Search, Edit, Eye, Trash2, Filter, ChevronLeft, ChevronRight } from "lucide-react";
+import { Package, Edit, Eye, Trash2, Filter, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { SearchBar } from "@/components/ui/search-bar"
 import { TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-
-import { StockStatusFilter } from "@/hooks/useProducts";
-
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { RotateCcw } from "lucide-react"
-
 import { Label } from "@/components/ui/label"
+import { StockStatusFilter } from "@/hooks/useProducts";
+
 type Product = {
   id: number
   product_img: string | null
@@ -59,135 +55,140 @@ interface Props {
   totalCount: number;
   totalPages: number;
 }
+
+/** Status options of the filter, each with the dot colour of its pill. */
+const STATUS_OPTIONS = [
+  { value: "en_stock", dot: "bg-(--md-success)" },
+  { value: "stock_faible", dot: "bg-(--md-warning)" },
+  { value: "critique", dot: "bg-(--md-error)" },
+  { value: "rupture", dot: "bg-(--md-error)" },
+] as const
+
 export function ProductListPanel({ activeFilterCount, categories, currentPage, filterCategory, filterStatus, filterUnit, getStatusBadge, getVisiblePages, handleDeleteClick, handleEditProduct, handleExportCSV, handleResetFilters, handleViewDetails, hasNextPage, hasPreviousPage, products, searchTerm, setCurrentPage, setFilterCategory, setFilterStatus, setFilterUnit, setSearchTerm, setShowImportModal, statusLabel, totalCount, totalPages }: Props) {
+  const { t } = useTranslation()
+  const visiblePages = getVisiblePages()
+  const firstVisible = visiblePages[0]
+  const lastVisible = visiblePages[visiblePages.length - 1]
   return (<TabsContent value="inventory">
           <Card>
             <CardHeader>
-              <CardTitle>Liste des Produits</CardTitle>
-              <CardDescription>Gérez votre inventaire et visualisez les niveaux de stock</CardDescription>
+              <CardTitle>{t("products.list.title")}</CardTitle>
+              <CardDescription>{t("products.list.description")}</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-                <div className="relative w-full sm:w-auto flex-1">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    aria-label="Rechercher dans le catalogue"
-                    placeholder="Rechercher un produit ou une catégorie..."
-                    value={searchTerm}
-                    onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1) }}
-                    className="pl-10"
-                  />
-                </div>
+              <div className="mb-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+                <SearchBar
+                  className="min-w-0 flex-1"
+                  label={t("products.list.searchLabel")}
+                  placeholder={t("products.list.searchPlaceholder")}
+                  value={searchTerm}
+                  onValueChange={(value) => { setSearchTerm(value); setCurrentPage(1) }}
+                />
 
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button variant="outline" className="gap-2">
-                      <Filter className="h-4 w-4" />
-                      Filtrer
-                      {activeFilterCount > 0 && (
-                        <Badge variant="secondary" className="ml-1 px-1 h-5 min-w-5 justify-center">{activeFilterCount}</Badge>
-                      )}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-[min(20rem,calc(100vw-1rem))]">
-                    <div className="grid gap-4">
-                      <div className="space-y-2">
-                        <h4 className="font-medium leading-none">Filtres</h4>
-                        <p className="text-sm text-muted-foreground">Affinez votre liste de produits</p>
-                      </div>
-                      <div className="grid gap-2">
-                        <div className="grid gap-1">
-                          <Label htmlFor="category">Catégorie</Label>
-                          <Select value={filterCategory} onValueChange={(val) => { setFilterCategory(val); setCurrentPage(1) }}>
-                            <SelectTrigger id="category"><SelectValue placeholder="Toutes les catégories" /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="all">Toutes les catégories</SelectItem>
-                              {Object.entries(categories).map(([id, name]) => (
-                                <SelectItem key={id} value={id}>{name}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="grid gap-1">
-                          <Label htmlFor="unit">Unité</Label>
-                          <Input id="unit" placeholder="kg, pièces, litres..." value={filterUnit}
-                            onChange={(e) => { setFilterUnit(e.target.value); setCurrentPage(1) }} />
-                        </div>
-                        <div className="grid gap-1">
-                          <Label htmlFor="status">Statut stock</Label>
-                          <Select value={filterStatus} onValueChange={(val) => { setFilterStatus(val as StockStatusFilter); setCurrentPage(1) }}>
-                            <SelectTrigger id="status"><SelectValue placeholder="Tous les statuts" /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="all">Tous les statuts</SelectItem>
-                              <SelectItem value="en_stock">
-                                <span className="flex items-center gap-2"><span className="inline-block w-2 h-2 rounded-full bg-green-500" />En stock</span>
-                              </SelectItem>
-                              <SelectItem value="stock_faible">
-                                <span className="flex items-center gap-2"><span className="inline-block w-2 h-2 rounded-full bg-yellow-500" />Stock faible</span>
-                              </SelectItem>
-                              <SelectItem value="critique">
-                                <span className="flex items-center gap-2"><span className="inline-block w-2 h-2 rounded-full bg-orange-500" />Critique</span>
-                              </SelectItem>
-                              <SelectItem value="rupture">
-                                <span className="flex items-center gap-2"><span className="inline-block w-2 h-2 rounded-full bg-red-500" />Rupture</span>
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                      <Button variant="ghost" className="w-full gap-2 text-muted-foreground hover:text-foreground" onClick={handleResetFilters}>
-                        <RotateCcw className="h-4 w-4" />Réinitialiser les filtres
+                <div className="flex flex-wrap gap-2">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outlined" aria-label={activeFilterCount > 0 ? `${t("products.list.filter")} (${t("products.list.activeFilters", { count: activeFilterCount })})` : undefined}>
+                        <Filter className="h-4 w-4" />
+                        {t("products.list.filter")}
+                        {activeFilterCount > 0 && (
+                          <span aria-hidden="true" className="ml-1 inline-grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-xs font-semibold text-primary-foreground">{activeFilterCount}</span>
+                        )}
                       </Button>
-                    </div>
-                  </PopoverContent>
-                </Popover>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[min(20rem,calc(100vw-1rem))]">
+                      <div className="grid gap-4">
+                        <div className="space-y-1">
+                          <h2 className="font-medium leading-none">{t("products.list.filtersTitle")}</h2>
+                          <p className="text-sm text-muted-foreground">{t("products.list.filtersText")}</p>
+                        </div>
+                        <div className="grid gap-3">
+                          <div className="grid gap-1">
+                            <Label htmlFor="category">{t("products.list.category")}</Label>
+                            <Select value={filterCategory} onValueChange={(val) => { setFilterCategory(val); setCurrentPage(1) }}>
+                              <SelectTrigger id="category"><SelectValue placeholder={t("products.list.allCategories")} /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="all">{t("products.list.allCategories")}</SelectItem>
+                                {Object.entries(categories).map(([id, name]) => (
+                                  <SelectItem key={id} value={id}>{name}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="grid gap-1">
+                            <Label htmlFor="unit">{t("products.list.unit")}</Label>
+                            <Input id="unit" placeholder={t("products.list.unitPlaceholder")} value={filterUnit}
+                              onChange={(e) => { setFilterUnit(e.target.value); setCurrentPage(1) }} />
+                          </div>
+                          <div className="grid gap-1">
+                            <Label htmlFor="status">{t("products.list.stockStatus")}</Label>
+                            <Select value={filterStatus} onValueChange={(val) => { setFilterStatus(val as StockStatusFilter); setCurrentPage(1) }}>
+                              <SelectTrigger id="status"><SelectValue placeholder={t("products.list.allStatuses")} /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="all">{t("products.list.allStatuses")}</SelectItem>
+                                {STATUS_OPTIONS.map(option => (
+                                  <SelectItem key={option.value} value={option.value}>
+                                    <span className="flex items-center gap-2"><span aria-hidden="true" className={`inline-block h-2 w-2 rounded-full ${option.dot}`} />{statusLabel[option.value]}</span>
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        <Button variant="text" className="w-full" onClick={handleResetFilters}>
+                          <RotateCcw className="h-4 w-4" />{t("products.list.resetFilters")}
+                        </Button>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
 
-                <Button variant="outline" className="gap-2" onClick={() => setShowImportModal(true)}>Importer</Button>
-                <Button variant="outline" className="gap-2" onClick={handleExportCSV}>Exporter</Button>
+                  <Button variant="outlined" onClick={() => setShowImportModal(true)}>{t("products.list.import")}</Button>
+                  <Button variant="outlined" onClick={handleExportCSV}>{t("products.list.export")}</Button>
+                </div>
               </div>
 
-              <div className="ops-ledger-scroller rounded-md border" role="region" tabIndex={0} aria-label="Catalogue des produits">
+              <div className="ops-ledger-scroller rounded-md border" role="region" tabIndex={0} aria-label={t("products.list.tableLabel")}>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Produit</TableHead>
-                      <TableHead>Catégorie</TableHead>
-                      <TableHead>Prix</TableHead>
-                      <TableHead>Quantité</TableHead>
-                      <TableHead>Unité</TableHead>
-                      <TableHead>Statut</TableHead>
-                      <TableHead>Actions</TableHead>
+                      <TableHead>{t("products.list.columns.product")}</TableHead>
+                      <TableHead>{t("products.list.columns.category")}</TableHead>
+                      <TableHead className="text-right">{t("products.list.columns.price")}</TableHead>
+                      <TableHead className="text-right">{t("products.list.columns.quantity")}</TableHead>
+                      <TableHead>{t("products.list.columns.unit")}</TableHead>
+                      <TableHead>{t("products.list.columns.status")}</TableHead>
+                      <TableHead><span className="sr-only">{t("products.list.columns.actions")}</span></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {products.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                          Aucun produit{filterStatus !== "all" ? ` avec le statut "${statusLabel[filterStatus]}"` : ""} trouvé
+                        <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
+                          {filterStatus !== "all" ? t("products.list.emptyWithStatus", { status: statusLabel[filterStatus] }) : t("products.list.empty")}
                         </TableCell>
                       </TableRow>
                     ) : products.map((product) => (
-                      <TableRow key={product.id} onClick={() => handleViewDetails(String(product.id))} className="cursor-pointer hover:bg-muted/50 transition-colors">
+                      <TableRow key={product.id} onClick={() => handleViewDetails(String(product.id))} className="cursor-pointer transition-colors hover:bg-muted/50">
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
                               {product.product_img
-                                ? <img src={product.product_img} alt={product.name} className="h-8 w-8 rounded-lg object-cover" />
-                                : <Package className="h-4 w-4 text-muted-foreground" />}
+                                ? <img src={product.product_img} alt="" className="h-8 w-8 rounded-lg object-cover" />
+                                : <Package aria-hidden="true" className="h-4 w-4 text-muted-foreground" />}
                             </div>
                             <p className="font-medium">{product.name}</p>
                           </div>
                         </TableCell>
-                        <TableCell>{product.category ? (categories[product.category] || "Catégorie inconnue") : "Non catégorisé"}</TableCell>
-                        <TableCell>{parseFloat(product.price).toLocaleString()} Ariary</TableCell>
-                        <TableCell>{product.current_stock}</TableCell>
+                        <TableCell>{product.category ? (categories[product.category] || t("products.list.unknownCategory")) : t("products.list.uncategorized")}</TableCell>
+                        <TableCell className="text-right tabular-nums">{t("products.list.price", { price: parseFloat(product.price).toLocaleString('fr-FR') })}</TableCell>
+                        <TableCell className="text-right tabular-nums">{product.current_stock}</TableCell>
                         <TableCell>{product.unite_mesure || "—"}</TableCell>
                         <TableCell>{getStatusBadge(product.current_stock, product.stock_threshold)}</TableCell>
                         <TableCell>
-                          <div className="flex items-center gap-3">
-                            <Button type="button" variant="ghost" size="icon" aria-label={`Voir ${product.name}`} onClick={(e) => { e.stopPropagation(); handleViewDetails(String(product.id)) }}><Eye /></Button>
-                            <Button type="button" variant="ghost" size="icon" aria-label={`Modifier ${product.name}`} onClick={(e) => { e.stopPropagation(); handleEditProduct(product) }}><Edit /></Button>
-                            <Button type="button" variant="ghost" size="icon" className="text-destructive" aria-label={`Supprimer ${product.name}`} onClick={(e) => { e.stopPropagation(); handleDeleteClick(product) }}><Trash2 /></Button>
+                          <div className="flex items-center gap-1">
+                            <Button type="button" variant="text" size="icon" aria-label={t("products.list.view", { name: product.name })} onClick={(e) => { e.stopPropagation(); handleViewDetails(String(product.id)) }}><Eye /></Button>
+                            <Button type="button" variant="text" size="icon" aria-label={t("products.list.edit", { name: product.name })} onClick={(e) => { e.stopPropagation(); handleEditProduct(product) }}><Edit /></Button>
+                            <Button type="button" variant="text" size="icon" className="text-destructive" aria-label={t("products.list.delete", { name: product.name })} onClick={(e) => { e.stopPropagation(); handleDeleteClick(product) }}><Trash2 /></Button>
                           </div>
                         </TableCell>
                       </TableRow>
@@ -196,46 +197,45 @@ export function ProductListPanel({ activeFilterCount, categories, currentPage, f
                 </Table>
               </div>
 
-              {/* ✅ Pagination avec numéros de pages + ellipses */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <nav aria-label={t("products.list.pagination")} className="mt-4 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-muted-foreground">
-                  Page <span className="font-medium">{currentPage}</span> sur{" "}
-                  <span className="font-medium">{totalPages}</span> · {totalCount} produit{totalCount > 1 ? 's' : ''}
-                  {filterStatus !== "all" && <> · filtre : <strong>{statusLabel[filterStatus]}</strong></>}
+                  <Trans i18nKey="products.list.summary" count={totalCount} values={{ page: currentPage, total: totalPages, count: totalCount }}
+                    components={{ strong: <span className="font-medium text-foreground" /> }} />
+                  {filterStatus !== "all" && <> · <Trans i18nKey="products.list.filteredBy" values={{ status: statusLabel[filterStatus] }} components={{ strong: <strong className="text-foreground" /> }} /></>}
                 </p>
                 <div className="flex items-center gap-1">
-                  <Button variant="outline" size="sm" onClick={() => setCurrentPage(currentPage - 1)} disabled={!hasPreviousPage} className="h-8 w-8 p-0">
+                  <Button variant="outlined" size="sm" onClick={() => setCurrentPage(currentPage - 1)} disabled={!hasPreviousPage} className="h-9 w-9 p-0" aria-label={t("products.list.previous")}>
                     <ChevronLeft className="h-4 w-4" />
                   </Button>
 
-                  {/* Première page + ellipse */}
-                  {getVisiblePages()[0] > 1 && (
+                  {firstVisible > 1 && (
                     <>
-                      <Button variant="outline" size="sm" onClick={() => setCurrentPage(1)} className="h-8 w-8 p-0 text-xs">1</Button>
-                      {getVisiblePages()[0] > 2 && <span className="px-1 text-muted-foreground text-sm">…</span>}
+                      <Button variant="outlined" size="sm" onClick={() => setCurrentPage(1)} className="h-9 w-9 p-0 text-xs" aria-label={t("products.list.goTo", { page: 1 })}>1</Button>
+                      {firstVisible > 2 && <span aria-hidden="true" className="px-1 text-sm text-muted-foreground">…</span>}
                     </>
                   )}
 
-                  {getVisiblePages().map(page => (
-                    <Button key={page} variant={page === currentPage ? "default" : "outline"} size="sm"
-                      onClick={() => setCurrentPage(page)} className="h-8 w-8 p-0 text-xs">
+                  {visiblePages.map(page => (
+                    <Button key={page} variant={page === currentPage ? "filled" : "outlined"} size="sm"
+                      onClick={() => setCurrentPage(page)} className="h-9 w-9 p-0 text-xs"
+                      aria-label={t("products.list.goTo", { page })}
+                      aria-current={page === currentPage ? "page" : undefined}>
                       {page}
                     </Button>
                   ))}
 
-                  {/* Dernière page + ellipse */}
-                  {getVisiblePages()[getVisiblePages().length - 1] < totalPages && (
+                  {lastVisible < totalPages && (
                     <>
-                      {getVisiblePages()[getVisiblePages().length - 1] < totalPages - 1 && <span className="px-1 text-muted-foreground text-sm">…</span>}
-                      <Button variant="outline" size="sm" onClick={() => setCurrentPage(totalPages)} className="h-8 w-8 p-0 text-xs">{totalPages}</Button>
+                      {lastVisible < totalPages - 1 && <span aria-hidden="true" className="px-1 text-sm text-muted-foreground">…</span>}
+                      <Button variant="outlined" size="sm" onClick={() => setCurrentPage(totalPages)} className="h-9 w-9 p-0 text-xs" aria-label={t("products.list.goTo", { page: totalPages })}>{totalPages}</Button>
                     </>
                   )}
 
-                  <Button variant="outline" size="sm" onClick={() => setCurrentPage(currentPage + 1)} disabled={!hasNextPage} className="h-8 w-8 p-0">
+                  <Button variant="outlined" size="sm" onClick={() => setCurrentPage(currentPage + 1)} disabled={!hasNextPage} className="h-9 w-9 p-0" aria-label={t("products.list.next")}>
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 </div>
-              </div>
+              </nav>
             </CardContent>
           </Card>
         </TabsContent>);

@@ -45,6 +45,13 @@
     --md-on-warning: hsl(28 85% 16%);
     --md-prediction: hsl(252 58% 54%);
     --md-on-prediction: hsl(0 0% 100%);
+    /* Tinted status containers: pills, inline notices */
+    --md-error-container: hsl(14 70% 92%);
+    --md-on-error-container: hsl(7 58% 33%);
+    --md-warning-container: hsl(36 70% 90%);
+    --md-on-warning-container: hsl(31 69% 26%);
+    --md-success-container: hsl(150 32% 90%);
+    --md-on-success-container: hsl(158 70% 20%);
 
     /* Brand ink: headings, active tabs, product links, metric icons */
     --md-brand-ink: #184942;
@@ -190,6 +197,12 @@
     --md-on-warning: hsl(28 85% 12%);
     --md-prediction: hsl(252 85% 80%);
     --md-on-prediction: hsl(252 60% 18%);
+    --md-error-container: hsl(4 42% 22%);
+    --md-on-error-container: hsl(6 90% 88%);
+    --md-warning-container: hsl(34 42% 20%);
+    --md-on-warning-container: hsl(40 90% 80%);
+    --md-success-container: hsl(155 32% 18%);
+    --md-on-success-container: hsl(148 55% 82%);
 
     --md-shadow-soft: 0 1px 3px 0 hsl(0 0% 0% / 0.45), 0 1px 2px 0 hsl(0 0% 0% / 0.3);
   }

@@ -1,16 +1,18 @@
 import { z } from "zod";
 import { ADMIN_PASSWORD_MIN_LENGTH } from "../admin-portal";
 
-// Schema for login form validation
+export const LOGIN_PASSWORD_MIN_LENGTH = 6;
+
+// Schema for login form validation. Messages are i18n keys (login.validation), translated on display.
 export const loginSchema = z.object({
   email: z
     .string()
-    .min(1, "L'adresse e-mail est requise")
-    .email("Format d'e-mail invalide"),
+    .min(1, "login.validation.emailRequired")
+    .email("login.validation.emailInvalid"),
   password: z
     .string()
-    .min(1, "Le mot de passe est requis")
-    .min(6, "Le mot de passe doit contenir au moins 6 caractères"),
+    .min(1, "login.validation.passwordRequired")
+    .min(LOGIN_PASSWORD_MIN_LENGTH, "login.validation.passwordTooShort"),
 });
 
 export type LoginFormData = z.infer<typeof loginSchema>;
