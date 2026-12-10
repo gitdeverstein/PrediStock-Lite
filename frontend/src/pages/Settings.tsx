@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { OperationsHeading } from "@/components/operations/OperationsUI"
+import { ThemeToggle } from "@/components/ui/theme-toggle"
 
 export default function Settings() {
   const { t } = useTranslation()
@@ -112,6 +113,11 @@ export default function Settings() {
             <CardDescription>{t("settingsPage.appearance.description")}</CardDescription>
           </CardHeader>
           <CardContent>
+            <div className="mb-6 space-y-2">
+              <p className="text-sm font-medium" aria-hidden="true">{t("ui.theme.label")}</p>
+              <ThemeToggle />
+              <p className="text-xs text-muted-foreground">{t("settingsPage.appearance.themeHint")}</p>
+            </div>
             <form className="space-y-5" onSubmit={e => { e.preventDefault(); saveAppearance() }}>
               <fieldset className="space-y-2">
                 <legend className="mb-2 text-sm font-medium">{t("settingsPage.appearance.accent")}</legend>

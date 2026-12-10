@@ -12,11 +12,11 @@ export const LEGACY_SETTINGS_KEY = "predistock-settings"
 export const DARK_COLOR_SCHEME_QUERY = "(prefers-color-scheme: dark)"
 
 /**
- * The dark palette exists but is not offered until every screen has been checked with it.
- * While false, every preference resolves to light, including "system" on a dark OS.
+ * Dark theme switch. Every screen was checked with the dark palette before it shipped; setting it
+ * back to false resolves every preference to light (including "system" on a dark OS) and hides the picker.
  * index.html repeats this value in its anti-flash script; tests/theme.test.cjs keeps them equal.
  */
-export const DARK_THEME_ENABLED = false
+export const DARK_THEME_ENABLED = true
 
 const PREFERENCES: readonly ThemePreference[] = ["light", "dark", "system"]
 

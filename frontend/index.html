@@ -11,7 +11,7 @@
       // Anti-flash: set the resolved theme before the first paint. Mirrors src/lib/theme.ts
       // (THEME_STORAGE_KEY, legacy darkMode, DARK_THEME_ENABLED); tests/theme.test.cjs keeps them equal.
       (function () {
-        var darkEnabled = false;
+        var darkEnabled = true;
         var theme = "light";
         try {
           var preference = localStorage.getItem("predistock:theme");

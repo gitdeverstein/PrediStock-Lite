@@ -8,26 +8,16 @@ import "@/operations.css"
 import { Eye, EyeOff, AlertCircle, Moon, Sun, PackageCheck, TrendingUp, ShieldCheck, LoaderCircle } from "lucide-react";
 import { LoginData } from "@/types/login"
 import { useAuth } from "@/contexts/AuthContext"
+import { useTheme } from "@/hooks/useTheme"
 import { LOGIN_PASSWORD_MIN_LENGTH, loginSchema, type LoginFormData } from "@/lib/validations/auth"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import predistockLogo from "@/image/predistock.png";
 
-// The login page keeps its own light/dark switch until the application-wide dark theme ships.
-const LOGIN_THEME_KEY = "predistock:login-theme";
-type LoginTheme = "light" | "dark";
-
-function readLoginTheme(): LoginTheme {
-  try {
-    return window.localStorage.getItem(LOGIN_THEME_KEY) === "dark" ? "dark" : "light";
-  } catch {
-    return "light";
-  }
-}
-
 export default function Connexion() {
   const { t } = useTranslation()
-  const [theme, setTheme] = useState<LoginTheme>(readLoginTheme)
+  // The quick switch shares the application theme, so the choice made here carries into the app.
+  const { resolvedTheme: theme, setPreference } = useTheme()
   const isDark = theme === "dark"
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -37,13 +27,8 @@ export default function Connexion() {
   const { login } = useAuth()
 
   const toggleTheme = () => {
-    const nextTheme = isDark ? "light" : "dark"
-    setTheme(nextTheme)
-    try {
-      window.localStorage.setItem(LOGIN_THEME_KEY, nextTheme)
-    } catch {
-      // The toggle still works when browser storage is unavailable.
-    }
+    // Applies even when browser storage is unavailable; it then lasts for this session only.
+    setPreference(isDark ? "light" : "dark")
   }
 
   const {

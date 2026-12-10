@@ -1141,7 +1141,8 @@
         "green": "Green",
         "purple": "Purple",
         "orange": "Orange"
-      }
+      },
+      "themeHint": "Applies immediately. “System” follows your device setting."
     }
   },
   "suppliers": {

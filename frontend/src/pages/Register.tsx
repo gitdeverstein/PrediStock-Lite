@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
+import { useTheme } from "@/hooks/useTheme"
 import { useForm, type UseFormRegisterReturn } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AlertCircle, ArrowLeft, Eye, EyeOff, LoaderCircle, ShieldCheck, UserCog, UserRound } from "lucide-react"
@@ -63,6 +64,7 @@ function PasswordInput({ id, autoComplete, error, hint, registration, showLabel,
 
 export default function Register() {
   const { t } = useTranslation()
+  const { resolvedTheme } = useTheme()
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const navigate = useNavigate()
@@ -134,7 +136,7 @@ export default function Register() {
         </div>
         <p className="text-sm">{t("login.workspace")}</p>
       </aside>
-      <main className="ops-auth-main" data-login-theme="light">
+      <main className="ops-auth-main" data-login-theme={resolvedTheme}>
         <section className="ops-surface ops-auth-card" aria-labelledby="register-title">
           <Link to="/" className="mb-4 inline-flex min-h-6 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />

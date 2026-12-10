@@ -43,12 +43,15 @@ test('writing reports blocked storage instead of throwing', () => {
   assert.equal(theme.writeThemePreference(null, 'dark'), false);
 });
 
-test('dark stays off until enabled; once enabled, system follows the OS', () => {
-  assert.equal(theme.DARK_THEME_ENABLED, false);
+test('dark ships: every preference is offered, system follows the OS, and the off switch still forces light', () => {
+  assert.equal(theme.DARK_THEME_ENABLED, true);
+  assert.deepEqual(theme.availablePreferences(), ['light', 'dark', 'system']);
+  assert.equal(theme.resolveTheme('system', true), 'dark');
+  assert.equal(theme.resolveTheme('dark', false), 'dark');
   for (const preference of ['light', 'dark', 'system']) {
-    for (const systemDark of [false, true]) assert.equal(theme.resolveTheme(preference, systemDark), 'light');
+    for (const systemDark of [false, true]) assert.equal(theme.resolveTheme(preference, systemDark, false), 'light');
   }
-  assert.deepEqual(theme.availablePreferences(), ['light']);
+  assert.deepEqual(theme.availablePreferences(false), ['light']);
   assert.deepEqual(theme.availablePreferences(true), ['light', 'dark', 'system']);
   assert.equal(theme.resolveTheme('system', true, true), 'dark');
   assert.equal(theme.resolveTheme('system', false, true), 'light');
@@ -83,7 +86,7 @@ test('the anti-flash script in index.html runs before the bundle and agrees with
     { 'predistock:theme': 'neon' }, { 'predistock-settings': '{"darkMode":true}' }, { 'predistock-settings': '{broken' },
   ];
   for (const darkEnabled of [false, true]) {
-    const script = inline.replace('var darkEnabled = false;', `var darkEnabled = ${darkEnabled};`);
+    const script = inline.replace(/var darkEnabled = (?:true|false);/, `var darkEnabled = ${darkEnabled};`);
     for (const entries of cases) {
       for (const systemDark of [false, true]) {
         const expected = theme.resolveTheme(theme.readThemePreference(memoryStorage(entries)), systemDark, darkEnabled);

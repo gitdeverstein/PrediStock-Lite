@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from "react-router-dom"
 import { useForm, type UseFormRegisterReturn } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useTranslation } from "react-i18next"
+import { useTheme } from "@/hooks/useTheme"
 import { AlertCircle, CheckCircle2, Eye, EyeOff, KeyRound, ShieldCheck, Users } from "lucide-react"
 import "@/operations.css"
 import predistockLogo from "@/image/predistock.png"
@@ -114,6 +115,7 @@ function PasswordInput({ id, autoComplete, autoFocus, error, hint, registration,
 export default function AdminPortal() {
   useNoIndex()
   const { t } = useTranslation()
+  const { resolvedTheme } = useTheme()
   const navigate = useNavigate()
   const { user, sessionStatus, adminLogin, logout } = useAuth()
   const [portal, setPortal] = useState<PortalState>("checking")
@@ -338,7 +340,7 @@ export default function AdminPortal() {
         </div>
         <p className="text-sm">{t("adminPortal.eyebrow")}</p>
       </aside>
-      <main className="ops-auth-main" data-login-theme="light">
+      <main className="ops-auth-main" data-login-theme={resolvedTheme}>
         <section className="ops-surface ops-auth-card" aria-labelledby="admin-portal-title">
           <div className="ops-heading mb-4" data-enter>
             <div>
