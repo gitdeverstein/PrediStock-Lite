@@ -5,7 +5,7 @@ import { InventoryPanel } from '@/components/products/InventoryPanel';
 import { useState, useCallback, useEffect, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { categoryAPI } from '@/services/api'
-import { Package, Plus, BarChart3, Boxes, AlertTriangle, LoaderCircle } from "lucide-react";
+import { Package, Plus, BarChart3, Boxes, LoaderCircle } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { ProductForm } from "@/components/ProductForm"
-import { OperationsHeading, OperationsMetric } from "@/components/operations/OperationsUI"
+import { OperationsHeading, OperationsMetric, StockAlertsMetric } from "@/components/operations/OperationsUI"
 
 
 import DeleteConfirmationModal from "@/components/DeleteConfirmationModal"
@@ -77,25 +77,7 @@ const MetricCardsStats = ({ stats }: { stats: ProductStats }) => {
         note={t("products.metrics.outOfStockShare", { share })}
         icon={<BarChart3 />}
       />
-      <div className="ops-metric">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="text-sm font-medium text-muted-foreground">{t("products.metrics.alertsTitle")}</p>
-            <p className="text-xs text-muted-foreground">{t("products.metrics.alertsSubtitle")}</p>
-          </div>
-          <span aria-hidden="true" className="ops-metric-icon" data-tone="warning"><AlertTriangle /></span>
-        </div>
-        <dl className="grid grid-cols-2 gap-2">
-          <div className="rounded-lg bg-(--md-warning-container) px-3 py-2 text-(--md-on-warning-container)">
-            <dt className="text-xs font-medium">{t("products.metrics.low")}</dt>
-            <dd className="ops-number">{stats.total_stock_faible ?? 0}</dd>
-          </div>
-          <div className="rounded-lg bg-(--md-error-container) px-3 py-2 text-(--md-on-error-container)">
-            <dt className="text-xs font-medium">{t("products.metrics.critical")}</dt>
-            <dd className="ops-number">{stats.total_stock_critique ?? 0}</dd>
-          </div>
-        </dl>
-      </div>
+      <StockAlertsMetric low={stats.total_stock_faible ?? 0} critical={stats.total_stock_critique ?? 0} />
     </div>
   )
 }

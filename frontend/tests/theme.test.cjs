@@ -132,6 +132,7 @@ const TEXT = [
   ['on-success', 'success'], ['on-warning', 'warning'], ['on-prediction', 'prediction'],
   ['on-error-container', 'error-container'], ['on-warning-container', 'warning-container'], ['on-success-container', 'success-container'],
   ['success', 'surface-container-low'], ['prediction', 'surface-container-low'], ['error', 'surface-container-low'],
+  ['success', 'surface'], ['error', 'surface'],
   ['brand-ink', 'surface'], ['brand-ink', 'surface-container-low'], ['brand-ink', 'brand-ink-container'],
   ['nav-on-surface', 'nav-surface'], ['nav-label', 'nav-surface'], ['nav-on-active', 'nav-active'],
 ];

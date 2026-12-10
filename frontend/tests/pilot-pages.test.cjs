@@ -1,4 +1,4 @@
-// Pilot pages (Login, Dashboard, Products): labels come from the locales, colours from the tokens.
+// Migrated pages (Login, Dashboard, Products, Stock): labels come from the locales, colours from the tokens.
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const fs = require("node:fs")
@@ -17,6 +17,12 @@ const PILOT_FILES = [
   "src/components/products/InventoryPanel.tsx",
   "src/components/operations/RecentMovements.tsx",
   "src/components/operations/OperationsUI.tsx",
+  "src/pages/Stock.tsx",
+  "src/components/stock/StockInventoryPanel.tsx",
+  "src/components/stock/StockProductPanel.tsx",
+  "src/components/stock/StockHistoryPanel.tsx",
+  "src/components/stock/StockLevelsPanel.tsx",
+  "src/components/stock/StockAlertsPanel.tsx",
 ]
 
 /** Resolve a dotted key, accepting i18next plural forms (key_one, key_other). */
@@ -56,6 +62,8 @@ test("template keys resolve for every value they can take", () => {
     ...["shortfall", "surplus", "match"].map((key) => `products.inventory.gapStatus.${key}`),
     ...["product", "category", "price", "quantity", "status"].map((key) => `products.list.columns.${key}`),
     ...["IN", "OUT", "RETURN", "SCRAP", "ADJUSTMENT", "ALLOCATION"].map((key) => `movements.types.${key}`),
+    ...["IN", "OUT", "ADJUSTMENT", "RETURN", "SCRAP"].map((key) => `stock.history.types.${key}`),
+    ...["rupture", "critical", "warning", "inStock"].map((key) => `stock.status.${key}`),
   ]
   for (const key of expansions) {
     for (const [name, locale] of Object.entries(locales)) assert.equal(typeof resolve(locale, key), "string", `"${key}" missing in ${name}`)
@@ -75,6 +83,16 @@ test("pilot pages use theme tokens, not hard-coded palette colours", () => {
     const source = read(file)
     assert.doesNotMatch(source, palette, `${file} uses a Tailwind palette colour`)
     assert.doesNotMatch(source, /#[0-9a-fA-F]{6}\b|rgba?\(/, `${file} uses a literal colour`)
+  }
+})
+
+test("migrated files carry no hard-coded French in text nodes or labelling attributes", () => {
+  const textNode = />[^<>{}\n]*[À-ÿ][^<>{}\n]*</
+  const attribute = /\b(?:aria-label|placeholder|title)="[^"]*[À-ÿ][^"]*"/
+  for (const file of PILOT_FILES.filter((name) => name.endsWith(".tsx"))) {
+    const source = read(file)
+    assert.doesNotMatch(source, textNode, `${file} has a French text node`)
+    assert.doesNotMatch(source, attribute, `${file} has a French label attribute`)
   }
 })
 

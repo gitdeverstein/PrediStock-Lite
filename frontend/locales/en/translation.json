@@ -74,6 +74,17 @@
       "light": "Light",
       "dark": "Dark",
       "system": "System"
+    },
+    "pager": {
+      "previous": "Previous page",
+      "next": "Next page",
+      "goTo": "Page {{page}}"
+    },
+    "alertsMetric": {
+      "title": "Stock alerts",
+      "subtitle": "Products below threshold",
+      "low": "Low",
+      "critical": "Critical"
     }
   },
   "shell": {
@@ -280,11 +291,7 @@
       "references": "Products",
       "units": "Units in stock",
       "outOfStock": "Out-of-stock products",
-      "outOfStockShare": "{{share}}% of the catalogue",
-      "alertsTitle": "Stock alerts",
-      "alertsSubtitle": "Products below threshold",
-      "low": "Low",
-      "critical": "Critical"
+      "outOfStockShare": "{{share}}% of the catalogue"
     },
     "status": {
       "all": "All",
@@ -459,6 +466,191 @@
       "exported_one": "{{count}} product exported.",
       "exported_other": "{{count}} products exported.",
       "exportFailed": "CSV export failed."
+    }
+  },
+  "stock": {
+    "title": "Stock",
+    "description": "Check quantities, find a movement and spot items below threshold.",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "unknownProduct": "Unknown product",
+    "units_one": "{{value}} unit",
+    "units_other": "{{value}} units",
+    "views": {
+      "label": "Stock views",
+      "inventory": "Inventory",
+      "movements": "Movements",
+      "levels": "Levels",
+      "alerts": "Alerts"
+    },
+    "movementViews": {
+      "label": "Movement details",
+      "products": "Products",
+      "history": "History"
+    },
+    "metrics": {
+      "label": "Stock indicators",
+      "categories": "Categories",
+      "catalogueCount_one": "{{count}} product in the catalogue",
+      "catalogueCount_other": "{{count}} products in the catalogue",
+      "catalogueUnavailable": "Product count unavailable",
+      "alertsNote": "{{rupture}} out of stock · {{share}} % below threshold",
+      "alertsUnavailable": "Indicators unavailable",
+      "outOfStock": "Out of stock",
+      "outOfStockShare": "{{share}} % of the catalogue",
+      "outOfStockHint": "Zero stock",
+      "value": "Stock value",
+      "valueUnavailable": "Value unavailable",
+      "valueComputed": "Computed from the full catalogue"
+    },
+    "status": {
+      "rupture": "Out of stock",
+      "critical": "Critical",
+      "warning": "Low stock",
+      "low": "To watch",
+      "normal": "Normal",
+      "inStock": "In stock"
+    },
+    "inventory": {
+      "title": "Stock by product",
+      "description": "Quantity and status from the catalogue.",
+      "search": "Search",
+      "searchPlaceholder": "Name or SKU",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "category": "Category",
+      "allCategories": "All categories",
+      "clearFilters": "Clear filters",
+      "error": "Unable to load the catalogue.",
+      "loading": "Loading the catalogue…",
+      "count_one": "{{count}} product",
+      "count_other": "{{count}} products",
+      "empty": "No product matches these filters.",
+      "columns": {
+        "product": "Product",
+        "category": "Category",
+        "quantity": "Quantity",
+        "threshold": "Threshold",
+        "status": "Status"
+      },
+      "pagination": "Inventory pagination"
+    },
+    "movementList": {
+      "title": "Products with movements",
+      "description": "Open a product to see its movements.",
+      "search": "Search a product with movements",
+      "searchPlaceholder": "Product or variant",
+      "import": "Import",
+      "export": "Export",
+      "columns": {
+        "product": "Product",
+        "in": "In",
+        "out": "Out",
+        "last": "Last movement",
+        "lastDate": "Date",
+        "variants": "Variants"
+      },
+      "toggle": "Movements of {{name}}",
+      "loading": "Loading products…",
+      "empty": "No product with movements.",
+      "noMovement": "No movement recorded for this product.",
+      "count_one": "{{count}} product with movements",
+      "count_other": "{{count}} products with movements",
+      "error": "Unable to load products or their movements."
+    },
+    "history": {
+      "title": "Movement history",
+      "description": "Every stock entry and exit.",
+      "search": "Search the history",
+      "searchPlaceholder": "Product, reference or reason",
+      "type": "Movement type",
+      "types": {
+        "all": "All movements",
+        "IN": "Entries",
+        "OUT": "Exits",
+        "ADJUSTMENT": "Adjustments",
+        "RETURN": "Returns",
+        "SCRAP": "Scrap"
+      },
+      "export": "Export",
+      "columns": {
+        "date": "Date",
+        "product": "Product",
+        "type": "Type",
+        "quantity": "Quantity",
+        "reference": "Reference",
+        "reason": "Reason",
+        "author": "Author"
+      },
+      "loading": "Loading movements…",
+      "error": "Unable to load movements.",
+      "empty": "No matching movement.",
+      "summary_one": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} movement",
+      "summary_other": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} movements",
+      "pagination": "History pagination"
+    },
+    "levels": {
+      "error": "Unable to load stock levels.",
+      "loading": "Loading stock levels…",
+      "trendTitle": "Stock level trend",
+      "trendDescription": "How stock levels change over time",
+      "trendSeries": "Stock level",
+      "trendEmpty": "No threshold history available.",
+      "categoryTitle": "Stock by category",
+      "categoryDescription": "Current stock (quantity) grouped by category",
+      "categorySeries": "Stock (quantity)",
+      "categoryEmpty": "No stock data available.",
+      "detailTitle": "Breakdown by category",
+      "detailDescription": "Total stock (quantity) per category",
+      "columns": {
+        "category": "Category",
+        "stock": "Total stock",
+        "products": "Products",
+        "value": "Estimated value"
+      },
+      "products_one": "{{count}} product",
+      "products_other": "{{count}} products"
+    },
+    "alerts": {
+      "title": "Low stock alerts",
+      "description": "Products out of stock, critical (≤ 25 % of threshold) or low (25 to 50 %).",
+      "search": "Search the alerts",
+      "searchPlaceholder": "Product name",
+      "columns": {
+        "product": "Product",
+        "stock": "Current stock",
+        "threshold": "Threshold",
+        "share": "% of threshold",
+        "status": "Status",
+        "action": "Suggested action"
+      },
+      "loading": "Loading alerts…",
+      "error": "Unable to load alerts.",
+      "empty": "No product out of stock, critical or low.",
+      "orderAtLeast_one": "Order at least {{count}} unit",
+      "orderAtLeast_other": "Order at least {{count}} units",
+      "order_one": "Order {{count}} unit",
+      "order_other": "Order {{count}} units",
+      "summary_one": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} product",
+      "summary_other": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} products",
+      "breakdown": "{{rupture}} out of stock · {{critical}} critical · {{warning}} low",
+      "pagination": "Alerts pagination"
+    },
+    "toasts": {
+      "errorTitle": "Error",
+      "nothingToExport": "Nothing to export.",
+      "exportErrorTitle": "Export error",
+      "exportError": "The CSV export failed."
+    },
+    "csv": {
+      "product": "Product",
+      "quantity": "Quantity",
+      "date": "Date",
+      "variants": "Variants",
+      "type": "Type",
+      "reference": "Reference",
+      "reason": "Reason",
+      "author": "Author"
     }
   }
 }

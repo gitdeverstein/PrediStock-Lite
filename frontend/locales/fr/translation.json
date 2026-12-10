@@ -74,6 +74,17 @@
       "light": "Clair",
       "dark": "Sombre",
       "system": "Système"
+    },
+    "pager": {
+      "previous": "Page précédente",
+      "next": "Page suivante",
+      "goTo": "Page {{page}}"
+    },
+    "alertsMetric": {
+      "title": "Alertes stock",
+      "subtitle": "Produits sous le seuil",
+      "low": "Faible",
+      "critical": "Critique"
     }
   },
   "shell": {
@@ -280,11 +291,7 @@
       "references": "Références",
       "units": "Unités en stock",
       "outOfStock": "Produits en rupture",
-      "outOfStockShare": "{{share}} % du catalogue",
-      "alertsTitle": "Alertes stock",
-      "alertsSubtitle": "Produits sous le seuil",
-      "low": "Faible",
-      "critical": "Critique"
+      "outOfStockShare": "{{share}} % du catalogue"
     },
     "status": {
       "all": "Tous",
@@ -459,6 +466,191 @@
       "exported_one": "{{count}} produit exporté.",
       "exported_other": "{{count}} produits exportés.",
       "exportFailed": "Échec de l’export CSV."
+    }
+  },
+  "stock": {
+    "title": "Stock",
+    "description": "Consultez les quantités, retrouvez un mouvement et repérez les articles sous seuil.",
+    "refresh": "Actualiser",
+    "retry": "Réessayer",
+    "unknownProduct": "Produit inconnu",
+    "units_one": "{{value}} unité",
+    "units_other": "{{value}} unités",
+    "views": {
+      "label": "Vues du stock",
+      "inventory": "Inventaire",
+      "movements": "Mouvements",
+      "levels": "Niveaux",
+      "alerts": "Alertes"
+    },
+    "movementViews": {
+      "label": "Détail des mouvements",
+      "products": "Produits",
+      "history": "Historique"
+    },
+    "metrics": {
+      "label": "Indicateurs du stock",
+      "categories": "Catégories",
+      "catalogueCount_one": "{{count}} produit au catalogue",
+      "catalogueCount_other": "{{count}} produits au catalogue",
+      "catalogueUnavailable": "Nombre de produits indisponible",
+      "alertsNote": "{{rupture}} en rupture · {{share}} % sous le seuil",
+      "alertsUnavailable": "Indicateurs indisponibles",
+      "outOfStock": "En rupture",
+      "outOfStockShare": "{{share}} % du catalogue",
+      "outOfStockHint": "Stock à zéro",
+      "value": "Valeur du stock",
+      "valueUnavailable": "Valeur indisponible",
+      "valueComputed": "Calculée à partir du catalogue complet"
+    },
+    "status": {
+      "rupture": "Rupture",
+      "critical": "Critique",
+      "warning": "Stock faible",
+      "low": "À surveiller",
+      "normal": "Normal",
+      "inStock": "En stock"
+    },
+    "inventory": {
+      "title": "Stock par produit",
+      "description": "Quantité et statut issus du catalogue.",
+      "search": "Rechercher",
+      "searchPlaceholder": "Nom ou référence",
+      "status": "Statut",
+      "allStatuses": "Tous les statuts",
+      "category": "Catégorie",
+      "allCategories": "Toutes les catégories",
+      "clearFilters": "Effacer les filtres",
+      "error": "Impossible de charger le catalogue.",
+      "loading": "Chargement du catalogue…",
+      "count_one": "{{count}} produit",
+      "count_other": "{{count}} produits",
+      "empty": "Aucun produit ne correspond à ces critères.",
+      "columns": {
+        "product": "Produit",
+        "category": "Catégorie",
+        "quantity": "Quantité",
+        "threshold": "Seuil",
+        "status": "Statut"
+      },
+      "pagination": "Pagination de l’inventaire"
+    },
+    "movementList": {
+      "title": "Produits avec mouvements",
+      "description": "Ouvrez le détail d’un produit pour afficher ses mouvements.",
+      "search": "Rechercher un produit avec des mouvements",
+      "searchPlaceholder": "Produit ou variante",
+      "import": "Importer",
+      "export": "Exporter",
+      "columns": {
+        "product": "Produit",
+        "in": "Entrées",
+        "out": "Sorties",
+        "last": "Dernier mouvement",
+        "lastDate": "Date",
+        "variants": "Variantes"
+      },
+      "toggle": "Mouvements de {{name}}",
+      "loading": "Chargement des produits…",
+      "empty": "Aucun produit avec mouvement.",
+      "noMovement": "Aucun mouvement enregistré pour ce produit.",
+      "count_one": "{{count}} produit avec mouvements",
+      "count_other": "{{count}} produits avec mouvements",
+      "error": "Impossible de charger les produits ou leurs mouvements."
+    },
+    "history": {
+      "title": "Historique des mouvements",
+      "description": "Toutes les entrées et sorties de stock.",
+      "search": "Rechercher dans l’historique",
+      "searchPlaceholder": "Produit, référence ou raison",
+      "type": "Type de mouvement",
+      "types": {
+        "all": "Tous les mouvements",
+        "IN": "Entrées",
+        "OUT": "Sorties",
+        "ADJUSTMENT": "Ajustements",
+        "RETURN": "Retours",
+        "SCRAP": "Rebuts"
+      },
+      "export": "Exporter",
+      "columns": {
+        "date": "Date",
+        "product": "Produit",
+        "type": "Type",
+        "quantity": "Quantité",
+        "reference": "Référence",
+        "reason": "Raison",
+        "author": "Auteur"
+      },
+      "loading": "Chargement des mouvements…",
+      "error": "Impossible de charger les mouvements.",
+      "empty": "Aucun mouvement ne correspond.",
+      "summary_one": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} mouvement",
+      "summary_other": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} mouvements",
+      "pagination": "Pagination de l’historique"
+    },
+    "levels": {
+      "error": "Impossible de charger les niveaux de stock.",
+      "loading": "Chargement des niveaux de stock…",
+      "trendTitle": "Tendance des niveaux de stock",
+      "trendDescription": "Évolution des niveaux de stock dans le temps",
+      "trendSeries": "Niveau de stock",
+      "trendEmpty": "Aucun historique de seuil disponible.",
+      "categoryTitle": "Répartition du stock par catégorie",
+      "categoryDescription": "Stock actuel (quantité) regroupé par catégorie",
+      "categorySeries": "Stock (quantité)",
+      "categoryEmpty": "Aucune donnée de stock disponible.",
+      "detailTitle": "Détail par catégorie",
+      "detailDescription": "Stock total (quantité) par catégorie",
+      "columns": {
+        "category": "Catégorie",
+        "stock": "Stock total",
+        "products": "Produits",
+        "value": "Valeur estimée"
+      },
+      "products_one": "{{count}} produit",
+      "products_other": "{{count}} produits"
+    },
+    "alerts": {
+      "title": "Alertes de stock bas",
+      "description": "Produits en rupture, critiques (≤ 25 % du seuil) ou en stock faible (25 à 50 %).",
+      "search": "Rechercher dans les alertes",
+      "searchPlaceholder": "Nom du produit",
+      "columns": {
+        "product": "Produit",
+        "stock": "Stock actuel",
+        "threshold": "Seuil",
+        "share": "% du seuil",
+        "status": "Statut",
+        "action": "Action suggérée"
+      },
+      "loading": "Chargement des alertes…",
+      "error": "Impossible de charger les alertes.",
+      "empty": "Aucun produit en rupture, critique ou en stock faible.",
+      "orderAtLeast_one": "Commander au moins {{count}} unité",
+      "orderAtLeast_other": "Commander au moins {{count}} unités",
+      "order_one": "Commander {{count}} unité",
+      "order_other": "Commander {{count}} unités",
+      "summary_one": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} produit",
+      "summary_other": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} produits",
+      "breakdown": "{{rupture}} en rupture · {{critical}} critiques · {{warning}} en stock faible",
+      "pagination": "Pagination des alertes"
+    },
+    "toasts": {
+      "errorTitle": "Erreur",
+      "nothingToExport": "Aucune donnée à exporter.",
+      "exportErrorTitle": "Erreur d’exportation",
+      "exportError": "L’exportation CSV a échoué."
+    },
+    "csv": {
+      "product": "Produit",
+      "quantity": "Quantité",
+      "date": "Date",
+      "variants": "Variantes",
+      "type": "Type",
+      "reference": "Référence",
+      "reason": "Raison",
+      "author": "Auteur"
     }
   }
 }

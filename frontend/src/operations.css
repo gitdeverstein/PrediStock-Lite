@@ -160,3 +160,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ops-shell *, .ops-shell *::before, .ops-shell *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+.ops-delta { font-weight: 650; font-variant-numeric: tabular-nums; }
+.ops-delta[data-direction="in"] { color: var(--md-success); }
+.ops-delta[data-direction="out"] { color: var(--md-error); }

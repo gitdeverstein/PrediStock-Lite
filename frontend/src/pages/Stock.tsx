@@ -4,8 +4,10 @@ import { StockLevelsPanel } from '@/components/stock/StockLevelsPanel';
 import { StockAlertsPanel } from '@/components/stock/StockAlertsPanel';
 import { StockInventoryPanel } from '@/components/stock/StockInventoryPanel';
 import { inventoryStatus } from '@/lib/inventory-status';
+import { isKnownMovementType } from '@/components/stock/movement';
 import { useState, useEffect, useMemo, useCallback } from "react"
-import { Package, TrendingDown, AlertTriangle, DollarSign, RefreshCw } from "lucide-react";
+import { useTranslation } from "react-i18next"
+import { Package, TrendingDown, DollarSign, RefreshCw } from "lucide-react";
 import { stockMouvementService } from "@/services/stockMouvementService"
 
 
@@ -17,7 +19,7 @@ import { Button } from "@/components/ui/button"
 import type { Product } from "@/hooks/useProducts"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { fetchAllPages, normalizeProduct } from "@/lib/pagination"
-import { OperationsHeading, OperationsMetric } from "@/components/operations/OperationsUI"
+import { OperationsHeading, OperationsMetric, StockAlertsMetric } from "@/components/operations/OperationsUI"
 import { useSearchParams } from "react-router-dom"
 import { StockMouvementForm } from "@/components/StockMouvementForm"
 import ImportModalGenerer from "@/components/ImportModalGenerer"
@@ -55,7 +57,7 @@ function resolveProductName(mouvement: Movement, PDVs: PDV[]): string {
     const match = PDVs.find((p) => p.product === produitId || p.id === produitId)
     if (match) return match.designation || match.infos?.name || ""
   }
-  return "Produit inconnu"
+  return ""
 }
 
 // ── Statut stock aligné sur filter_stock_status (filters.py) ─────────────
@@ -78,6 +80,7 @@ const ITEMS_PER_PAGE = 10
 const HISTORY_PER_PAGE = 20
 
 export default function Stock() {
+  const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const view = searchParams.get('vue')
   const section = view === 'alertes' ? 'alerts' : view === 'niveaux' ? 'levels' : view === 'historique' || view === 'mouvements' ? 'movements' : 'inventory'
@@ -170,16 +173,6 @@ export default function Stock() {
     setAlertPage({ page: Math.max(1, Math.min(page, totalPages)), length: alertItems.length })
   }, [totalPages, alertItems.length])
 
-  const getVisiblePages = () => {
-    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1)
-    const half = 2
-    let start = Math.max(1, currentPage - half)
-    let end = Math.min(totalPages, currentPage + half)
-    if (currentPage <= half + 1) end = Math.min(totalPages, 5)
-    if (currentPage >= totalPages - half) start = Math.max(1, totalPages - 4)
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i)
-  }
-
   const stockTrendData = useMemo(() => {
     if (seuilHistorique.length === 0) return []
     return seuilHistorique.map((entry) => ({
@@ -256,16 +249,17 @@ export default function Stock() {
 
   const formatMvtType = (type: string | null) => {
     if (!type) return "—"
-    const map: Record<string, string> = { IN: "Entrée", OUT: "Sortie", ADJUSTMENT: "Ajustement", RETURN: "Retour", SCRAP: "Rebut", ALLOCATION: "Allocation" }
-    return map[type] ?? type
+    return isKnownMovementType(type) ? t(`movements.types.${type}`) : type
   }
 
+  const productName = (mouvement: Movement) => resolveProductName(mouvement, PDVs) || t("stock.unknownProduct")
+
   const getStatusBadge = (status: string) => {
-    if (status === "rupture") return <span className="ops-pill" data-tone="danger">Rupture</span>
-    if (status === "critical") return <span className="ops-pill" data-tone="danger">Critique</span>
-    if (status === "warning") return <span className="ops-pill" data-tone="warning">Stock faible</span>
-    if (status === "low") return <span className="ops-pill" data-tone="warning">À surveiller</span>
-    return <span className="ops-pill" data-tone="neutral">Normal</span>
+    if (status === "rupture") return <span className="ops-pill" data-tone="danger">{t("stock.status.rupture")}</span>
+    if (status === "critical") return <span className="ops-pill" data-tone="danger">{t("stock.status.critical")}</span>
+    if (status === "warning") return <span className="ops-pill" data-tone="warning">{t("stock.status.warning")}</span>
+    if (status === "low") return <span className="ops-pill" data-tone="warning">{t("stock.status.low")}</span>
+    return <span className="ops-pill" data-tone="neutral">{t("stock.status.normal")}</span>
   }
 
   // ── Export ─────────────────────────────────────────────────────────────────
@@ -274,9 +268,9 @@ export default function Stock() {
   const exportProductsCSV = () => {
     try {
       if (movementRows.length === 0) {
-        toast({ variant: "destructive", title: "Erreur", description: "Aucune donnée à exporter" }); return
+        toast({ variant: "destructive", title: t("stock.toasts.errorTitle"), description: t("stock.toasts.nothingToExport") }); return
       }
-      const headers = ["Produit", "Quantité", "Date", "Variantes"]
+      const headers = [t("stock.csv.product"), t("stock.csv.quantity"), t("stock.csv.date"), t("stock.csv.variants")]
       const dataToExport = movementRows.map(row => ({
         designation: row.name,
         quantite: row.stock,
@@ -287,22 +281,22 @@ export default function Stock() {
       const filename = `products_stock_${String(now.getDate()).padStart(2,'0')}${String(now.getMonth()+1).padStart(2,'0')}${now.getFullYear()}.csv`
       exportToCSV(dataToExport, filename, headers, ["designation", "quantite", "date", "variantes"])
     } catch (error) {
-      toast({ variant: "destructive", title: "Erreur d'exportation", description: "Erreur lors de l'exportation CSV." })
+      toast({ variant: "destructive", title: t("stock.toasts.exportErrorTitle"), description: t("stock.toasts.exportError") })
     }
   }
 
   const exportMovementsCSV = () => {
     try {
       if (filteredMovements.length === 0) {
-        toast({ variant: "destructive", title: "Erreur", description: "Aucune donnée à exporter." }); return
+        toast({ variant: "destructive", title: t("stock.toasts.errorTitle"), description: t("stock.toasts.nothingToExport") }); return
       }
-      const headers = ["Date", "Produit", "Type", "Quantité", "Référence", "Raison", "Auteur"]
+      const headers = [t("stock.csv.date"), t("stock.csv.product"), t("stock.csv.type"), t("stock.csv.quantity"), t("stock.csv.reference"), t("stock.csv.reason"), t("stock.csv.author")]
       const dataToExport = filteredMovements.map(m => {
         const date = new Date(m.timestamp)
         const author = m.utilisateur_nom ? `${m.utilisateur_nom.first_name} ${m.utilisateur_nom.last_name}`.trim() : "—"
         return {
           date: `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`,
-          produit: resolveProductName(m, PDVs),
+          produit: productName(m),
           type: formatMvtType(m.movement_type),
           quantite: `${m.movement_type === "OUT" || m.movement_type === "SCRAP" ? "-" : "+"}${m.quantity}`,
           reference: m.reference || "—",
@@ -314,7 +308,7 @@ export default function Stock() {
       const filename = `mouvement_stock_${String(now.getDate()).padStart(2,'0')}${String(now.getMonth()+1).padStart(2,'0')}${now.getFullYear()}.csv`
       exportToCSV(dataToExport, filename, headers, ["date", "produit", "type", "quantite", "reference", "raison", "auteur"], ';')
     } catch (error) {
-      toast({ variant: "destructive", title: "Erreur d'exportation", description: "Erreur lors de l'exportation CSV." })
+      toast({ variant: "destructive", title: t("stock.toasts.exportErrorTitle"), description: t("stock.toasts.exportError") })
     }
   }
 
@@ -420,11 +414,11 @@ export default function Stock() {
   })()
 
   const filteredMovements = stockMouvements.filter(m => {
-      const productName = resolveProductName(m, PDVs).toLowerCase()
+      const name = resolveProductName(m, PDVs).toLowerCase()
       const search = mouvementSearchTerm.toLowerCase()
       const ref = (m.reference || '').toString().toLowerCase()
       const reason = (m.reason || '').toLowerCase()
-      return productName.includes(search) || ref.includes(search) || reason.includes(search)
+      return name.includes(search) || ref.includes(search) || reason.includes(search)
     })
 
   // ── Pagination Historique ─────────────────────────────────────────────────
@@ -443,111 +437,80 @@ export default function Stock() {
     setMovementPage({ page: Math.max(1, Math.min(page, historyTotalPages)), length: filteredMovements.length })
   }, [historyTotalPages, filteredMovements.length])
 
-  const getHistoryVisiblePages = () => {
-    if (historyTotalPages <= 5) return Array.from({ length: historyTotalPages }, (_, i) => i + 1)
-    const half = 2
-    let start = Math.max(1, historyPage - half)
-    let end = Math.min(historyTotalPages, historyPage + half)
-    if (historyPage <= half + 1) end = Math.min(historyTotalPages, 5)
-    if (historyPage >= historyTotalPages - half) start = Math.max(1, historyTotalPages - 4)
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i)
-  }
+  const share = (part: number) => stats
+    ? ((part * 100) / Math.max(stats.total_produits, 1)).toLocaleString('fr-FR', { maximumFractionDigits: 1 })
+    : "0"
+  const retryLabel = t("stock.retry")
 
   return (
     <div className="ops-page">
-      <OperationsHeading title="Stock"
-        description="Consultez les quantités, retrouvez un mouvement et repérez les articles sous seuil."
-        actions={<Button variant="outline"
+      <OperationsHeading title={t("stock.title")}
+        description={t("stock.description")}
+        actions={<Button variant="outlined"
           onClick={() => { void refetch(); fetchStats(); fetchCategories(); fetchStockMouvements(); getListePDV(); fetchSeuilHistorique(); fetchCategoryChart() }}>
-          <RefreshCw className="h-4 w-4" /> Actualiser
+          <RefreshCw /> {t("stock.refresh")}
         </Button>} />
 
+      {/* ── Métriques : toutes depuis le backend, sauf la valeur en repli ── */}
+      <div className="ops-grid" role="group" aria-label={t("stock.metrics.label")}>
+        <OperationsMetric
+          label={t("stock.metrics.categories")}
+          value={categoriesError || categoriesLoading ? "—" : categories.length.toString()}
+          note={stats ? t("stock.metrics.catalogueCount", { count: stats.total_produits }) : t("stock.metrics.catalogueUnavailable")}
+          icon={<Package />}
+        />
+        <StockAlertsMetric
+          low={stats?.total_stock_faible ?? "—"}
+          critical={stats?.total_stock_critique ?? "—"}
+          note={stats
+            ? t("stock.metrics.alertsNote", { rupture: stats.total_stock_rupture, share: share(stats.total_stock_faible + stats.total_stock_critique + stats.total_stock_rupture) })
+            : t("stock.metrics.alertsUnavailable")}
+        />
+        <OperationsMetric
+          label={t("stock.metrics.outOfStock")}
+          value={stats?.total_stock_rupture?.toString() ?? "—"}
+          note={stats ? t("stock.metrics.outOfStockShare", { share: share(stats.total_stock_rupture) }) : t("stock.metrics.outOfStockHint")}
+          icon={<TrendingDown />}
+        />
+        <OperationsMetric
+          label={t("stock.metrics.value")}
+          value={valeurTotaleStock == null ? "—" : formatCurrency(valeurTotaleStock)}
+          note={valeurTotaleStock == null ? t("stock.metrics.valueUnavailable") : stats?.total_stock_value != null ? undefined : t("stock.metrics.valueComputed")}
+          icon={<DollarSign />}
+        />
+      </div>
+
       <Tabs value={section} onValueChange={value => showView(value === 'alerts' ? 'alertes' : value === 'levels' ? 'niveaux' : value === 'movements' ? 'mouvements' : 'produits')} className="space-y-4">
-        <TabsList aria-label="Vues du stock" className="ops-tabs grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4 [&>button]:whitespace-normal">
-          <TabsTrigger value="inventory">Inventaire</TabsTrigger>
-          <TabsTrigger value="movements">Mouvements</TabsTrigger>
-          <TabsTrigger value="levels">Niveaux</TabsTrigger>
-          <TabsTrigger value="alerts">Alertes</TabsTrigger>
+        <TabsList aria-label={t("stock.views.label")} className="ops-tabs grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4 [&>button]:whitespace-normal">
+          <TabsTrigger value="inventory">{t("stock.views.inventory")}</TabsTrigger>
+          <TabsTrigger value="movements">{t("stock.views.movements")}</TabsTrigger>
+          <TabsTrigger value="levels">{t("stock.views.levels")}</TabsTrigger>
+          <TabsTrigger value="alerts">{t("stock.views.alerts")}</TabsTrigger>
         </TabsList>
         <TabsContent value="inventory"><StockInventoryPanel products={products} categories={categories} loading={allProductsQuery.isPending} failed={allProductsQuery.isError} onRetry={() => void refetch()} /></TabsContent>
 
         {/* ── Onglet Mouvements ── */}
         <TabsContent value="movements">
           <Tabs value={view === 'historique' ? 'historique' : 'list'} onValueChange={value => showView(value === 'historique' ? 'historique' : 'mouvements')} className="space-y-4">
-            <TabsList aria-label="Détail des mouvements" className="ops-tabs grid h-auto w-full max-w-lg grid-cols-2 gap-1 [&>button]:whitespace-normal">
-              <TabsTrigger value="list">Produits</TabsTrigger>
-              <TabsTrigger value="historique">Historique</TabsTrigger>
+            <TabsList aria-label={t("stock.movementViews.label")} className="ops-tabs grid h-auto w-full max-w-lg grid-cols-2 gap-1 [&>button]:whitespace-normal">
+              <TabsTrigger value="list">{t("stock.movementViews.products")}</TabsTrigger>
+              <TabsTrigger value="historique">{t("stock.movementViews.history")}</TabsTrigger>
             </TabsList>
 
             {/* Liste PDV */}
-            {pdvsError || stockMouvementsError ? <TabsContent value="list"><div role="alert" className="rounded-lg border p-6"><p>Impossible de charger les produits ou leurs mouvements.</p><Button className="mt-3" variant="outline" onClick={() => { void getListePDV(); void fetchStockMouvements() }}>Réessayer</Button></div></TabsContent> : <StockProductPanel {...{ expandedRows, exportProductsCSV, rows: movementRows, formatCustomDate, formatMvtType, isLoading: isLoadingPDVs || stockMouvementsLoading || allProductsQuery.isPending, mouvementsByProduct, mouvementStatsByProduct, searchTerm, setSearchTerm, setShowImportModal, toggleRow }} />}
+            {pdvsError || stockMouvementsError ? <TabsContent value="list"><div role="alert" className="rounded-lg border p-6"><p>{t("stock.movementList.error")}</p><Button className="mt-3" variant="outlined" onClick={() => { void getListePDV(); void fetchStockMouvements() }}>{retryLabel}</Button></div></TabsContent> : <StockProductPanel {...{ expandedRows, exportProductsCSV, rows: movementRows, formatCustomDate, formatMvtType, isLoading: isLoadingPDVs || stockMouvementsLoading || allProductsQuery.isPending, mouvementsByProduct, mouvementStatsByProduct, searchTerm, setSearchTerm, setShowImportModal, toggleRow }} />}
 
             {/* Historique mouvements */}
-            <StockHistoryPanel {...{ exportMovementsCSV, fetchStockMouvements, filteredMovements, formatMvtType, getHistoryVisiblePages, goToHistoryPage, historyPage, historyTotalPages, isloadingexport, mouvementSearchTerm, pagedMovements, PDVs, resolveProductName, setMouvementSearchTerm, stockMouvementsError, stockMouvementsLoading }} />
+            <StockHistoryPanel {...{ exportMovementsCSV, fetchStockMouvements, filteredMovements, formatMvtType, goToHistoryPage, historyPage, historyTotalPages, isloadingexport, mouvementSearchTerm, pagedMovements, productName, setMouvementSearchTerm, stockMouvementsError, stockMouvementsLoading }} />
           </Tabs>
         </TabsContent>
 
         {/* ── Onglet Niveaux ── */}
-        {trendError || categoryChartError || categoriesError || pdvsError || allProductsQuery.isError ? <TabsContent value="levels"><div role="alert" className="rounded-lg border p-6"><p>Impossible de charger les niveaux de stock.</p><Button className="mt-3" variant="outline" onClick={() => { void refetch(); void fetchCategories(); void getListePDV(); void fetchSeuilHistorique(); void fetchCategoryChart() }}>Réessayer</Button></div></TabsContent> : allProductsQuery.isPending || categoriesLoading || isLoadingPDVs || trendLoading || categoryChartLoading ? <TabsContent value="levels"><p role="status" className="p-6">Chargement des niveaux de stock…</p></TabsContent> : <StockLevelsPanel {...{ categories, categoryStockData, formatCurrency, PDVs, products, stockTrendData }} />}
+        {trendError || categoryChartError || categoriesError || pdvsError || allProductsQuery.isError ? <TabsContent value="levels"><div role="alert" className="rounded-lg border p-6"><p>{t("stock.levels.error")}</p><Button className="mt-3" variant="outlined" onClick={() => { void refetch(); void fetchCategories(); void getListePDV(); void fetchSeuilHistorique(); void fetchCategoryChart() }}>{retryLabel}</Button></div></TabsContent> : allProductsQuery.isPending || categoriesLoading || isLoadingPDVs || trendLoading || categoryChartLoading ? <TabsContent value="levels"><p role="status" className="p-6">{t("stock.levels.loading")}</p></TabsContent> : <StockLevelsPanel {...{ categories, categoryStockData, formatCurrency, PDVs, products, stockTrendData }} />}
 
         {/* ── Onglet Alertes ── */}
-        <StockAlertsPanel {...{ alertItems, alertLoading, alertError, alertSearchTerm, currentPage, getStatusBadge, getVisiblePages, goToPage, pagedAlertItems, setAlertSearchTerm, totalPages }} onRetry={() => void refetch()} />
+        <StockAlertsPanel {...{ alertItems, alertLoading, alertError, alertSearchTerm, currentPage, getStatusBadge, goToPage, pagedAlertItems, setAlertSearchTerm, totalPages }} onRetry={() => void refetch()} />
       </Tabs>
-
-      {/* ── Métriques — toutes depuis le backend ── */}
-      <div className="ops-grid">
-        {/* Catégories */}
-        <OperationsMetric
-          label="Catégories"
-          value={categoriesError || categoriesLoading ? "—" : categories.length.toString()}
-          note={stats ? `${stats.total_produits} produits au catalogue` : "Nombre de produits indisponible"}
-          icon={<Package className="h-4 w-4" />}
-        />
-
-        {/* ✅ Carte Alertes splitée — stats viennent du backend (seuils 25%/50%) */}
-        <div className="ops-metric">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <p className="text-sm text-muted-foreground font-medium">Alertes Stock</p>
-              <p className="text-xs text-muted-foreground">Produits sous seuil</p>
-            </div>
-            <AlertTriangle className="h-5 w-5 text-amber-500" />
-          </div>
-          <div className="grid grid-cols-2 gap-3 mt-2">
-            <div className="rounded-lg border p-3 text-center">
-              <p className="text-xs text-muted-foreground">Faible (25–50%)</p>
-              <p className="text-xl font-bold text-orange-500">{stats?.total_stock_faible ?? "—"}</p>
-            </div>
-            <div className="rounded-lg border p-3 text-center">
-              <p className="text-xs text-muted-foreground">Critique (&lt;25%)</p>
-              <p className="text-xl font-bold text-red-500">{stats?.total_stock_critique ?? "—"}</p>
-            </div>
-          </div>
-          <div className="mt-4 text-xs text-muted-foreground">
-            {stats
-              ? `${stats.total_stock_rupture} en rupture · ${(((stats.total_stock_faible + stats.total_stock_critique + stats.total_stock_rupture) / Math.max(stats.total_produits, 1)) * 100).toFixed(1)}% sous seuil`
-              : "Surveillance des stocks critiques"}
-          </div>
-        </div>
-
-        {/* ✅ Articles en Rupture — depuis stats.total_stock_rupture */}
-        <OperationsMetric
-          label="En rupture"
-          value={stats?.total_stock_rupture?.toString() ?? "—"}
-          note={stats
-            ? `${((stats.total_stock_rupture / Math.max(stats.total_produits, 1)) * 100).toFixed(1)}% du catalogue`
-            : "stock = 0"}
-          icon={<TrendingDown className="h-4 w-4" />}
-        />
-
-        {/* ✅ Valeur totale — depuis stats.total_stock_value si dispo, sinon calcul local */}
-        <OperationsMetric
-          label="Valeur du stock"
-          value={valeurTotaleStock == null ? "—" : formatCurrency(valeurTotaleStock)}
-          note={valeurTotaleStock == null ? "Valeur indisponible" : stats?.total_stock_value != null ? "" : "Calculée à partir du catalogue complet"}
-          icon={<DollarSign className="h-4 w-4" />}
-        />
-      </div>
 
       {showStockMouvementForm && selectedProduct && (
         <StockMouvementForm
