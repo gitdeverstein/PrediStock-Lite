@@ -1061,7 +1061,7 @@
       "unsettled": "Unsettled"
     },
     "settle": "Settle",
-    "settleLabel": "Mark {{ref}} as settled",
+    "settleLabel": "Settle {{ref}}",
     "settled": "Settled",
     "viewSource": "View the source transaction of {{ref}}",
     "updated": "Status updated",

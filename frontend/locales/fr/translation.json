@@ -1061,7 +1061,7 @@
       "unsettled": "Non réglé"
     },
     "settle": "Régler",
-    "settleLabel": "Marquer {{ref}} comme réglé",
+    "settleLabel": "Régler {{ref}}",
     "settled": "Réglé",
     "viewSource": "Voir la transaction source de {{ref}}",
     "updated": "Statut mis à jour",
