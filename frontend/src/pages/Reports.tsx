@@ -1,39 +1,29 @@
 import { API_ORIGIN } from "@/lib/api-client";
 import { useState, useEffect } from "react"
+import { useTranslation } from "react-i18next"
+import { toast } from "sonner"
+import "@/operations.css"
 import DeleteConfirmationModal from "@/components/DeleteConfirmationModal"
-import { FileText, Download, BarChart3, TrendingUp, Trash2 } from "lucide-react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { FileText, Download, FolderOpen, Package, Wallet, Trash2, ChevronDown, Info } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Badge } from "@/components/ui/badge"
-import { 
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
-} from "@/components/ui/table"
-import { MetricCard } from "@/components/MetricCard"
+import { OperationsHeading, OperationsMetric } from "@/components/operations/OperationsUI"
+import { SegmentFilter } from "@/components/achat-vente/LedgerUI"
+import { formatAmount, formatDateTime } from "@/components/achat-vente/format"
 import { GenerateReportModal } from "@/components/GenerateReportModal"
 import { ReportsDetails } from "@/components/ReportsDetails"
+import { reportStatus, REPORT_STATUS_TONE } from "@/components/reportStatus"
 import  API  from '@/lib/api-client'
 import { parseAxiosBlobResponse, downloadAll, type AxiosResponseWithBlob } from "@/utils/blobUtils";
-import { 
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { ChevronDown } from "lucide-react"
 
+const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground whitespace-nowrap"
+const TD = "px-3 py-3 align-middle"
 
 // Type Report
 type Report = {
@@ -51,14 +41,13 @@ type Report = {
   file?: string
 }
 
+type Category = "all" | "stocks" | "inventory" | "users"
+
+/** Modèles préconfigurés : `details` est envoyé tel quel au serveur ; nom et description viennent des traductions (`reportsPage.items.<id>`). */
 const reportTemplates = [
   {
     id: "inventory-summary",
-    name: "Rapport de synthèse des stocks",
-    description: "Vue d'ensemble complète des niveaux et valeurs actuels du stock",
-    category: "Stocks",
-    frequency: "à chaque Entré/Sortie",
-    lastGenerated: "2024-01-15 14:30", 
+    category: "stocks",
     details:{
       "table":"MouvementStock",
       "year":"2025",
@@ -70,11 +59,7 @@ const reportTemplates = [
   },
   {
     id: "detailed-entries-summary",
-    name: "Rapport des entrés des stocks",
-    description: "Vue d'ensemble complète des entrés dans le stock",
-    category: "Stocks",
-    frequency: "à chaque Entré",
-    lastGenerated: "2024-01-15 14:30", 
+    category: "stocks",
     details:{
       "table":"MouvementStock",
       "year":"2025",
@@ -86,11 +71,7 @@ const reportTemplates = [
   },
   {
     id: "detailed-out-summary",
-    name: "Rapport des sorties des stocks",
-    description: "Vue d'ensemble complète des sorties dans le stock",
-    category: "Stocks",
-    frequency: "à chaque Sorties",
-    lastGenerated: "2024-01-15 14:30", 
+    category: "stocks",
     details:{
       "table":"MouvementStock",
       "year":"2025",
@@ -102,11 +83,7 @@ const reportTemplates = [
   },
   {
     id: "forecast-analysis",
-    name: "Liste des Utilisateurs", 
-    description: "Enregistrements des USERS",
-    category: "Users",
-    frequency: "Annuel",
-    lastGenerated: "2024-01-15 09:00",
+    category: "users",
     details:{
       "table":"Utilisateurs",
       "year":"2025",
@@ -118,11 +95,7 @@ const reportTemplates = [
   },
   {
     id: "Inventory-analysis",
-    name: "Inventaire", 
-    description: "Obtenir la liste des produits à inventorier",
-    category: "Inventory",
-    frequency: "Annuel",
-    lastGenerated: "2024-01-15 09:00",
+    category: "inventory",
     details:{
       "table":"Inventaire",
       "year":"2025",
@@ -134,11 +107,7 @@ const reportTemplates = [
   },
   {
     id: "Inventoryin-analysis",
-    name: "Les produits", 
-    description: "Obtenir la liste des produits",
-    category: "Stocks",
-    frequency: "Annuel",
-    lastGenerated: "2024-01-15 09:00",
+    category: "stocks",
     details:{
       "table":"Produits",
       "year":"2025",
@@ -148,14 +117,18 @@ const reportTemplates = [
       "titre":"produits"+Date.now()+".pdf"
     }
   },
-]
+] as const
 
 const INITIAL_GENERATED_REPORTS: Report[] = []
 
+/** Date lisible si le serveur renvoie une date ISO ; sinon la valeur brute (« 08/12/2026 » serait lu à l'américaine). */
+const displayDate = (value: string | undefined) =>
+  !value ? "—" : /^\d{4}-\d{2}-\d{2}/.test(value) ? formatDateTime(value) : value
+
 export default function Reports() {
-  const [selectedCategory, setSelectedCategory] = useState("all")
+  const { t } = useTranslation()
+  const [selectedCategory, setSelectedCategory] = useState<Category>("all")
   const [showGenerateModal, setShowGenerateModal] = useState(false)
-  const [selectedTemplate, _setSelectedTemplate] = useState<typeof reportTemplates[0] | null>(null)
   const [selectedReport, setSelectedReport] = useState<Report | null>(null)
   const [isDetailsOpen, setIsDetailsOpen] = useState(false)
   const [reportsList, setReportsList] = useState<Report[]>(INITIAL_GENERATED_REPORTS)
@@ -217,39 +190,15 @@ export default function Reports() {
       if (parsed.files && parsed.files.length) {
         downloadAll(parsed.files)
       }
-      
+
       // Rafraîchir la liste depuis le serveur car le rapport a été enregistré
       fetchReports()
 
     } catch (err) {
       console.log(err);
+      toast.error(t("reportsPage.downloadFailed"))
     }
   }
-
-  const getStatusBadge = (status: string | undefined) => {
-    switch (status) {
-      case "Terminé":
-        return <Badge className="bg-success text-success-foreground">Terminé</Badge>
-      case "En cours":
-        return <Badge className="bg-warning text-warning-foreground">En cours</Badge>
-      case "échec":
-        return <Badge variant="destructive">Échec</Badge>
-      default:
-        return <Badge variant="outline">Inconnu</Badge>
-    }
-  }
-
-  const getFormatBadge = (format: string | undefined) => {
-    const colors = {
-      PDF: "bg-red-100 text-red-800",
-      Excel: "bg-green-100 text-green-800", 
-      CSV: "bg-blue-100 text-blue-800"
-    }
-    return <Badge variant="outline" className={colors[format as keyof typeof colors] || "bg-gray-100"}>
-      {format}
-    </Badge>
-  }
-
 
   const handleViewDetails = (report: Report) =>{
     setSelectedReport(report)
@@ -268,16 +217,18 @@ export default function Reports() {
       setReportsList(prev => prev.filter(r => r.id !== reportToDelete.id))
       setIsDeleteModalOpen(false)
       setReportToDelete(null)
+      toast.success(t("reportsPage.deleted"))
     } catch (err) {
       console.error("Erreur lors de la suppression:", err)
+      toast.error(t("reportsPage.deleteFailed"))
     }
   }
 
   const handleDownloadHistoryReport = (report: Report) => {
     if (report.file) {
       // Si le lien est relatif, on ajoute le domaine de base
-      const url = report.file.startsWith('http') 
-        ? report.file 
+      const url = report.file.startsWith('http')
+        ? report.file
         : `${API_ORIGIN}${report.file}`;
       window.open(url, '_blank');
     } else {
@@ -285,15 +236,15 @@ export default function Reports() {
     }
   }
 
-  const filteredTemplates = selectedCategory === "all" 
+  const filteredTemplates = selectedCategory === "all"
     ? reportTemplates
-    : reportTemplates.filter(template => template.category.toLowerCase() === selectedCategory)
+    : reportTemplates.filter(template => template.category === selectedCategory)
 
   const handleGenerateSubmit = async (data: { type: string; format: string }) => {
     try {
       let table = "Produits";
       let specific = "";
-      
+
       switch(data.type) {
         case 'inventory':
           table = 'MouvementStock';
@@ -325,245 +276,168 @@ export default function Reports() {
     }
   }
 
+  const categoryOptions = (["all", "stocks", "inventory", "users"] as const).map(value => ({ value, label: t(`reportsPage.categories.${value}`) }))
+
   return (
-    <div className="space-y-6">
-      {/* En-tête */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Rapports & Analyses</h1>
-          <p className="text-muted-foreground">
-            Générez et gérez des rapports métier complets
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button 
-            className="text-white bg-bouton hover:bg-bouton-hover" 
-            variant="outline"
-            onClick={() => setShowGenerateModal(true)}
-          >
-            <FileText className="h-4 w-4 mr-2" />
-            Générer un rapport
+    <div className="ops-page space-y-6">
+      <OperationsHeading
+        title={t("reportsPage.title")}
+        description={t("reportsPage.description")}
+        actions={
+          <Button onClick={() => setShowGenerateModal(true)}>
+            <FileText aria-hidden="true" />{t("reportsPage.generate")}
           </Button>
-        </div>
+        }
+      />
+
+      <div className="ops-grid" role="group" aria-label={t("reportsPage.metrics.label")}>
+        <OperationsMetric label={t("reportsPage.metrics.generated")} value={reportsList.length}
+          note={t("reportsPage.metrics.generatedNote")} icon={<FileText />} />
+        <OperationsMetric label={t("reportsPage.metrics.size")} value={formatSize(reportsTotalSize)}
+          note={t("reportsPage.metrics.sizeNote")} icon={<FolderOpen />} />
+        <OperationsMetric label={t("reportsPage.metrics.products")} value={stats?.total_produits ?? "—"}
+          note={t("reportsPage.metrics.productsNote")} icon={<Package />} />
+        <OperationsMetric label={t("reportsPage.metrics.stockValue")} value={stats?.total_stock_value ? formatAmount(stats.total_stock_value) : "—"}
+          note={t("reportsPage.metrics.stockValueNote")} icon={<Wallet />} />
       </div>
 
-      {/* Cartes de synthèse */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
-          title="Rapports générés"
-          value={reportsList.length.toString()}
-          description="Total des rapports dans l'historique"
-          icon={<FileText className="h-4 w-4" />}
-        />
-        <MetricCard
-          title="Taille des exports"
-          value={formatSize(reportsTotalSize)}
-          description="Espace occupé par les rapports"
-          icon={<BarChart3 className="h-4 w-4" />}
-          variant="success"
-        />
-        <MetricCard
-          title="Produits Actifs"
-          value={stats?.total_produits?.toString() || "--"}
-          description="Total des articles suivis"
-          icon={<BarChart3 className="h-4 w-4" />}
-          variant="prediction"
-        />
-        <MetricCard
-          title="Valeur Stock"
-          value={stats?.total_stock_value ? `${stats.total_stock_value.toLocaleString()} Ar` : "--"}
-          description="Valeur monétaire actuelle"
-          icon={<TrendingUp className="h-4 w-4" />}
-        />
-      </div>
-
-      <Tabs defaultValue="templates" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="templates">Modèles de rapports</TabsTrigger>
-          <TabsTrigger value="generated">Rapports générés</TabsTrigger>
+      <Tabs defaultValue="templates" className="space-y-4">
+        <TabsList aria-label={t("reportsPage.tabs.label")} className="grid h-auto w-full grid-cols-2">
+          <TabsTrigger value="templates">{t("reportsPage.tabs.templates")}</TabsTrigger>
+          <TabsTrigger value="generated">{t("reportsPage.tabs.generated")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="templates">
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Modèles de rapports</CardTitle>
-                  <CardDescription>
-                    Modèles préconfigurés pour les besoins métiers courants
-                  </CardDescription>
-                </div>
-                <div className="flex gap-2">
-                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                    <SelectTrigger className="w-48">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Toutes les catégories</SelectItem>
-                      <SelectItem value="inventory">Inventaire</SelectItem>
-                      <SelectItem value="users">Utilisateurs</SelectItem>
-                      <SelectItem value="stocks">Stock</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+          <section aria-labelledby="reports-templates" className="ops-surface space-y-4 p-4">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <h2 id="reports-templates" className="ops-section-title">{t("reportsPage.templates.title")}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{t("reportsPage.templates.description")}</p>
               </div>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 md:grid-cols-2">
-                {filteredTemplates.map((template) => (
-                  <Card key={template.id} className="cursor-pointer hover:shadow-md transition-shadow">
-                    <CardHeader>
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <CardTitle className="text-lg">{template.name}</CardTitle>
-                          <CardDescription className="mt-1">
-                            {template.description}
-                          </CardDescription>
-                        </div>
-                        <Badge variant="outline">{template.category}</Badge>
+              <SegmentFilter value={selectedCategory} onChange={setSelectedCategory} label={t("reportsPage.templates.filter")} options={categoryOptions} />
+            </div>
+            <ul className="grid gap-3 md:grid-cols-2">
+              {filteredTemplates.map(template => {
+                const name = t(`reportsPage.items.${template.id}.name`)
+                return (
+                  <li key={template.id} className="flex flex-col justify-between gap-4 rounded-lg border border-border p-4">
+                    <div className="space-y-1">
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="font-medium">{name}</h3>
+                        <span className="ops-pill shrink-0" data-tone="neutral">{t(`reportsPage.categories.${template.category}`)}</span>
                       </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="flex items-center justify-between">
-                        <div className="space-y-1">
-                          <div className="text-sm text-muted-foreground">
-                            Fréquence : {template.frequency}
-                          </div>
-                          <div className="text-sm text-muted-foreground">
-                            Dernier : {template.lastGenerated}
-                          </div>
-                        </div>
-                        <div className="flex gap-2">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button 
-                                className="text-white bg-bouton hover:bg-bouton-hover" 
-                                variant="outline" 
-                                size="sm"
-                              >
-                                <FileText className="h-4 w-4 mr-2" />
-                                Générer
-                                <ChevronDown className="h-4 w-4 ml-2" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => Telecharger_pdf(template.details, 'pdf')}>
-                                <FileText className="h-4 w-4 mr-2" />
-                                Format PDF
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => Telecharger_pdf(template.details, 'csv')}>
-                                <FileText className="h-4 w-4 mr-2" />
-                                Format CSV
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+                      <p className="text-sm text-muted-foreground">{t(`reportsPage.items.${template.id}.description`)}</p>
+                    </div>
+                    <div className="flex justify-end">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="tonal" size="sm" aria-label={t("reportsPage.templates.generateLabel", { name })}>
+                            <FileText aria-hidden="true" />{t("reportsPage.templates.generate")}<ChevronDown aria-hidden="true" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => Telecharger_pdf(template.details, 'pdf')}>
+                            <FileText className="h-4 w-4" aria-hidden="true" />{t("reportsPage.templates.pdf")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => Telecharger_pdf(template.details, 'csv')}>
+                            <FileText className="h-4 w-4" aria-hidden="true" />{t("reportsPage.templates.csv")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
         </TabsContent>
 
         <TabsContent value="generated">
-          <Card>
-            <CardHeader>
-              <CardTitle>Rapports générés</CardTitle>
-              <CardDescription>
-                Rapports récemment générés disponibles au téléchargement
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>ID Rapport</TableHead>
-                      <TableHead>Nom</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Généré le</TableHead>
-                      <TableHead>Taille</TableHead>
-                      <TableHead>Format</TableHead>
-                      <TableHead>Statut</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {reportsList.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
-                          Aucun rapport généré pour le moment
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      reportsList.map((report, index) => (
-                        <TableRow key={report.id}>
-                          <TableCell className="font-medium">{reportsList.length - index}</TableCell>
-                          <TableCell>{report.name}</TableCell>
-                          <TableCell>{report.type}</TableCell>
-                          <TableCell>{report.created_at}</TableCell>
-                          <TableCell>{report.size}</TableCell>
-                          <TableCell>{getFormatBadge(report.format)}</TableCell>
-                          <TableCell>{getStatusBadge(report.status)}</TableCell>
-                          <TableCell>
-                            <div className="flex gap-2">
-                                <Button 
-                                  size="sm" 
-                                  variant="ghost" 
-                                  className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                                  onClick={() => handleDownloadHistoryReport(report)}
-                                  disabled={!report.file || report.status === "En cours"}
-                                >
-                                  <Download className="h-4 w-4" />
-                                </Button>
-                              <Button size="sm" variant="ghost" onClick={() => handleViewDetails(report)}>
-                                Voir
+          <section aria-labelledby="reports-generated" className="ops-surface">
+            <div className="p-4">
+              <h2 id="reports-generated" className="ops-section-title">{t("reportsPage.generated.title")}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{t("reportsPage.generated.description")}</p>
+            </div>
+            {reportsList.length === 0 ? (
+              <p className="border-t border-border p-6 text-center text-sm text-muted-foreground">{t("reportsPage.generated.empty")}</p>
+            ) : (
+              <div className="ops-ledger-scroller">
+                <table className="w-full text-sm">
+                  <caption className="sr-only">{t("reportsPage.generated.table")}</caption>
+                  <thead className="bg-(--md-surface-container-low)">
+                    <tr>
+                      <th scope="col" className={TH}>{t("reportsPage.columns.id")}</th>
+                      <th scope="col" className={TH}>{t("reportsPage.columns.name")}</th>
+                      <th scope="col" className={TH}>{t("reportsPage.columns.type")}</th>
+                      <th scope="col" className={TH}>{t("reportsPage.columns.date")}</th>
+                      <th scope="col" className={`${TH} text-right`}>{t("reportsPage.columns.size")}</th>
+                      <th scope="col" className={TH}>{t("reportsPage.columns.format")}</th>
+                      <th scope="col" className={TH}>{t("reportsPage.columns.status")}</th>
+                      <th scope="col" className={`${TH} text-right`}>{t("reportsPage.columns.actions")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reportsList.map((report, index) => {
+                      const status = reportStatus(report.status)
+                      return (
+                        <tr key={report.id} className="border-t border-border">
+                          <td className={`${TD} font-mono text-xs text-muted-foreground`}>{reportsList.length - index}</td>
+                          <td className={`${TD} min-w-48 font-medium break-all`}>{report.name}</td>
+                          <td className={`${TD} text-muted-foreground`}>{report.type || "—"}</td>
+                          <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{displayDate(report.created_at)}</td>
+                          <td className={`${TD} whitespace-nowrap text-right tabular-nums`}>{report.size || "—"}</td>
+                          <td className={TD}>{report.format ? <span className="ops-pill" data-tone="neutral">{report.format}</span> : "—"}</td>
+                          <td className={TD}>
+                            <span className="ops-pill" data-tone={REPORT_STATUS_TONE[status]}>
+                              {status === "unknown" && report.status ? report.status : t(`reportsPage.status.${status}`)}
+                            </span>
+                          </td>
+                          <td className={`${TD} text-right`}>
+                            <div className="flex justify-end gap-1">
+                              <Button size="icon" variant="text" className="h-9 w-9"
+                                onClick={() => handleDownloadHistoryReport(report)}
+                                disabled={!report.file || status === "running"}
+                                aria-label={t("reportsPage.generated.download", { name: report.name })}
+                                title={t("reportsPage.generated.download", { name: report.name })}>
+                                <Download aria-hidden="true" />
                               </Button>
-                              <Button 
-                                size="sm" 
-                                variant="ghost" 
-                                className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                                onClick={() => handleDeleteReport(report)}
-                              >
-                                <Trash2 className="h-4 w-4" />
+                              <Button size="icon" variant="text" className="h-9 w-9" onClick={() => handleViewDetails(report)}
+                                aria-label={t("reportsPage.generated.detailsLabel", { name: report.name })}
+                                title={t("reportsPage.generated.details")}>
+                                <Info aria-hidden="true" />
+                              </Button>
+                              <Button size="icon" variant="text" className="h-9 w-9 text-(--md-error)" onClick={() => handleDeleteReport(report)}
+                                aria-label={t("reportsPage.generated.delete", { name: report.name })}
+                                title={t("reportsPage.generated.delete", { name: report.name })}>
+                                <Trash2 aria-hidden="true" />
                               </Button>
                             </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
               </div>
-            </CardContent>
-          </Card>
+            )}
+          </section>
         </TabsContent>
       </Tabs>
 
-      <DeleteConfirmationModal 
+      <DeleteConfirmationModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
         onConfirm={confirmDelete}
-        productName={reportToDelete?.name || "ce rapport"}
+        productName={reportToDelete?.name || t("reportsPage.generated.fallbackName")}
       />
 
-      {showGenerateModal && (
-        <GenerateReportModal
-          onClose={() => setShowGenerateModal(false)}
-          onGenerate={handleGenerateSubmit}
-          initialData={selectedTemplate ? {
-            type: selectedTemplate.id,
-            name: selectedTemplate.name,
-            category: selectedTemplate.category,
-          } : undefined}
-        />
-      )}
+      <GenerateReportModal
+        open={showGenerateModal}
+        onClose={() => setShowGenerateModal(false)}
+        onGenerate={handleGenerateSubmit}
+      />
 
-
-      {/* Supplier Details Form Modal */}
-      {ReportsDetails && isDetailsOpen && selectedReport && (
+      {isDetailsOpen && selectedReport && (
         <ReportsDetails
           report={selectedReport}
           onClose={() => setIsDetailsOpen(false)}

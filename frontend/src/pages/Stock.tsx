@@ -21,7 +21,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { fetchAllPages, normalizeProduct } from "@/lib/pagination"
 import { OperationsHeading, OperationsMetric, StockAlertsMetric } from "@/components/operations/OperationsUI"
 import { useSearchParams } from "react-router-dom"
-import { StockMouvementForm } from "@/components/StockMouvementForm"
 import ImportModalGenerer from "@/components/ImportModalGenerer"
 import API from '@/lib/api-client'
 
@@ -124,8 +123,6 @@ export default function Stock() {
   const [trendLoading, setTrendLoading] = useState(true)
   const [categoryChartLoading, setCategoryChartLoading] = useState(true)
   const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set())
-  const [showStockMouvementForm, setShowStockMouvementForm] = useState(false)
-  const [selectedProduct] = useState<PDV | null>(null)
   const [mouvementSearchTerm, setMouvementSearchTerm] = useState("")
   const [stats, setStats] = useState<ProductStats | null>(null)
 
@@ -511,18 +508,6 @@ export default function Stock() {
         {/* ── Onglet Alertes ── */}
         <StockAlertsPanel {...{ alertItems, alertLoading, alertError, alertSearchTerm, currentPage, getStatusBadge, goToPage, pagedAlertItems, setAlertSearchTerm, totalPages }} onRetry={() => void refetch()} />
       </Tabs>
-
-      {showStockMouvementForm && selectedProduct && (
-        <StockMouvementForm
-          onClose={() => setShowStockMouvementForm(false)}
-          onSubmit={() => { setShowStockMouvementForm(false); refetch(); getListePDV(); fetchStockMouvements() }}
-          initialData={{
-            produit: selectedProduct.id,
-            product_name: selectedProduct.designation || selectedProduct.infos?.name || "",
-            quantity: 0, movement_type: 'IN', reason: '', notes: ''
-          }}
-        />
-      )}
 
       {showImportModal && (
         <ImportModalGenerer

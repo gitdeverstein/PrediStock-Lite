@@ -59,6 +59,9 @@ const PILOT_FILES = [
   "src/components/stock-manager/ProductSearchCombobox.tsx",
   "src/pages/AIModels.tsx",
   "src/pages/DataManagement.tsx",
+  "src/pages/Reports.tsx",
+  "src/components/GenerateReportModal.tsx",
+  "src/components/ReportsDetails.tsx",
 ]
 
 /** Resolve a dotted key, accepting i18next plural forms (key_one, key_other). */
@@ -123,6 +126,11 @@ test("template keys resolve for every value they can take", () => {
     ...["active", "training", "inactive", "unknown"].map((key) => `aiModels.states.${key}`),
     ...["DONE", "PENDING", "SYNC", "ERROR", "unknown"].map((key) => `dataPage.states.${key}`),
     ...["supplier", "produit", "categorie", "generer"].map((key) => `dataPage.targets.${key}`),
+    ...["inventory-summary","detailed-entries-summary","detailed-out-summary","forecast-analysis","Inventory-analysis","Inventoryin-analysis"].flatMap((id) => [`reportsPage.items.${id}.name`, `reportsPage.items.${id}.description`]),
+    ...["all", "stocks", "inventory", "users"].map((key) => `reportsPage.categories.${key}`),
+    ...["done", "running", "failed", "unknown"].map((key) => `reportsPage.status.${key}`),
+    ...["movements", "alerts", "forecast"].map((key) => `reportsPage.types.${key}`),
+    ...["pdf", "excel", "csv"].map((key) => `reportsPage.formats.${key}`),
   ]
   for (const key of expansions) {
     for (const [name, locale] of Object.entries(locales)) assert.equal(typeof resolve(locale, key), "string", `"${key}" missing in ${name}`)

@@ -1,13 +1,10 @@
-import { X, Trash2, Mail, MapPin, Calendar } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
+import { formatDate } from "@/components/achat-vente/format";
+import { reportStatus, REPORT_STATUS_TONE } from "@/components/reportStatus";
 
 // Type Report
 type Report = {
@@ -18,133 +15,50 @@ type Report = {
   format?: string
   size?: string
   created_at?: string
-  status?:string
+  status?: string
 }
 
 interface ReportsDetailsModalProps {
   report: Report;
   isOpen: boolean;
   onClose: () => void;
-  onDelete?: (report: Report) => void;
 }
 
-export function ReportsDetails({
-  report,
-  isOpen,
-  onClose,
-  onDelete,
-}: ReportsDetailsModalProps) {
-  if (!isOpen) return null; // <-- pour éviter d'afficher la modal si fermée
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("fr-FR", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  };
-
-  const getStatusBadge = (isActive: boolean) => {
-    return (
-      <Badge variant={isActive ? "default" : "destructive"}>
-        {isActive ? "Actif" : "Inactif"}
-      </Badge>
-    );
-  };
+export function ReportsDetails({ report, isOpen, onClose }: ReportsDetailsModalProps) {
+  const { t } = useTranslation();
+  const status = reportStatus(report.status);
+  const unknown = t("reportsPage.details.unknown");
+  const facts = [
+    { label: t("reportsPage.details.type"), value: report.type || unknown },
+    { label: t("reportsPage.details.format"), value: report.format || unknown },
+    { label: t("reportsPage.details.size"), value: report.size || unknown },
+    {
+      label: t("reportsPage.details.status"),
+      value: <span className="ops-pill" data-tone={REPORT_STATUS_TONE[status]}>{status === "unknown" && report.status ? report.status : t(`reportsPage.status.${status}`)}</span>,
+    },
+  ];
 
   return (
-    <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-2xl max-h-[90vh] overflow-hidden">
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-2xl">{report.name}</CardTitle>
-              <CardDescription className="flex items-center gap-2 mt-2">
-                <Calendar className="h-4 w-4" />
-                <span>Créé le {report.created_at ? formatDate(report.created_at) : "Non renseigné"}</span>
-              </CardDescription>
+    <Dialog open={isOpen} onOpenChange={open => { if (!open) onClose() }}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="break-all">{report.name}</DialogTitle>
+          <DialogDescription>
+            {t("reportsPage.details.created")} {!report.created_at ? unknown : /^\d{4}-\d{2}-\d{2}/.test(report.created_at) ? formatDate(report.created_at) : report.created_at}
+          </DialogDescription>
+        </DialogHeader>
+        <dl className="divide-y divide-border text-sm">
+          {facts.map(fact => (
+            <div key={fact.label} className="flex items-baseline justify-between gap-4 py-2.5">
+              <dt className="text-muted-foreground">{fact.label}</dt>
+              <dd className="min-w-0 text-right font-medium">{fact.value}</dd>
             </div>
-            <div className="flex items-center gap-2">
-              {getStatusBadge(report.status === "Actif")}
-              <Button variant="ghost" size="icon" onClick={onClose}>
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-6 overflow-y-auto max-h-[calc(90vh-200px)]">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Contact Information */}
-            <div className="space-y-4">
-              <h3 className="font-semibold text-lg border-b border-border pb-2">
-                Informations sur le rapport
-              </h3>
-
-              <div className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <Mail className="h-5 w-5 text-primary mt-0.5" />
-                  <div>
-                    <p className="text-sm text-muted-foreground">Type</p>
-                    <p className="font-medium">
-                      {report.type || "Non renseigné"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <MapPin className="h-5 w-5 text-primary mt-0.5" />
-                  <div>
-                    <p className="text-sm text-muted-foreground">Format</p>
-                    <p className="font-medium">
-                      {report.format || "Non renseignée"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <MapPin className="h-5 w-5 text-primary mt-0.5" />
-                  <div>
-                    <p className="text-sm text-muted-foreground">Taille</p>
-                    <p className="font-medium">
-                      {report.size || "Non renseignée"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <MapPin className="h-5 w-5 text-primary mt-0.5" />
-                  <div>
-                    <p className="text-sm text-muted-foreground">Etat</p>
-                    <p className="font-medium">
-                      {report.status || "Non renseignée"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex items-center justify-end gap-3 pt-6 border-t border-border">
-            <Button variant="outline" onClick={onClose}>
-              <X className="h-4 w-4 mr-2" />
-              Fermer
-            </Button>
-            {onDelete && (
-              <Button
-                variant="destructive"
-                onClick={() => onDelete(report)}
-                className="gap-2"
-              >
-                <Trash2 className="h-4 w-4" />
-                Supprimer
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+          ))}
+        </dl>
+        <DialogFooter>
+          <Button variant="outlined" onClick={onClose}>{t("reportsPage.details.close")}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

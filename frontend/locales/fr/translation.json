@@ -2053,5 +2053,127 @@
       "no": "NON",
       "model": "Modèle"
     }
+  },
+  "reportsPage": {
+    "title": "Rapports",
+    "description": "Générez, téléchargez et gérez vos rapports métier.",
+    "generate": "Générer un rapport",
+    "metrics": {
+      "label": "Synthèse des rapports",
+      "generated": "Rapports générés",
+      "generatedNote": "Dans l'historique",
+      "size": "Taille des exports",
+      "sizeNote": "Espace occupé par les rapports",
+      "products": "Produits actifs",
+      "productsNote": "Articles suivis",
+      "stockValue": "Valeur du stock",
+      "stockValueNote": "Valeur monétaire actuelle"
+    },
+    "tabs": {
+      "label": "Sections des rapports",
+      "templates": "Modèles",
+      "generated": "Historique"
+    },
+    "templates": {
+      "title": "Modèles de rapports",
+      "description": "Rapports préconfigurés pour les besoins courants.",
+      "filter": "Filtrer par catégorie",
+      "generate": "Générer",
+      "generateLabel": "Générer : {{name}}",
+      "pdf": "Format PDF",
+      "csv": "Format CSV"
+    },
+    "categories": {
+      "all": "Toutes",
+      "stocks": "Stock",
+      "inventory": "Inventaire",
+      "users": "Utilisateurs"
+    },
+    "items": {
+      "inventory-summary": {
+        "name": "Synthèse des mouvements de stock",
+        "description": "Toutes les entrées et sorties de l'année."
+      },
+      "detailed-entries-summary": {
+        "name": "Entrées de stock",
+        "description": "Toutes les entrées de stock de l'année."
+      },
+      "detailed-out-summary": {
+        "name": "Sorties de stock",
+        "description": "Toutes les sorties de stock de l'année."
+      },
+      "forecast-analysis": {
+        "name": "Liste des utilisateurs",
+        "description": "Comptes utilisateurs enregistrés."
+      },
+      "Inventory-analysis": {
+        "name": "Inventaire",
+        "description": "Liste des produits à inventorier."
+      },
+      "Inventoryin-analysis": {
+        "name": "Liste des produits",
+        "description": "Catalogue complet des produits."
+      }
+    },
+    "generated": {
+      "title": "Rapports générés",
+      "description": "Rapports enregistrés, disponibles au téléchargement.",
+      "table": "Rapports générés",
+      "empty": "Aucun rapport généré pour le moment.",
+      "download": "Télécharger {{name}}",
+      "details": "Détails",
+      "detailsLabel": "Voir les détails de {{name}}",
+      "delete": "Supprimer {{name}}",
+      "fallbackName": "ce rapport"
+    },
+    "columns": {
+      "id": "Nº",
+      "name": "Nom",
+      "type": "Type",
+      "date": "Généré le",
+      "size": "Taille",
+      "format": "Format",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "status": {
+      "done": "Terminé",
+      "running": "En cours",
+      "failed": "Échec",
+      "unknown": "Inconnu"
+    },
+    "downloadFailed": "Le rapport n'a pas pu être généré.",
+    "deleteFailed": "Le rapport n'a pas pu être supprimé.",
+    "deleted": "Rapport supprimé.",
+    "dialog": {
+      "title": "Générer un rapport",
+      "description": "Choisissez le contenu et le format. Le fichier se télécharge puis rejoint l'historique.",
+      "type": "Type de rapport",
+      "typePlaceholder": "Choisir un type",
+      "format": "Format",
+      "formatPlaceholder": "Choisir un format",
+      "cancel": "Annuler",
+      "submit": "Générer le rapport",
+      "submitting": "Génération…"
+    },
+    "types": {
+      "movements": "Mouvements de stock",
+      "forecast": "Liste des produits",
+      "alerts": "Sorties de stock"
+    },
+    "formats": {
+      "pdf": "PDF",
+      "excel": "Excel",
+      "csv": "CSV"
+    },
+    "details": {
+      "created": "Créé le",
+      "type": "Type",
+      "format": "Format",
+      "size": "Taille",
+      "status": "Statut",
+      "close": "Fermer",
+      "unknown": "Non renseigné"
+    }
   }
 }

@@ -2053,5 +2053,127 @@
       "no": "NO",
       "model": "Model"
     }
+  },
+  "reportsPage": {
+    "title": "Reports",
+    "description": "Generate, download and manage your business reports.",
+    "generate": "Generate a report",
+    "metrics": {
+      "label": "Report summary",
+      "generated": "Generated reports",
+      "generatedNote": "In the history",
+      "size": "Export size",
+      "sizeNote": "Space used by reports",
+      "products": "Active products",
+      "productsNote": "Tracked items",
+      "stockValue": "Stock value",
+      "stockValueNote": "Current monetary value"
+    },
+    "tabs": {
+      "label": "Report sections",
+      "templates": "Templates",
+      "generated": "History"
+    },
+    "templates": {
+      "title": "Report templates",
+      "description": "Preconfigured reports for everyday needs.",
+      "filter": "Filter by category",
+      "generate": "Generate",
+      "generateLabel": "Generate: {{name}}",
+      "pdf": "PDF format",
+      "csv": "CSV format"
+    },
+    "categories": {
+      "all": "All",
+      "stocks": "Stock",
+      "inventory": "Inventory",
+      "users": "Users"
+    },
+    "items": {
+      "inventory-summary": {
+        "name": "Stock movement summary",
+        "description": "All stock entries and exits for the year."
+      },
+      "detailed-entries-summary": {
+        "name": "Stock entries",
+        "description": "All stock entries for the year."
+      },
+      "detailed-out-summary": {
+        "name": "Stock exits",
+        "description": "All stock exits for the year."
+      },
+      "forecast-analysis": {
+        "name": "User list",
+        "description": "Registered user accounts."
+      },
+      "Inventory-analysis": {
+        "name": "Inventory",
+        "description": "Products to count during inventory."
+      },
+      "Inventoryin-analysis": {
+        "name": "Product list",
+        "description": "Full product catalogue."
+      }
+    },
+    "generated": {
+      "title": "Generated reports",
+      "description": "Saved reports, ready to download.",
+      "table": "Generated reports",
+      "empty": "No reports generated yet.",
+      "download": "Download {{name}}",
+      "details": "Details",
+      "detailsLabel": "View details for {{name}}",
+      "delete": "Delete {{name}}",
+      "fallbackName": "this report"
+    },
+    "columns": {
+      "id": "No.",
+      "name": "Name",
+      "type": "Type",
+      "date": "Generated on",
+      "size": "Size",
+      "format": "Format",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "done": "Done",
+      "running": "In progress",
+      "failed": "Failed",
+      "unknown": "Unknown"
+    },
+    "downloadFailed": "The report could not be generated.",
+    "deleteFailed": "The report could not be deleted.",
+    "deleted": "Report deleted.",
+    "dialog": {
+      "title": "Generate a report",
+      "description": "Choose the content and format. The file downloads, then appears in the history.",
+      "type": "Report type",
+      "typePlaceholder": "Choose a type",
+      "format": "Format",
+      "formatPlaceholder": "Choose a format",
+      "cancel": "Cancel",
+      "submit": "Generate report",
+      "submitting": "Generating…"
+    },
+    "types": {
+      "movements": "Stock movements",
+      "forecast": "Product list",
+      "alerts": "Stock exits"
+    },
+    "formats": {
+      "pdf": "PDF",
+      "excel": "Excel",
+      "csv": "CSV"
+    },
+    "details": {
+      "created": "Created on",
+      "type": "Type",
+      "format": "Format",
+      "size": "Size",
+      "status": "Status",
+      "close": "Close",
+      "unknown": "Not provided"
+    }
   }
 }
