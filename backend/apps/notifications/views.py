@@ -2,9 +2,11 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from .models import Alerte, Notification
 from .serializers import AlerteSerializer, NotificationSerializer
 from apps.accounts.permissions import IsApplicationAdministrator
+from apps.core.utils import StandardResponse
 from rest_framework import serializers
 from django.db import transaction
 import logging
@@ -64,3 +66,43 @@ class NotificationViewSet(viewsets.ModelViewSet):
             status=Notification.Status.NON_LU
         ).update(status=Notification.Status.LU)
         return Response({'message': f"{count} notifications marquées comme lues."})
+
+
+ACTIVITY_LIMIT = 500
+
+
+def _activity_action(titre):
+    """`Notification.creer` suffixe le titre par « -- d'un(e) <catégorie> » : seul l'intitulé de l'action est gardé."""
+    return (titre or '').split(' -- ', 1)[0].strip() or 'Notification'
+
+
+def _actor_name(user):
+    if user is None:
+        return None
+    full_name = f'{user.first_name} {user.last_name}'.strip()
+    return full_name or user.email or user.username
+
+
+class ActiviteListView(APIView):
+    """Journal d'activité du tableau de bord administrateur (lecture seule).
+
+    Remplace l'ancien modèle `Activite` (supprimé par la migration 0002) : les actions sont
+    tracées comme notifications (CRUD génériques via `apps.core.activity`, entrées et sorties
+    de stock, comptes créés par un administrateur). Toutes les notifications, de tous les
+    utilisateurs, les plus récentes d'abord.
+    """
+    permission_classes = [IsAuthenticated, IsApplicationAdministrator]
+
+    def get(self, request):
+        notifications = Notification.objects.select_related('utilisateur').order_by('-creer_le', '-id')[:ACTIVITY_LIMIT]
+        data = [
+            {
+                'id': notification.id,
+                'action': _activity_action(notification.titre),
+                'details': notification.message,
+                'date': notification.creer_le,
+                'utilisateur': _actor_name(notification.utilisateur),
+            }
+            for notification in notifications
+        ]
+        return StandardResponse.render(data=data, message="Journal d'activité récupéré.")
