@@ -1,35 +1,55 @@
 import { API_ORIGIN } from "@/lib/api-client";
 import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useCallback, useRef } from "react"
-import { Bell, Check, X, Mail, RefreshCcw } from "lucide-react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
-} from "@/components/ui/table"
-import { Notification } from "@/types/notification"
-import { Skeleton } from "@/components/ui/skeleton"
+import { useTranslation } from "react-i18next"
+import { Check, RefreshCcw, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import "@/operations.css"
+import { Button } from "@/components/ui/button"
+import { OperationsHeading } from "@/components/operations/OperationsUI"
+import { SegmentFilter } from "@/components/achat-vente/LedgerUI"
+import { formatDateTime } from "@/components/achat-vente/format"
+import DeleteConfirmationModal from "@/components/DeleteConfirmationModal"
+import { Notification } from "@/types/notification"
 
-// const notifications: Notification[] = fetchNotification()
+const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground whitespace-nowrap"
+const TD = "px-3 py-3 align-middle"
+
+type Filter = "all" | "unread"
+type PriorityLevel = "critical" | "high" | "basic"
+
+function priorityLevel(priority: number | string): PriorityLevel {
+  const p = typeof priority === 'string' ? priority.toLowerCase() : priority
+  if (p === 2 || p === 'high' || p === 'critique') return "critical"
+  if (p === 1 || p === 'medium' || p === 'haute') return "high"
+  return "basic"
+}
+const PRIORITY_TONE: Record<PriorityLevel, string> = { critical: "danger", high: "warning", basic: "neutral" }
+
+function typeKey(type: string): "stock" | "alert" | "order" | null {
+  const t = type?.toLowerCase() || ""
+  if (t.includes("stock")) return "stock"
+  if (t.includes("alerte")) return "alert"
+  if (t.includes("commande")) return "order"
+  return null
+}
 
 export default function Notifications() {
-  const [selectedTab, setSelectedTab] = useState("all")
+  const { t } = useTranslation()
+  const [filter, setFilter] = useState<Filter>("all")
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isError, setIsError] = useState(false)
+  const [toDelete, setToDelete] = useState<Notification | null>(null)
   const isMounted = useRef(true)
   const isFirstLoad = useRef(true)
   const prevCriticalIds = useRef<Set<string>>(new Set())
+  // Le polling vit hors du rendu : il lit la traduction courante sans relancer l'intervalle.
+  const tRef = useRef(t)
+  useEffect(() => { tRef.current = t }, [t])
 
   useEffect(() => {
+    isMounted.current = true
     return () => {
       isMounted.current = false
     }
@@ -44,19 +64,18 @@ export default function Notifications() {
           "Authorization": `Bearer ${localStorage.getItem('token')}`
         }
       })
-      
+
       if (!response.ok) throw new Error("Impossible de charger les notifications.")
-      
+
       const data = await response.json()
       const list = Array.isArray(data) ? data : (data.results || data.data || [])
-      
+
       if (isMounted.current) {
         const newCriticalIds = new Set<string>()
         const newlyArrivedCriticals: Notification[] = []
 
         list.forEach((n: Notification) => {
-          const p = typeof n.priorite === 'string' ? n.priorite.toLowerCase() : n.priorite
-          if (p === 2 || p === 'high' || p === 'critique') {
+          if (priorityLevel(n.priorite) === "critical") {
             newCriticalIds.add(n.id)
             if (!prevCriticalIds.current.has(n.id)) {
               newlyArrivedCriticals.push(n)
@@ -65,7 +84,7 @@ export default function Notifications() {
         })
 
         if (!isFirstLoad.current && newlyArrivedCriticals.length > 0) {
-          newlyArrivedCriticals.forEach(n => toast.error(`Alerte Critique: ${n.titre}`))
+          newlyArrivedCriticals.forEach(n => toast.error(tRef.current("notificationsPage.criticalToast", { title: n.titre })))
         }
 
         isFirstLoad.current = false
@@ -106,17 +125,15 @@ export default function Notifications() {
 
       if (response.ok) {
         setNotifications(prev => prev.map(n => n.id === id ? { ...n, status: "lu" } : n))
-        toast.success("Notification marquée comme lue")
+        toast.success(t("notificationsPage.markedRead"))
       }
     } catch (err) {
       console.error("Error marking notification as read", err)
-      toast.error("Une erreur est survenue")
+      toast.error(t("notificationsPage.failed"))
     }
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Voulez-vous vraiment supprimer cette notification ?")) return
-
     try {
       const response = await apiFetch(`${API_ORIGIN}/api/notifications/${id}/`, {
         method: "DELETE",
@@ -127,11 +144,11 @@ export default function Notifications() {
 
       if (response.ok) {
         setNotifications(prev => prev.filter(n => n.id !== id))
-        toast.success("Notification supprimée")
+        toast.success(t("notificationsPage.deleted"))
       }
     } catch (err) {
       console.error("Error deleting notification", err)
-      toast.error("Une erreur est survenue")
+      toast.error(t("notificationsPage.failed"))
     }
   }
 
@@ -141,188 +158,101 @@ export default function Notifications() {
     return () => clearInterval(interval)
   }, [fetchNotifications])
 
-  const getPriorityBadge = (priority: number | string) => {
-    const p = typeof priority === 'string' ? priority.toLowerCase() : priority
-    
-    if (p === 2 || p === 'high' || p === 'critique') {
-      return <Badge variant="destructive">Critique</Badge>
-    }
-    if (p === 1 || p === 'medium' || p === 'haute') {
-      return <Badge className="bg-orange-500 hover:bg-orange-600 text-white border-none">Haute</Badge>
-    }
-    return <Badge variant="secondary">Basique</Badge>
-  }
-
-  const getTypeBadge = (type: string) => {
-    const t = type?.toLowerCase() || ""
-    if (t.includes("stock")) return <Badge className="bg-blue-500/10 text-blue-500 border-blue-500/20">Stock</Badge>
-    if (t.includes("alerte")) return <Badge className="bg-red-500/10 text-red-500 border-red-500/20">Alerte</Badge>
-    if (t.includes("commande")) return <Badge className="bg-green-500/10 text-green-500 border-green-500/20">Commande</Badge>
-    return <Badge variant="outline">{type || "Général"}</Badge>
-  }
-
-
-  const filteredNotifications = selectedTab === "all" 
-    ? notifications 
-    : selectedTab === "unread" 
-    ? notifications.filter(n => n.status === "non lu")
-    : notifications.filter(n => n.status === "lu")
-
+  const filteredNotifications = filter === "all" ? notifications : notifications.filter(n => n.status === "non lu")
+  const unreadCount = notifications.filter(n => n.status === "non lu").length
+  const filterOptions = [
+    { value: "all" as const, label: t("notificationsPage.filters.all") },
+    { value: "unread" as const, label: `${t("notificationsPage.filters.unread")} (${unreadCount})` },
+  ]
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Notifications</h1>
-          <p className="text-muted-foreground">
-            Gérez vos préférences de notifications et consultez les alertes récentes
-          </p>
-        </div>
+    <div className="ops-page space-y-6">
+      <OperationsHeading title={t("notificationsPage.title")} description={t("notificationsPage.description")} />
+
+      <SegmentFilter value={filter} onChange={setFilter} label={t("notificationsPage.filters.label")} options={filterOptions} />
+
+      <div className="ops-surface">
+        {isLoading ? (
+          <p role="status" className="p-6 text-sm text-muted-foreground">{t("notificationsPage.loading")}</p>
+        ) : isError ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-6 text-sm">
+            <p>{t("notificationsPage.loadError")}</p>
+            <Button variant="outlined" size="sm" onClick={() => { setIsLoading(true); setIsError(false); void fetchNotifications() }}>
+              <RefreshCcw aria-hidden="true" />{t("notificationsPage.retry")}
+            </Button>
+          </div>
+        ) : filteredNotifications.length === 0 ? (
+          <p className="p-6 text-center text-sm text-muted-foreground">{t("notificationsPage.empty")}</p>
+        ) : (
+          <div className="ops-ledger-scroller">
+            <table className="w-full text-sm">
+              <caption className="sr-only">{t("notificationsPage.table")}</caption>
+              <thead className="bg-(--md-surface-container-low)">
+                <tr>
+                  <th scope="col" className={TH}>{t("notificationsPage.columns.priority")}</th>
+                  <th scope="col" className={TH}>{t("notificationsPage.columns.title")}</th>
+                  <th scope="col" className={TH}>{t("notificationsPage.columns.type")}</th>
+                  <th scope="col" className={TH}>{t("notificationsPage.columns.date")}</th>
+                  <th scope="col" className={TH}>{t("notificationsPage.columns.status")}</th>
+                  <th scope="col" className={`${TH} text-right`}>{t("notificationsPage.columns.actions")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredNotifications.map((notification) => {
+                  const unread = notification.status === "non lu"
+                  const level = priorityLevel(notification.priorite)
+                  const type = typeKey(notification.type_notification)
+                  return (
+                    <tr key={notification.id} className={`border-t border-border ${unread ? "bg-(--md-primary-container)/30" : ""}`}>
+                      <td className={TD}>
+                        <span className="ops-pill" data-tone={PRIORITY_TONE[level]}>{t(`notificationsPage.priority.${level}`)}</span>
+                      </td>
+                      <td className={`${TD} min-w-64`}>
+                        <p className={unread ? "font-semibold" : "font-medium"}>{notification.titre}</p>
+                        <p className="line-clamp-2 text-muted-foreground">{notification.message}</p>
+                      </td>
+                      <td className={`${TD} whitespace-nowrap`}>
+                        {type ? t(`notificationsPage.types.${type}`) : (notification.type_notification || t("notificationsPage.types.general"))}
+                      </td>
+                      <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{formatDateTime(notification.creer_le)}</td>
+                      <td className={TD}>
+                        <span className="ops-pill" data-tone={unread ? "warning" : "neutral"}>
+                          {unread ? t("notificationsPage.status.unread") : t("notificationsPage.status.read")}
+                        </span>
+                      </td>
+                      <td className={`${TD} text-right`}>
+                        <div className="flex justify-end gap-1">
+                          {unread && (
+                            <Button size="icon" variant="text" className="h-9 w-9"
+                              aria-label={t("notificationsPage.markReadLabel", { title: notification.titre })}
+                              title={t("notificationsPage.markRead")}
+                              onClick={() => void handleMarkAsRead(notification.id)}>
+                              <Check aria-hidden="true" className="h-4 w-4" />
+                            </Button>
+                          )}
+                          <Button size="icon" variant="text" className="h-9 w-9 text-(--md-error) hover:bg-(--md-error-container)"
+                            aria-label={t("notificationsPage.deleteLabel", { title: notification.titre })}
+                            title={t("notificationsPage.delete")}
+                            onClick={() => setToDelete(notification)}>
+                            <Trash2 aria-hidden="true" className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
-
-      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="all" className="flex items-center gap-2">
-            <Bell className="h-4 w-4" />
-            Toutes Notifications
-          </TabsTrigger>
-          <TabsTrigger value="unread" className="flex items-center gap-2">
-            <Mail className="h-4 w-4" />
-            Non lues
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value={selectedTab}>
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                {selectedTab === "all" ? "Toutes Notifications" : "Notifications non lues"}
-              </CardTitle>
-              <CardDescription>
-                {selectedTab === "all" 
-                  ? "Liste complète des notifications et alertes système"
-                  : "Notifications nécessitant votre attention"}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Priorité</TableHead>
-                      <TableHead>Title</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Time</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {isLoading ? (
-                      Array.from({ length: 5 }).map((_, i) => (
-                        <TableRow key={i}>
-                          <TableCell><Skeleton className="h-6 w-20" /></TableCell>
-                          <TableCell><Skeleton className="h-10 w-full" /></TableCell>
-                          <TableCell><Skeleton className="h-6 w-16" /></TableCell>
-                          <TableCell><Skeleton className="h-6 w-32" /></TableCell>
-                          <TableCell><Skeleton className="h-6 w-16" /></TableCell>
-                          <TableCell><Skeleton className="h-8 w-20" /></TableCell>
-                        </TableRow>
-                      ))
-                    ) : isError ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="h-32 text-center">
-                          <div className="flex flex-col items-center gap-2">
-                            <p role="alert" className="text-destructive font-medium">Impossible de charger les notifications. Vérifiez votre connexion.</p>
-                            <Button variant="outline" size="sm" onClick={() => {
-                              setIsLoading(true);
-                              setIsError(false);
-                              fetchNotifications();
-                            }}>
-                              <RefreshCcw className="mr-2 h-4 w-4" /> Réessayer
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ) : filteredNotifications.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
-                          Aucune notification à afficher.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      filteredNotifications.map((notification) => (
-                        <TableRow 
-                          key={notification.id}
-                          className={notification.status === "non lu" ? "bg-muted/30" : ""}
-                        >
-                          <TableCell>
-                            {getPriorityBadge(notification.priorite)}
-                          </TableCell>
-                          <TableCell>
-                            <div>
-                              <p className={`font-medium ${notification.status === "non lu" ? "font-semibold text-primary" : ""}`}>
-                                {notification.titre}
-                              </p>
-                              <p className="text-sm text-muted-foreground line-clamp-1">
-                                {notification.message}
-                              </p>
-                            </div>
-                          </TableCell>
-                          <TableCell>{getTypeBadge(notification.type_notification)}</TableCell>
-                          <TableCell>
-                            <span className="text-sm text-muted-foreground">
-                              {notification.creer_le
-                                ? new Date(notification.creer_le).toLocaleString("fr-FR", {
-                                    day: "2-digit",
-                                    month: "2-digit",
-                                    year: "numeric",
-                                    hour: "2-digit",
-                                    minute: "2-digit"
-                                  })
-                                : "--"}
-                            </span>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={notification.status === "lu" ? "outline" : "default"} className={notification.status === "non lu" ? "bg-primary/10 text-primary border-primary/20" : ""}>
-                              {notification.status === "lu" ? "Lu" : "Non lu"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              {notification.status === "non lu" && (
-                                <Button 
-                                  size="sm" 
-                                  variant="ghost" 
-                                  title="Marquer comme lu"
-                                  onClick={() => handleMarkAsRead(notification.id)}
-                                >
-                                  <Check className="h-4 w-4" />
-                                </Button>
-                              )}
-                              <Button 
-                                size="sm" 
-                                variant="ghost" 
-                                className="text-destructive hover:text-destructive hover:bg-destructive/10" 
-                                title="Supprimer"
-                                onClick={() => handleDelete(notification.id)}
-                              >
-                                <X className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+      <DeleteConfirmationModal
+        isOpen={toDelete !== null}
+        onClose={() => setToDelete(null)}
+        onConfirm={() => { if (toDelete) void handleDelete(toDelete.id); setToDelete(null) }}
+        productName={toDelete?.titre ?? ""}
+      />
     </div>
   )
 }

@@ -1624,5 +1624,116 @@
       "priceRequired": "Le prix est requis.",
       "skuRequired": "La référence est requise."
     }
+  },
+  "alertsPage": {
+    "title": "Alertes",
+    "description": "Ruptures, stocks bas et prédictions à traiter.",
+    "metrics": {
+      "label": "Synthèse des alertes",
+      "active": "Actives",
+      "activeNote": "À traiter",
+      "critical": "Critiques",
+      "criticalNote": "Priorité haute ou critique",
+      "resolved": "Résolues",
+      "resolvedNote": "Historique",
+      "predictions": "Prédictions IA",
+      "predictionsNote": "Issues des prévisions"
+    },
+    "filters": {
+      "status": "Filtrer par statut",
+      "all": "Toutes",
+      "active": "Actives",
+      "resolved": "Résolues",
+      "priority": "Priorité",
+      "priorityAll": "Toutes les priorités"
+    },
+    "search": "Rechercher une alerte",
+    "searchPlaceholder": "Produit ou référence",
+    "table": "Alertes",
+    "empty": "Aucune alerte ne correspond.",
+    "loading": "Chargement des alertes…",
+    "loadError": "Impossible de charger les alertes.",
+    "retry": "Réessayer",
+    "columns": {
+      "type": "Type",
+      "product": "Produit",
+      "message": "Message",
+      "priority": "Priorité",
+      "date": "Date",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "types": {
+      "stockout": "Rupture",
+      "low_stock": "Stock faible",
+      "overstock": "Surstock",
+      "prediction": "Prédiction"
+    },
+    "priority": {
+      "high": "Haute",
+      "medium": "Moyenne",
+      "low": "Secondaire",
+      "unknown": "Non précisée"
+    },
+    "status": {
+      "active": "Active",
+      "resolved": "Résolue"
+    },
+    "resolve": "Résoudre",
+    "resolveLabel": "Résoudre l'alerte {{product}}",
+    "noAction": "—",
+    "resolved": "Alerte résolue.",
+    "resolveFailed": "L'alerte n'a pas pu être résolue."
+  },
+  "notificationsPage": {
+    "title": "Notifications",
+    "description": "Messages du système, alertes et suivi des commandes.",
+    "filters": {
+      "label": "Filtrer les notifications",
+      "all": "Toutes",
+      "unread": "Non lues"
+    },
+    "table": "Notifications",
+    "empty": "Aucune notification à afficher.",
+    "loading": "Chargement des notifications…",
+    "loadError": "Impossible de charger les notifications. Vérifiez votre connexion.",
+    "retry": "Réessayer",
+    "columns": {
+      "priority": "Priorité",
+      "title": "Notification",
+      "type": "Type",
+      "date": "Date",
+      "status": "Statut",
+      "actions": "Actions"
+    },
+    "priority": {
+      "critical": "Critique",
+      "high": "Haute",
+      "basic": "Basique"
+    },
+    "types": {
+      "stock": "Stock",
+      "alert": "Alerte",
+      "order": "Commande",
+      "general": "Général"
+    },
+    "status": {
+      "read": "Lue",
+      "unread": "Non lue"
+    },
+    "markRead": "Marquer comme lue",
+    "markReadLabel": "Marquer « {{title}} » comme lue",
+    "delete": "Supprimer",
+    "deleteLabel": "Supprimer « {{title}} »",
+    "markedRead": "Notification marquée comme lue.",
+    "deleted": "Notification supprimée.",
+    "failed": "Une erreur est survenue.",
+    "criticalToast": "Alerte critique : {{title}}"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "text": "L'adresse demandée n'existe pas ou a été déplacée.",
+    "home": "Retour à l'accueil",
+    "code": "Erreur 404"
   }
 }

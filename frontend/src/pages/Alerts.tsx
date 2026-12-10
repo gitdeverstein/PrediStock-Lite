@@ -1,15 +1,25 @@
-import { useState, useEffect } from "react"
-import { Bell,Search, AlertTriangle, CheckCircle, Clock } from "lucide-react"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
+import { useEffect, useState, type ReactNode } from "react"
+import { Trans, useTranslation } from "react-i18next"
+import { AlertTriangle, Bell, BrainCircuit, CheckCircle2, Clock, PackageX, RefreshCw } from "lucide-react"
+import { toast } from "sonner"
+import "@/operations.css"
 import { Button } from "@/components/ui/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { MetricCard } from "@/components/MetricCard"
+import { Label } from "@/components/ui/label"
+import { NativeSelect } from "@/components/ui/native-select"
+import { SearchBar } from "@/components/ui/search-bar"
+import { OperationsHeading, OperationsMetric, PageControls } from "@/components/operations/OperationsUI"
+import { SegmentFilter } from "@/components/achat-vente/LedgerUI"
+import { formatDateTime } from "@/components/achat-vente/format"
 import { fetchAlerts, resolveAlert, AlertData } from "@/services/alertService"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { AlertConfigModal } from "@/components/AlertConfigModal"
+
+const PAGE_SIZE = 20
+const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground whitespace-nowrap"
+const TD = "px-3 py-3 align-middle"
+
+type StatusFilter = "all" | "active" | "resolved"
+type Priority = "high" | "medium" | "low" | "unknown"
+type PriorityFilter = "all" | Exclude<Priority, "unknown">
+const KNOWN_TYPES = ["stockout", "low_stock", "overstock", "prediction"] as const
 
 function mapType(type_alert: string): string {
   const t = type_alert.toLowerCase();
@@ -20,7 +30,7 @@ function mapType(type_alert: string): string {
   return type_alert;
 }
 
-function mapPriority(priorite: string): string {
+function mapPriority(priorite: string): Priority {
   const p = priorite.toLowerCase();
   if (p.includes("high") || p.includes("haute") || p.includes("critique")) return "high";
   if (p.includes("medium") || p.includes("moyen")) return "medium";
@@ -28,277 +38,174 @@ function mapPriority(priorite: string): string {
   return "unknown";
 }
 
+const PRIORITY_TONE: Record<Priority, string> = { high: "danger", medium: "warning", low: "neutral", unknown: "neutral" }
+const TYPE_ICON: Record<string, ReactNode> = {
+  stockout: <PackageX className="h-4 w-4 text-(--md-error)" aria-hidden="true" />,
+  low_stock: <Clock className="h-4 w-4 text-(--md-warning)" aria-hidden="true" />,
+  overstock: <AlertTriangle className="h-4 w-4 text-muted-foreground" aria-hidden="true" />,
+  prediction: <BrainCircuit className="h-4 w-4 text-(--md-prediction)" aria-hidden="true" />,
+}
+
 export default function Alerts() {
-  const [selectedTab, setSelectedTab] = useState("all")
+  const { t } = useTranslation()
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all")
+  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>("all")
   const [searchTerm, setSearchTerm] = useState("")
+  const [currentPage, setCurrentPage] = useState(1)
   const [alerts, setAlerts] = useState<AlertData[]>([])
-  const [selectedAlert, setSelectedAlert] = useState("all")
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  
+  const [error, setError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
+    let active = true
     fetchAlerts()
-      .then(data => {
-        setAlerts(data)
-        setLoading(false)
-      })
-      .catch(e => {
-        setError(e.message)
-        setLoading(false)
-      })
-  }, [])
+      .then(data => { if (active) { setAlerts(data); setError(false) } })
+      .catch(() => { if (active) setError(true) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [attempt])
 
   const handleResolveAlert = async (id: string) => {
     try {
       await resolveAlert(id)
-      setAlerts(alerts.map(a => a.id === id ? { ...a, est_resolu: true } : a))
+      setAlerts(prev => prev.map(a => a.id === id ? { ...a, est_resolu: true } : a))
+      toast.success(t("alertsPage.resolved"))
     } catch (err) {
       console.error(err)
+      toast.error(t("alertsPage.resolveFailed"))
     }
   }
 
-  const getPriorityBadge = (priority: string) => {
-    switch (priority) {
-      case "high":
-        return <Badge variant="destructive">High</Badge>
-      case "medium":
-        return <Badge className="bg-warning text-warning-foreground">Medium</Badge>
-      case "low":
-        return <Badge variant="secondary">Low</Badge>
-      default:
-        return <Badge variant="outline">Unknown</Badge>
-    }
-  }
+  const rows = alerts.map(alert => ({
+    ...alert,
+    type: mapType(alert.type_alert),
+    priority: mapPriority(alert.priorite),
+    status: alert.est_resolu ? "resolved" as const : "active" as const,
+  }))
 
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case "rupture_stock":
-        return <AlertTriangle className="h-4 w-4 text-destructive" />
-      case "low_stock":
-        return <Clock className="h-4 w-4 text-warning" />
-      case "overstock":
-        return <CheckCircle className="h-4 w-4 text-muted-foreground" />
-      case "prediction":
-        return <Bell className="h-4 w-4 text-prediction" />
-      default:
-        return <Bell className="h-4 w-4" />
-    }
-  }
+  const searchLower = searchTerm.toLowerCase()
+  const filteredAlerts = rows.filter(alert =>
+    (statusFilter === "all" || alert.status === statusFilter) &&
+    (priorityFilter === "all" || alert.priority === priorityFilter) &&
+    (searchTerm === "" || alert.product.toLowerCase().includes(searchLower) || alert.sku_alert.toLowerCase().includes(searchLower))
+  )
+  const totalPages = Math.ceil(filteredAlerts.length / PAGE_SIZE)
+  const page = Math.min(currentPage, Math.max(totalPages, 1))
+  const paginated = filteredAlerts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
-  const getStatusBadge = (status: string) => {
-    return status === "active" ? 
-      <Badge variant="default">Active</Badge> : 
-      <Badge variant="outline">Resolved</Badge>
-  }
+  const typeLabel = (type: string) =>
+    (KNOWN_TYPES as readonly string[]).includes(type) ? t(`alertsPage.types.${type}`) : type.replace(/_/g, " ")
 
-  // Affichage dynamique des alertes dans le tableau
-  const filteredAlerts = alerts
-    .filter(alert => {
-      const statusMatch = 
-        selectedTab === "all" ? true :
-        selectedTab === "active" ? !alert.est_resolu :
-        selectedTab === "resolved" ? alert.est_resolu : true;
-
-        const searchLower = searchTerm.toLowerCase();
-        const searchMatch = searchTerm === "" ||
-          alert.product.toLowerCase().includes(searchLower) ||
-          alert.sku_alert.toLowerCase().includes(searchLower);
-        const filterPriority = selectedAlert === "high" ? alert.priorite.toLowerCase() === "high" :
-          selectedAlert === "medium" ? alert.priorite.toLowerCase() === "medium" :
-          selectedAlert === "low" ? alert.priorite.toLowerCase() === "low" : true;
-      return statusMatch && searchMatch && (filterPriority || selectedAlert === "all" || selectedAlert === "active" || selectedAlert === "resolved");
-    })
-    .map(alert => ({
-      ...alert,
-      type: mapType(alert.type_alert),
-      priority: mapPriority(alert.priorite),
-      status: alert.est_resolu ? "resolved" : "active",
-      timestamp: new Date(alert.creer_le).toLocaleString(),
-    }));
+  const statusOptions = (["all", "active", "resolved"] as const).map(value => ({ value, label: t(`alertsPage.filters.${value}`) }))
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Alertes & Notifications</h1>
-          <p className="text-muted-foreground">
-            Surveillez les événements critiques d'inventaire et les prédictions basées sur l'IA
-          </p>
+    <div className="ops-page space-y-6">
+      <OperationsHeading title={t("alertsPage.title")} description={t("alertsPage.description")} />
+
+      <div className="ops-grid" role="group" aria-label={t("alertsPage.metrics.label")}>
+        <OperationsMetric label={t("alertsPage.metrics.active")} value={rows.filter(a => a.status === "active").length}
+          note={t("alertsPage.metrics.activeNote")} icon={<Bell />} />
+        <OperationsMetric label={t("alertsPage.metrics.critical")} value={rows.filter(a => a.status === "active" && a.priority === "high").length}
+          note={t("alertsPage.metrics.criticalNote")} icon={<AlertTriangle />} />
+        <OperationsMetric label={t("alertsPage.metrics.resolved")} value={rows.filter(a => a.status === "resolved").length}
+          note={t("alertsPage.metrics.resolvedNote")} icon={<CheckCircle2 />} />
+        <OperationsMetric label={t("alertsPage.metrics.predictions")} value={rows.filter(a => a.type === "prediction").length}
+          note={t("alertsPage.metrics.predictionsNote")} icon={<BrainCircuit />} />
+      </div>
+
+      <div className="flex flex-col items-stretch justify-between gap-3 lg:flex-row lg:items-center">
+        <SegmentFilter value={statusFilter} onChange={value => { setStatusFilter(value); setCurrentPage(1) }}
+          label={t("alertsPage.filters.status")} options={statusOptions} />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="alerts-priority" className="shrink-0 text-sm text-muted-foreground">{t("alertsPage.filters.priority")}</Label>
+            <NativeSelect id="alerts-priority" value={priorityFilter} className="sm:w-48"
+              onChange={event => { setPriorityFilter(event.target.value as PriorityFilter); setCurrentPage(1) }}>
+              <option value="all">{t("alertsPage.filters.priorityAll")}</option>
+              <option value="high">{t("alertsPage.priority.high")}</option>
+              <option value="medium">{t("alertsPage.priority.medium")}</option>
+              <option value="low">{t("alertsPage.priority.low")}</option>
+            </NativeSelect>
+          </div>
+          <SearchBar label={t("alertsPage.search")} placeholder={t("alertsPage.searchPlaceholder")} value={searchTerm}
+            onValueChange={value => { setSearchTerm(value); setCurrentPage(1) }} className="w-full sm:w-72" />
         </div>
-          <AlertConfigModal>
-            <Button variant="outline">
-              <Bell className="h-4 w-4 mr-2" />
-              Configurer les alertes
+      </div>
+
+      <div className="ops-surface">
+        {loading ? (
+          <p role="status" className="p-6 text-sm text-muted-foreground">{t("alertsPage.loading")}</p>
+        ) : error ? (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-6 text-sm">
+            <p>{t("alertsPage.loadError")}</p>
+            <Button variant="outlined" onClick={() => { setLoading(true); setAttempt(n => n + 1) }}>
+              <RefreshCw aria-hidden="true" />{t("alertsPage.retry")}
             </Button>
-          </AlertConfigModal>
+          </div>
+        ) : filteredAlerts.length === 0 ? (
+          <p className="p-6 text-center text-sm text-muted-foreground">{t("alertsPage.empty")}</p>
+        ) : (
+          <div className="ops-ledger-scroller">
+            <table className="w-full text-sm">
+              <caption className="sr-only">{t("alertsPage.table")}</caption>
+              <thead className="bg-(--md-surface-container-low)">
+                <tr>
+                  <th scope="col" className={TH}>{t("alertsPage.columns.type")}</th>
+                  <th scope="col" className={TH}>{t("alertsPage.columns.product")}</th>
+                  <th scope="col" className={TH}>{t("alertsPage.columns.message")}</th>
+                  <th scope="col" className={TH}>{t("alertsPage.columns.priority")}</th>
+                  <th scope="col" className={TH}>{t("alertsPage.columns.date")}</th>
+                  <th scope="col" className={TH}>{t("alertsPage.columns.status")}</th>
+                  <th scope="col" className={`${TH} text-right`}>{t("alertsPage.columns.actions")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {paginated.map(alert => (
+                  <tr key={alert.id} className="border-t border-border">
+                    <td className={TD}>
+                      <span className="flex items-center gap-2 whitespace-nowrap">
+                        {TYPE_ICON[alert.type] ?? <Bell className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+                        {typeLabel(alert.type)}
+                      </span>
+                    </td>
+                    <td className={TD}>
+                      <p className="font-medium">{alert.product}</p>
+                      {alert.sku_alert && <p className="font-mono text-xs text-muted-foreground">{alert.sku_alert}</p>}
+                    </td>
+                    <td className={`${TD} min-w-56`}>{alert.message}</td>
+                    <td className={TD}>
+                      <span className="ops-pill" data-tone={PRIORITY_TONE[alert.priority]}>{t(`alertsPage.priority.${alert.priority}`)}</span>
+                    </td>
+                    <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{formatDateTime(alert.creer_le)}</td>
+                    <td className={TD}>
+                      <span className="ops-pill" data-tone={alert.status === "active" ? "warning" : "success"}>{t(`alertsPage.status.${alert.status}`)}</span>
+                    </td>
+                    <td className={`${TD} text-right`}>
+                      {alert.status === "active" ? (
+                        <Button size="sm" variant="outlined" onClick={() => void handleResolveAlert(alert.id)}
+                          aria-label={t("alertsPage.resolveLabel", { product: alert.product })}>
+                          <CheckCircle2 aria-hidden="true" />{t("alertsPage.resolve")}
+                        </Button>
+                      ) : (
+                        <span className="text-muted-foreground">{t("alertsPage.noAction")}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {!loading && !error && filteredAlerts.length > 0 && (
+          <div className="px-4 pb-4">
+            <PageControls page={page} totalPages={totalPages} onPageChange={setCurrentPage} label={t("ledger.pagination")}
+              summary={<Trans i18nKey="ledger.summary" count={filteredAlerts.length}
+                values={{ page, total: Math.max(totalPages, 1), count: filteredAlerts.length }}
+                components={{ strong: <span className="font-medium text-foreground" /> }} />} />
+          </div>
+        )}
       </div>
-
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-        </div>
-      ) : error ? (
-        <div className="bg-destructive/15 text-destructive p-4 rounded-md">
-          Erreur lors du chargement des alertes: {error}
-        </div>
-      ) : (
-        <>
-          {/* Alert Summary Cards */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <MetricCard
-          title="Alertes Actives"
-          value={filteredAlerts.filter(a => a.status === "active").length.toString()}
-          trend={{ value: 0, label: "vs yesterday" }}
-          icon={<Bell className="h-4 w-4" />}
-          variant="warning"
-        />
-        <MetricCard
-          title="Problèmes critiques"
-          value={filteredAlerts.filter(a => a.priority === "high").length.toString()}
-          trend={{ value: 0, label: "new today" }}
-          icon={<AlertTriangle className="h-4 w-4" />}
-          variant="destructive"
-        />
-        <MetricCard
-          title="Résolues"
-          value={filteredAlerts.filter(a => a.status === "resolved").length.toString()}
-          trend={{ value: 0, label: "vs yesterday" }}
-          icon={<CheckCircle className="h-4 w-4" />}
-          variant="success"
-        />
-        <MetricCard
-          title="Prédictions IA"
-          value={filteredAlerts.filter(a => a.type === "prediction").length.toString()}
-          trend={{ value: 0, label: "new predictions" }}
-          icon={<Bell className="h-4 w-4" />}
-          variant="prediction"
-        />
-      </div>
-
-      <Tabs value={selectedTab} onValueChange={setSelectedTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="all">Toutes les alertes</TabsTrigger>
-          <TabsTrigger value="active">Actives</TabsTrigger>
-          <TabsTrigger value="resolved">Résolues</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value={selectedTab}>
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                {selectedTab === "all" ? "Toutes les Alertes" :
-                  selectedTab === "active" ? "Alertes Actives" : "Alertes résolues"}
-              </CardTitle>
-              <CardDescription>
-                {selectedTab === "all" ? "Liste complète des alertes et notifications du système" :
-                  selectedTab === "active" ? "Alertes nécessitant une attention immédiate" :
-                  "Historique récent des alertes résolues"}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="relative flex-1">
-                      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                      <Input
-                      placeholder="Recherche des alertes..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                        className="pl-10"
-                      />
-                    </div>
-                    <Select value={selectedAlert} onValueChange={setSelectedAlert}>
-                      <SelectTrigger className="w-48">
-                        <SelectValue placeholder="Filtrer par statut" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Tous les niveaux</SelectItem>
-                        <SelectItem value="high">Niveau Elévée</SelectItem>
-                        <SelectItem value="medium">Niveau Moyenne</SelectItem>
-                        <SelectItem value="low">Niveau Faible</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-              <div className="rounded-md border">
-              <div className="flex items-center gap-4 mb-6">
-                <div className="relative flex-1 max-w-sm">
-                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    placeholder="Recherche des alertes..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-                  <Select value={selectedAlert} onValueChange={setSelectedAlert}>
-                    <SelectTrigger className="w-48">
-                      <SelectValue placeholder="Filtrer par statut" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">Tous les niveaux</SelectItem>
-                      <SelectItem value="high">Niveau Elévée</SelectItem>
-                      <SelectItem value="medium">Niveau Moyenne</SelectItem>
-                      <SelectItem value="low">Niveau Faible</SelectItem>
-                    </SelectContent>
-                  </Select>
-              </div>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Product</TableHead>
-                      <TableHead>Message</TableHead>
-                      <TableHead>Priority</TableHead>
-                      <TableHead>Time</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredAlerts.map((alert) => (
-                      <TableRow key={alert.id}>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            {getTypeIcon(alert.type)}
-                            <span className="capitalize">{alert.type.replace('_', ' ')}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="font-medium">{alert.product}</TableCell>
-                        <TableCell>{alert.message}</TableCell>
-                        <TableCell>{getPriorityBadge(alert.priority)}</TableCell>
-                        <TableCell>{alert.timestamp}</TableCell>
-                        <TableCell>{getStatusBadge(alert.status)}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            {alert.status === "active" ? (
-                              <>
-                                <Button 
-                                  size="sm" 
-                                  variant="outline" 
-                                  title="Résoudre"
-                                  onClick={() => handleResolveAlert(alert.id)}
-                                >
-                                  <CheckCircle className="h-4 w-4" />
-                                </Button>
-
-                              </>
-                            ) : (
-                              <span className="text-sm text-muted-foreground">Aucune action</span>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-        </>
-      )}
     </div>
   );
 }

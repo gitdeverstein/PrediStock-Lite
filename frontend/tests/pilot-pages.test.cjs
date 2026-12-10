@@ -40,6 +40,9 @@ const PILOT_FILES = [
   "src/components/ImportModal.tsx",
   "src/components/ImportModalGenerer.tsx",
   "src/components/FileImportDialog.tsx",
+  "src/pages/Alerts.tsx",
+  "src/pages/Notifications.tsx",
+  "src/pages/NotFound.tsx",
   "src/pages/ProductDetails.tsx",
   "src/components/DeleteConfirmationModal.tsx",
   "src/components/suppliers/SupplierStats.tsx",
@@ -103,6 +106,12 @@ test("template keys resolve for every value they can take", () => {
     ...["admin", "stockManager", "analyst", "user", "guest"].map((key) => `adminUsers.roles.${key}`),
     ...["info", "media", "pricing"].map((key) => `productForm.steps.${key}`),
     ...["valid", "errors", "total"].map((key) => `supplierImport.stats.${key}`),
+    ...["stockout", "low_stock", "overstock", "prediction"].map((key) => `alertsPage.types.${key}`),
+    ...["high", "medium", "low", "unknown"].map((key) => `alertsPage.priority.${key}`),
+    ...["all", "active", "resolved"].map((key) => `alertsPage.filters.${key}`),
+    ...["active", "resolved"].map((key) => `alertsPage.status.${key}`),
+    ...["critical", "high", "basic"].map((key) => `notificationsPage.priority.${key}`),
+    ...["stock", "alert", "order"].map((key) => `notificationsPage.types.${key}`),
   ]
   for (const key of expansions) {
     for (const [name, locale] of Object.entries(locales)) assert.equal(typeof resolve(locale, key), "string", `"${key}" missing in ${name}`)
