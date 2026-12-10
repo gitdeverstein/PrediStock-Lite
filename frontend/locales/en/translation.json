@@ -1,0 +1,68 @@
+{
+  "welcome": "Welcome to my app",
+  "logout": "Logout",
+  "adminPortal": {
+    "eyebrow": "Restricted access",
+    "title": "Administrator portal",
+    "intro": "For PrediStock administrators only.",
+    "asideTagline": "Administration",
+    "asideText": "Account management and application oversight.",
+    "tabsLabel": "Portal mode",
+    "tabs": {
+      "login": "Sign in",
+      "register": "Create an administrator account"
+    },
+    "fields": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email address",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "setupKey": "Setup key"
+    },
+    "hints": {
+      "password": "At least 12 characters.",
+      "setupKey": "Provided by whoever runs the server. This page never stores it.",
+      "register": "Only for creating the first administrator. Further accounts are created from the Accounts screen."
+    },
+    "actions": {
+      "login": "Sign in",
+      "loggingIn": "Signing in…",
+      "register": "Create account",
+      "registering": "Creating…",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "logout": "Sign out",
+      "retry": "Try again"
+    },
+    "status": {
+      "checking": "Checking the portal…",
+      "registered": "Administrator account created. Sign in with these credentials."
+    },
+    "nonAdmin": {
+      "title": "Non-administrator session",
+      "text": "You are signed in with an account that is not an administrator ({{email}}). Sign out to use this portal."
+    },
+    "errors": {
+      "invalidCredentials": "Incorrect email or password.",
+      "invalidKey": "Invalid setup key.",
+      "locked": "Creation is closed: an administrator already exists. Create further accounts from the Accounts screen.",
+      "tooManyAttempts": "Too many attempts, please try again later.",
+      "validation": "Please fix the highlighted fields.",
+      "unavailable": "The service is unavailable. Please try again shortly.",
+      "disabled": "The administrator portal is not available."
+    },
+    "validation": {
+      "emailRequired": "Email address is required.",
+      "emailInvalid": "Invalid email format.",
+      "passwordRequired": "Password is required.",
+      "passwordTooShort": "Password must be at least {{min}} characters long.",
+      "firstNameRequired": "First name is required.",
+      "lastNameRequired": "Last name is required.",
+      "nameTooLong": "150 characters maximum.",
+      "confirmRequired": "Please confirm the password.",
+      "passwordMismatch": "Passwords do not match.",
+      "setupKeyRequired": "Setup key is required."
+    }
+  }
+}

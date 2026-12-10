@@ -1,0 +1,68 @@
+{
+  "welcome": "Bienvenue sur mon application",
+  "logout": "Se déconnecter",
+  "adminPortal": {
+    "eyebrow": "Accès restreint",
+    "title": "Portail administrateur",
+    "intro": "Réservé aux administrateurs de PrediStock.",
+    "asideTagline": "Administration",
+    "asideText": "Gestion des comptes et supervision de l'application.",
+    "tabsLabel": "Mode du portail",
+    "tabs": {
+      "login": "Connexion",
+      "register": "Créer un compte administrateur"
+    },
+    "fields": {
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "email": "Adresse e-mail",
+      "password": "Mot de passe",
+      "confirmPassword": "Confirmer le mot de passe",
+      "setupKey": "Clé d'installation"
+    },
+    "hints": {
+      "password": "12 caractères minimum.",
+      "setupKey": "Fournie par la personne qui administre le serveur. Elle n'est jamais conservée par cette page.",
+      "register": "Réservé à la création du premier administrateur. Les comptes suivants se créent depuis l'écran Comptes."
+    },
+    "actions": {
+      "login": "Se connecter",
+      "loggingIn": "Connexion…",
+      "register": "Créer le compte",
+      "registering": "Création…",
+      "showPassword": "Afficher le mot de passe",
+      "hidePassword": "Masquer le mot de passe",
+      "logout": "Se déconnecter",
+      "retry": "Réessayer"
+    },
+    "status": {
+      "checking": "Vérification du portail…",
+      "registered": "Compte administrateur créé. Connectez-vous avec ces identifiants."
+    },
+    "nonAdmin": {
+      "title": "Session non administrateur",
+      "text": "Vous êtes connecté avec un compte qui n'est pas administrateur ({{email}}). Déconnectez-vous pour utiliser ce portail."
+    },
+    "errors": {
+      "invalidCredentials": "Email ou mot de passe incorrect.",
+      "invalidKey": "Clé d'installation invalide.",
+      "locked": "La création est fermée : un administrateur existe déjà. Créez les comptes suivants depuis l'écran Comptes.",
+      "tooManyAttempts": "Trop de tentatives, réessayez plus tard.",
+      "validation": "Corrigez les champs signalés.",
+      "unavailable": "Le service est indisponible. Réessayez dans un instant.",
+      "disabled": "Le portail administrateur n'est pas disponible."
+    },
+    "validation": {
+      "emailRequired": "L'adresse e-mail est requise.",
+      "emailInvalid": "Format d'e-mail invalide.",
+      "passwordRequired": "Le mot de passe est requis.",
+      "passwordTooShort": "Le mot de passe doit contenir au moins {{min}} caractères.",
+      "firstNameRequired": "Le prénom est requis.",
+      "lastNameRequired": "Le nom est requis.",
+      "nameTooLong": "150 caractères maximum.",
+      "confirmRequired": "La confirmation du mot de passe est requise.",
+      "passwordMismatch": "Les mots de passe ne correspondent pas.",
+      "setupKeyRequired": "La clé d'installation est requise."
+    }
+  }
+}

@@ -1,0 +1,171 @@
+# Backend PrediStock
+
+API Django REST. La logique métier appartient aux applications `accounts`, `catalogue`, `commandes`, `stock`, `forecasting`, `notifications`. `core` conserve les contrats transversaux et le suivi des traitements ; `reports` expose les exports PDF/CSV et l'historique des rapports.
+
+**Règle de couche :** `core` est la base technique (viewset générique, enveloppe de réponse, authentification, limitation de débit, suivi des traitements, constructeur PDF, `is_administrator`) et n'importe aucune application métier. Les applications métier peuvent importer `core`, jamais l'inverse ; `core/test_layering.py` fait échouer la suite si un module de `core` importe une application métier, y compris dans une fonction. Les liens dans l'autre sens passent par des enregistrements faits au démarrage (`AppConfig.ready()`), décrits plus bas.
+
+**Sens des dépendances entre applications :** `accounts` et `catalogue` ne dépendent d'aucune autre application métier ; `notifications` dépend de `accounts` ; `stock` dépend de `accounts`, `catalogue` et `notifications` ; `commandes`, `forecasting` et `reports` dépendent de `stock` (et de `catalogue`/`accounts`). Quand une application de base doit réagir à un événement d'une application située au-dessus, elle émet un signal que l'autre écoute : `accounts.signals.account_created_by_admin` (écouté par `notifications/receivers.py`) et `catalogue.signals.product_created` (écouté par `stock/receivers.py`). Les vues du catalogue qui manipulent le stock (`produits-dv`, `revenues`) sont dans `stock/catalogue_views.py` mais restent servies sous `/api/catalogue/`. `core/test_layering.py` (`ALLOWED_DEPENDENCIES`) fait échouer la suite en cas d'import interdit.
+
+## Démarrer le backend en local (Windows)
+
+Le backend s’exécute **toujours dans l’environnement virtuel `venv-django`** (Python 3.12). Ne lancez pas `manage.py` avec le Python du système.
+
+**Prérequis :** Python 3.12 (lanceur `py`) et PowerShell. Toutes les commandes se lancent depuis le dossier `PrediStock\backend`.
+
+### 1. Préparation de l’environnement
+
+```powershell
+# Accéder au dossier backend
+cd PrediStock\backend
+
+# Première fois seulement : créer l'environnement virtuel
+python -m venv venv-django
+
+# Activer l'environnement (à refaire dans chaque nouveau terminal)
+.\venv-django\Scripts\Activate.ps1
+```
+
+Si PowerShell refuse d’exécuter le script d’activation, autorisez les scripts pour cette session uniquement, puis réactivez :
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\venv-django\Scripts\Activate.ps1
+```
+
+L’invite doit commencer par `(venv-django)`. Pour le contrôler : `python -c "import sys; print(sys.prefix)"` doit afficher le chemin de `venv-django`. Sans activation, vous pouvez préfixer chaque commande par `.\venv-django\Scripts\python.exe` (par exemple `.\venv-django\Scripts\python.exe manage.py runserver`).
+
+### 2. Installation des dépendances
+
+Environnement activé :
+
+```powershell
+python -m pip install -r requirements.lock
+```
+
+### 3. Configuration de la base de données
+
+Si `.env` n’existe pas, copiez `.env.example` en `.env`. Pour le développement **en HTTP local uniquement**, vérifiez ces quatre valeurs dans `.env`, sans écraser le reste :
+
+```dotenv
+DEBUG=True
+SESSION_COOKIE_SECURE=False
+CSRF_COOKIE_SECURE=False
+SECURE_SSL_REDIRECT=False
+```
+
+Appliquez les migrations à la première installation et après une mise à jour qui en ajoute, puis créez un compte administrateur :
+
+```powershell
+# Appliquer les migrations
+python manage.py migrate
+
+# Créer un compte administrateur Django
+python manage.py createsuperuser
+```
+
+`createsuperuser` attribue le rôle applicatif `Utilisateur` par défaut. Les écrans d’administration de l’interface (page « Comptes », tableau de bord administrateur) exigent le rôle `Administrateur` : après la création, remplacez l’adresse par la vôtre.
+
+```powershell
+python manage.py shell -c "from apps.accounts.models import User; User.objects.filter(email='votre@email.com').update(role='Administrateur')"
+```
+
+#### Premier administrateur par le portail `/4dm1n` (alternative)
+
+Le frontend propose une page cachée, `/4dm1n`, sans lien dans l’interface. Elle permet de créer **le premier** administrateur applicatif (rôle `Administrateur`, sans droits Django `is_staff`/`is_superuser`), puis de s’y connecter.
+
+1. Dans `.env`, définissez une clé longue et aléatoire, puis redémarrez Django :
+
+   ```powershell
+   # Générer une clé
+   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   ```
+
+   ```ini
+   ADMIN_SETUP_KEY=collez-la-cle-generee-ici
+   # Facultatif : actif par défaut quand DEBUG=True, coupé sinon
+   ADMIN_PORTAL_ENABLED=True
+   ```
+
+2. Ouvrez `http://localhost:5173/4dm1n`, onglet « Créer un compte administrateur » : prénom, nom, e-mail, mot de passe (12 caractères minimum) et la clé.
+3. Connectez-vous sur le même écran : vous arrivez sur le tableau de bord administrateur.
+
+Dès qu’un administrateur actif existe, la création par le portail est **verrouillée** (réponse 409, même avec la bonne clé) : les comptes suivants se créent depuis l’écran « Comptes ». Elle ne se rouvre que si tous les administrateurs sont désactivés. Videz ensuite `ADMIN_SETUP_KEY` : sans clé, la route de création répond 404.
+
+Règles du portail : `ADMIN_PORTAL_ENABLED=False` coupe toutes ses routes (404) ; la clé n’est lue que côté serveur (jamais dans une variable `VITE_*`) et comparée en temps constant ; 5 tentatives de création par heure et par adresse IP (quota `admin_setup`), mauvaises clés comprises ; la connexion n’accepte que les administrateurs et renvoie la même erreur générique pour un compte inconnu, un mauvais mot de passe ou un compte non administrateur. Les créations et les clés invalides sont journalisées en WARNING (logger `predistock.security`, adresse IP et e-mail, jamais la clé ni le mot de passe).
+
+### 4. Exécution
+
+```powershell
+python manage.py runserver
+```
+
+L’API écoute sur `http://localhost:8000`. Pour vérifier qu’elle répond sans vous connecter, ouvrez `http://localhost:8000/api/accounts/csrf/` : cette route renvoie du JSON. Utilisez **HTTP**, pas HTTPS.
+
+### Traitements en arrière-plan
+
+Pour les imports asynchrones, l’OCR ou les prévisions, laissez le serveur tourner et lancez le worker dans un second terminal, depuis le même dossier, après avoir activé l’environnement dans ce terminal (`.\venv-django\Scripts\Activate.ps1`) :
+
+```powershell
+python manage.py qcluster
+```
+
+Redis n’est pas nécessaire : Django Q2 utilise la base. Une clé OCR n’est pas requise pour démarrer le serveur.
+
+Ne publiez pas `.env`, les médias ni la base. Les réglages HTTP ci-dessus ne doivent pas être utilisés en production ; une vraie clé `DJANGO_SECRET_KEY` est obligatoire avec `DEBUG=False`.
+
+## Configuration OCR
+
+Pour utiliser Gemini, définir `OCR_PROVIDER=gemini` et renseigner `OCR_GEMINI_API_KEY` dans le `.env` local. Le modèle multimodal par défaut est `gemini-3.5-flash-lite` ; `OCR_GEMINI_MODEL` permet de le remplacer par un autre modèle Gemini compatible avec les images et les réponses JSON. Redémarrer Django et `qcluster` après modification de l’environnement.
+
+Les choix explicites `gemini`, `mistral` et `anthropic` n’envoient les images qu’au fournisseur sélectionné. `auto` conserve le comportement historique Mistral puis Anthropic, sans activer Gemini. Un PDF dont l’extraction texte réussit reste traité localement. Pour une première recette externe, n’envoyer qu’un PDF scanné fictif. Les résultats restent des propositions à confirmer dans Traitements.
+
+## Routes et authentification
+
+Toutes les routes applicatives commencent par `/api/`.
+
+| Route | Contrat |
+|---|---|
+| `GET accounts/csrf/` | Initialise le cookie CSRF et fournit `data.csrfToken` |
+| `POST accounts/login/` | Email et mot de passe, en-tête `X-CSRFToken` ; pose le cookie HttpOnly, renvoie l’utilisateur |
+| `POST accounts/register/` | Inscription avec CSRF ; aucun privilège attribuable publiquement |
+| `GET accounts/admin-portal/login/` | Portail administrateur : 200 si actif, 404 sinon |
+| `POST accounts/admin-portal/login/` | Connexion réservée aux administrateurs, CSRF ; erreur générique 401 sinon |
+| `POST accounts/admin-portal/register/` | Premier administrateur : `setup_key`, `first_name`, `last_name`, `email`, `password`, `password_confirm`, CSRF ; 409 si un administrateur actif existe |
+| `POST accounts/token/` | Client non navigateur : identifiant `username` et mot de passe ; jeton DRF explicite |
+| `POST accounts/logout/` | Cookie + CSRF, invalide le jeton et le cookie |
+| `GET/PATCH core/settings/` | Lecture authentifiée ; modification administrateur |
+| `GET core/jobs/` et `core/jobs/{id}/` | Traitements de l’utilisateur connecté |
+| `POST core/jobs/{id}/retry/` | Relance d’un traitement FAILED/PARTIAL |
+| `POST core/jobs/{id}/confirm/` | Confirmation explicite des propositions OCR |
+| `POST forecasting/predict/` | Horizon 1–365, réponse 202 contenant `job_id` |
+| `POST forecasting/execution-pipeline/run-etl/` | `data_id`, option `update`, réponse 202 |
+| `POST forecasting/chat/` | `message` et au plus 10 messages de contexte ; faits sourcés et datés |
+| `GET forecasting/modeles/` | Moyennes par modèle et produit pour la dernière exécution évaluée |
+| `GET forecasting/modeles/performance/` | `meanScore`, durée en secondes et `run_id` |
+
+L’authentification accepte également `Authorization: Bearer …` et `Authorization: Token …` pour les clients explicites. Toute authentification par cookie impose CSRF sur les requêtes qui modifient des données. Les réponses web de connexion et d’inscription ne livrent pas de jeton d’authentification.
+
+## Organisation des traitements
+
+Django Q2 impose une limite d’exécution de 900 secondes et reprend les tâches après 960 secondes. Le suivi conserve les états dans `BackgroundJob` et signale les traitements bloqués en `RUNNING` comme échoués pour permettre une relance.
+
+- `apps/stock/ocr/extraction.py` : lecture et interprétation du document.
+- `apps/stock/ocr/providers.py` : adaptateurs des fournisseurs OCR.
+- `apps/stock/ocr/matching.py` : correspondances et application des quantités validées.
+- `apps/stock/ocr/workflow.py` : brouillon, contrôle d’accès et confirmation atomique.
+- `apps/forecasting/chat.py` : réponses métier déterministes via `apps/forecasting/nlp_engine.py`.
+- `apps/forecasting/engine.py` : variables historiques, évaluation, projections et provenance.
+- `apps/forecasting/runner.py` : import avec transaction par ligne et suivi des lignes déjà réussies.
+- `apps/core/jobs.py` et `operations.py` : dispatch, exécution, états persistants et API de suivi. Chaque application déclare ses types de traitement dans `AppConfig.ready()` avec `register_job_kind(kind, run, confirm=None)` : `stock` enregistre `ocr` (avec sa confirmation), `forecasting` enregistre `forecast` et `import`. Un nouveau type de traitement s'ajoute de la même façon, sans modifier `core`. Le worker `qcluster` charge ces enregistrements au démarrage ; sans eux, tout traitement échouerait avec « Type de traitement inconnu ».
+- `apps/core/activity.py` : crochet du journal d'activité ; `notifications` s'y branche dans `ready()` pour créer une notification à chaque création ou modification via `GenericCRUDViewSet`.
+- `apps/reports/` : `PDFGeneratorViewSet`, `GeneratedReportViewSet` et `PDFHistoriqueViewSet`, toujours servis sous `/api/core/pdf/…`, `/api/core/generated-reports/` et `/api/core/pdf-historique/`. Les modèles `PDFHistorique` et `GeneratedReport` restent dans `core`. `apps/core/pdf.py` fournit le constructeur PDF partagé.
+
+Les historiques sans entrée ou sortie exploitable sont signalés, sans générer un score parfait sur une série artificiellement vide. Les allocations, retours et compensations annulées sont exclus de la demande d’entraînement. Les métriques sont attachées au produit, à la période et à `ForecastRun`. Les anciennes métriques sans provenance restent conservées mais ne sont pas présentées comme une nouvelle évaluation.
+
+## Validation et maintenance
+
+`manage.py test apps --noinput` utilise une base de test, des médias temporaires et un réseau bloqué. Les courriels sont simulés. `scripts/verify_stock_concurrency.py` travaille sur une base temporaire distincte.
+
+`manage.py purge_transactions` affiche seulement les volumes par défaut. L’exécution nécessite **ensemble** `--execute`, `--confirm DELETE-TRANSACTIONS` et `--backup <chemin>`. Cette commande effectue une remise à zéro complète des transactions et conserve les stocks physiques comme situation de départ. La commande réelle n’a pas été exécutée dans cette session ; seuls les tests isolés l’ont exercée.
+
+Les migrations A01–A22 ajoutent le suivi des traitements, paramètres système, exécutions de prévision, provenance et suivi des lignes importées. La contrainte produit/date des prévisions conserve la prévision la plus récente si des doublons historiques existent. Une sauvegarde préalable de la base est conservée dans `../../Session continue/`.

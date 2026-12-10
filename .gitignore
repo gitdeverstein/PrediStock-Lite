@@ -1,0 +1,83 @@
+# --- Project Specific ---
+backend/db.sqlite3
+# Fichiers envoyés et générés (data_imports/, pdf_uploads/, rapports/, recommandation/)
+backend/media/
+# Sortie de collectstatic
+backend/static/
+
+# --- Environment & Secrets ---
+**/.env*
+!**/.env.example
+*.key
+*.pem
+
+# --- Node.js / Frontend ---
+node_modules/
+dist/
+build/
+coverage/
+.pnp
+.pnp.js
+*.tsbuildinfo
+.vite/
+.eslintcache
+
+# --- Python / Backend ---
+# Compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual Environments (covers .venv and common variants)
+.venv*/
+venv*/
+env/
+ENV/
+*virtualenv*/
+.python-version
+
+# Package Management & Installation artifacts
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Linters / type checkers
+.ruff_cache/
+.mypy_cache/
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+.coverage.*
+.cache
+htmlcov/
+
+# Django Specific side-effects
+*.log
+*.pot
+*.sqlite3*
+local_settings.py
+
+# Django Extensions / Static Analysis outputs
+*.dot
+celerybeat-schedule
+
+# --- Editor / IDE / Tooling ---
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.bak
+*.bak/
+*.orig
+*.tmp
+# Cache local de l'outil Impeccable (contient des chemins absolus de la machine)
+.impeccable/
+.claude/settings.local.json
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
