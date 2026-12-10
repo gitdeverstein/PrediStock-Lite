@@ -77,7 +77,7 @@ export function useProducts(filters: ProductFilters = { page: 1 }) {
       { headers, signal }
     );
 
-    return handleHttpErrors(response);
+    return handleHttpErrors(response, { notifySuccess: false });
   };
 
   const query = useQuery({

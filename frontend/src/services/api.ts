@@ -7,9 +7,11 @@ import i18next from "i18next";
 import { LoginData } from "@/types/login";
 import { interpretAdminPortalResponse, type AdminPortalResult } from "@/lib/admin-portal";
 
-export const API_URL = `${API_BASE_URL}/catalogue`;
+// Read at call time: a build chunk cycle can evaluate this module before API_BASE_URL is set.
+export const catalogueUrl = (endpoint = "") => `${API_BASE_URL}/catalogue${endpoint}`;
 
-export const handleHttpErrors = async (response: Response) => {
+// notifySuccess: false for reads and availability checks, where the backend's success message is noise.
+export const handleHttpErrors = async (response: Response, { notifySuccess = true }: { notifySuccess?: boolean } = {}) => {
   const text = await response.text();
   let data;
   try {
@@ -53,13 +55,13 @@ export const handleHttpErrors = async (response: Response) => {
   }
 
   if (data.success === true && data.data !== undefined) {
-    if (data.message) {
+    if (notifySuccess && data.message) {
       ToastService.success(data.message);
     }
     return data.data;
   }
 
-  if (data.message) {
+  if (notifySuccess && data.message) {
     ToastService.success(data.message);
   }
   return data;
@@ -78,7 +80,7 @@ export const UserService = {
           },
         },
       );
-      const data = await handleHttpErrors(response);
+      const data = await handleHttpErrors(response, { notifySuccess: false });
       return data.results || data; 
     } catch (error) {
       console.error("Récupération des utilisateurs échouée:", error);
@@ -170,7 +172,7 @@ export const UserService = {
           body: JSON.stringify(data),
         },
       );
-      await handleHttpErrors(response);
+      await handleHttpErrors(response, { notifySuccess: false });
       return true;
     } catch (error) {
       console.error("Vérification de l'utilisateur échouée:", error);
@@ -194,7 +196,7 @@ export const UserService = {
           body: JSON.stringify(data),
         },
       );
-      await handleHttpErrors(response);
+      await handleHttpErrors(response, { notifySuccess: false });
       return true;
     } catch (error) {
       console.error("Vérification de l'utilisateur échouée:", error);
@@ -373,7 +375,7 @@ export const SupplierService = {
           Authorization: `Bearer ${localStorage.getItem("token")}`, // ← ajouter cette ligne
         },
       });
-      return handleHttpErrors(response);
+      return handleHttpErrors(response, { notifySuccess: false });
     } catch (error) {
       console.error("Récupération des fournisseurs échouée:", error);
       throw error;
@@ -435,7 +437,7 @@ export const RoleService = {
                     'Authorization': `Bearer ${localStorage.getItem('token')}`
                 }
             });
-            const data = await handleHttpErrors(response);
+            const data = await handleHttpErrors(response, { notifySuccess: false });
             return data.results || data;
         } catch (error) {
             console.error("Récupération des rôles échouée:", error);
@@ -451,7 +453,7 @@ export const RoleService = {
                     'Authorization': `Bearer ${localStorage.getItem('token')}`
                 },
             });
-            const data = await handleHttpErrors(response);
+            const data = await handleHttpErrors(response, { notifySuccess: false });
             return data.results || data;
         } catch (error) {
             console.error("Récupération des rôles échouée:", error);
@@ -468,7 +470,7 @@ class CategoryAPI {
   ): Promise<ApiResponse<T>> {
     try {
       const token = localStorage.getItem("token");
-      const response = await apiFetch(`${API_URL}${endpoint}`, {
+      const response = await apiFetch(catalogueUrl(endpoint), {
         headers: {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
