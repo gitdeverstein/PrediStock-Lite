@@ -6,6 +6,7 @@ import { AlertCircle, Clock, User, TrendingUp, Download, Search } from "lucide-r
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { exportToCSV } from "@/utils/csvUtils";
 
 interface ActivityItem {
   id: number;
@@ -14,6 +15,34 @@ interface ActivityItem {
   date: string;
   /** Auteur de l'action (nom complet ou e-mail), null si l'utilisateur a été supprimé. */
   utilisateur: string | null;
+}
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** Date absolue lisible dans un tableur : AAAA-MM-JJ HH:MM (heure locale). */
+function formatExportDate(dateString: string): string {
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return dateString;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Télécharge les activités données en CSV (séparateur « ; », colonnes Date, Action, Détails, Auteur). */
+function exportActivities(items: ActivityItem[], scope: 'journal' | 'selection') {
+  if (items.length === 0) return;
+  const now = new Date();
+  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
+  const rows = items.map(item => ({
+    date: formatExportDate(item.date),
+    action: item.action,
+    details: item.details,
+    utilisateur: item.utilisateur ?? 'Utilisateur supprimé',
+  }));
+  exportToCSV(
+    rows,
+    `${scope === 'journal' ? 'journal_activites' : 'activites_filtrees'}_${stamp}.csv`,
+    ['Date', 'Action', 'Détails', 'Auteur'],
+    ['date', 'action', 'details', 'utilisateur'],
+  );
 }
 
 const ActivityMonitor = () => {
@@ -104,8 +133,12 @@ const ActivityMonitor = () => {
             <Clock className="h-4 w-4 mr-2" />
             Actualiser
           </Button>
-          <Button className="gradient-primary text-white">
-            <Download className="h-4 w-4 mr-2" />
+          <Button
+            className="gradient-primary text-white"
+            disabled={activite.length === 0}
+            onClick={() => exportActivities(activite, 'journal')}
+          >
+            <Download className="h-4 w-4 mr-2" aria-hidden="true" />
             Exporter le Journal
           </Button>
         </div>
@@ -200,8 +233,14 @@ const ActivityMonitor = () => {
                 {filteredActivite.length} activité{filteredActivite.length > 1 ? 's' : ''} trouvée{filteredActivite.length > 1 ? 's' : ''}
               </CardDescription>
             </div>
-            <Button className="gradient-primary text-white shadow-elegant hover:shadow-glow transition-all">
-              <Download className="h-4 w-4 mr-2" />
+            <Button
+              className="gradient-primary text-white shadow-elegant hover:shadow-glow transition-all"
+              disabled={filteredActivite.length === 0}
+              onClick={() => exportActivities(filteredActivite, 'selection')}
+              aria-label="Exporter les activités affichées"
+              title="Exporter les activités affichées (après recherche)"
+            >
+              <Download className="h-4 w-4 mr-2" aria-hidden="true" />
               Exporter
             </Button>
           </CardHeader>
