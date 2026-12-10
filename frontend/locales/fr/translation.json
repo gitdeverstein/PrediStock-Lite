@@ -652,5 +652,121 @@
       "reason": "Raison",
       "author": "Auteur"
     }
+  },
+  "forecasting": {
+    "title": "Prévisions",
+    "description": "Consultez les risques de rupture et les recommandations de réapprovisionnement.",
+    "refresh": "Actualiser",
+    "launch": "Lancer les prévisions",
+    "launching": "Lancement…",
+    "retry": "Réessayer",
+    "productNumber": "Produit nº {{id}}",
+    "price": "{{price}} Ar",
+    "metrics": {
+      "label": "Indicateurs des prévisions",
+      "recommendations": "Recommandations",
+      "recommendationsNote": "Générées par le pipeline",
+      "critical": "Critiques",
+      "criticalNote": "Rupture imminente",
+      "toOrder": "À commander",
+      "toOrderNote": "Dans les 7 prochains jours",
+      "applied": "Appliquées",
+      "appliedNote": "Recommandations traitées"
+    },
+    "chart": {
+      "title": "Prévisions du pipeline",
+      "loaded_one": "{{count}} prédiction chargée",
+      "loaded_other": "{{count}} prédictions chargées",
+      "launchHint": "Lancez le pipeline pour afficher les prévisions.",
+      "model": "Modèle de prévision",
+      "modelPlaceholder": "Modèle",
+      "horizon": "Horizon de prévision",
+      "days_one": "{{count}} jour",
+      "days_other": "{{count}} jours",
+      "stock": "Stock prévu",
+      "import": "Entrées prévues",
+      "export": "Sorties prévues",
+      "empty": "Aucune prédiction disponible."
+    },
+    "tabs": {
+      "label": "Résultats des prévisions",
+      "recommendations": "Recommandations",
+      "predictions": "Prédictions détaillées",
+      "seasonality": "Saisonnalité"
+    },
+    "recommendations": {
+      "title": "Recommandations de réapprovisionnement",
+      "description": "Générées par le pipeline de prévision ou par l’assistant.",
+      "loading": "Chargement des recommandations…",
+      "error": "Impossible de charger les recommandations et les prévisions.",
+      "empty": "Aucune recommandation pour l’instant.",
+      "emptyHint": "Lancez les prévisions pour obtenir des quantités à commander, ou demandez-en à l’assistant.",
+      "generate": "Générer des recommandations",
+      "columns": {
+        "product": "Produit",
+        "stock": "Stock actuel",
+        "date": "Date prévue",
+        "daysLeft": "Délai",
+        "quantity": "Qté recommandée",
+        "price": "Prix estimé",
+        "type": "Type",
+        "priority": "Priorité",
+        "status": "Statut",
+        "actions": "Actions"
+      },
+      "daysLeft_one": "{{count}} jour",
+      "daysLeft_other": "{{count}} jours",
+      "overdue": "Rupture",
+      "apply": "Appliquer",
+      "applyLabel": "Appliquer la recommandation pour {{name}}",
+      "applying": "Application…",
+      "applied": "Appliquée"
+    },
+    "status": {
+      "critical": "Critique",
+      "order_now": "À commander",
+      "monitor": "À surveiller",
+      "sufficient": "Couvert"
+    },
+    "priority": {
+      "HAUTE": "Haute",
+      "MOYENNE": "Moyenne",
+      "BASSE": "Basse"
+    },
+    "predictions": {
+      "title": "Prédictions détaillées",
+      "description": "Valeurs produites par le modèle, produit par produit.",
+      "empty": "Aucune prédiction disponible.",
+      "emptyHint": "Lancez les prévisions pour en générer.",
+      "columns": {
+        "product": "Produit",
+        "date": "Date prévue",
+        "stock": "Stock prévu",
+        "import": "Entrées prévues",
+        "export": "Sorties prévues",
+        "rupture": "Rupture",
+        "model": "Modèle"
+      },
+      "rupture": "Rupture prévue",
+      "covered": "Couvert",
+      "summary_one": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} prédiction",
+      "summary_other": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} prédictions",
+      "pagination": "Pagination des prédictions"
+    },
+    "seasonality": {
+      "title": "Saisonnalité",
+      "description": "Tendances saisonnières et cycles récurrents.",
+      "unavailable": "L’analyse de saisonnalité n’est pas encore disponible."
+    },
+    "toasts": {
+      "launchedTitle": "Prévisions lancées",
+      "launchedText": "Le calcul est en cours ; les résultats s’afficheront dans quelques instants.",
+      "launchErrorTitle": "Échec du lancement",
+      "launchErrorText": "Le pipeline de prévision n’a pas pu démarrer.",
+      "appliedTitle": "Recommandation appliquée",
+      "appliedText": "Elle apparaît désormais comme traitée.",
+      "applyErrorTitle": "Échec de l’application",
+      "applyErrorText": "La recommandation n’a pas pu être appliquée. Réessayez."
+    }
   }
 }

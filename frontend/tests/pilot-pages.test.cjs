@@ -1,4 +1,4 @@
-// Migrated pages (Login, Dashboard, Products, Stock): labels come from the locales, colours from the tokens.
+// Migrated pages (Login, Dashboard, Products, Stock, Forecasting): labels come from the locales, colours from the tokens.
 const test = require("node:test")
 const assert = require("node:assert/strict")
 const fs = require("node:fs")
@@ -23,6 +23,7 @@ const PILOT_FILES = [
   "src/components/stock/StockHistoryPanel.tsx",
   "src/components/stock/StockLevelsPanel.tsx",
   "src/components/stock/StockAlertsPanel.tsx",
+  "src/pages/Forecasting.tsx",
 ]
 
 /** Resolve a dotted key, accepting i18next plural forms (key_one, key_other). */
@@ -64,6 +65,8 @@ test("template keys resolve for every value they can take", () => {
     ...["IN", "OUT", "RETURN", "SCRAP", "ADJUSTMENT", "ALLOCATION"].map((key) => `movements.types.${key}`),
     ...["IN", "OUT", "ADJUSTMENT", "RETURN", "SCRAP"].map((key) => `stock.history.types.${key}`),
     ...["rupture", "critical", "warning", "inStock"].map((key) => `stock.status.${key}`),
+    ...["critical", "order_now", "monitor", "sufficient"].map((key) => `forecasting.status.${key}`),
+    ...["HAUTE", "MOYENNE", "BASSE"].map((key) => `forecasting.priority.${key}`),
   ]
   for (const key of expansions) {
     for (const [name, locale] of Object.entries(locales)) assert.equal(typeof resolve(locale, key), "string", `"${key}" missing in ${name}`)

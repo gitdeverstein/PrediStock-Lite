@@ -34,7 +34,7 @@
 .ops-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; }
 .ops-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; border-top: 1px solid var(--border); padding: 11px 16px; }
 .ops-row strong { overflow-wrap: anywhere; }
-.ops-pill { display: inline-flex; width: fit-content; align-items: center; border-radius: 5px; padding: 3px 7px; font-size: .73rem; font-weight: 700; }
+.ops-pill { display: inline-flex; width: fit-content; align-items: center; white-space: nowrap; border-radius: 5px; padding: 3px 7px; font-size: .73rem; font-weight: 700; }
 .ops-pill[data-tone="danger"] { background: var(--md-error-container); color: var(--md-on-error-container); }
 .ops-pill[data-tone="warning"] { background: var(--md-warning-container); color: var(--md-on-warning-container); }
 .ops-pill[data-tone="success"] { background: var(--md-success-container); color: var(--md-on-success-container); }
