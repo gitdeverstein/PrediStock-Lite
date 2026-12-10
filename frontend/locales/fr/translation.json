@@ -1735,5 +1735,165 @@
     "text": "L'adresse demandée n'existe pas ou a été déplacée.",
     "home": "Retour à l'accueil",
     "code": "Erreur 404"
+  },
+  "stockManager": {
+    "title": "Entrées et sorties",
+    "description": "Préparez des entrées ou des sorties manuelles, puis enregistrez-les pour générer le bon correspondant.",
+    "search": {
+      "label": "Produit ou variante",
+      "placeholder": "Rechercher un produit ou une variante…",
+      "none": "Aucun produit ou variante trouvé.",
+      "variant": "Variante",
+      "parent": "Produit : {{name}}",
+      "stock": "Stock : {{count}}"
+    },
+    "variant": "Variante",
+    "variantPlaceholder": "Choisir une variante",
+    "variantOption": "{{name}} (stock : {{count}})",
+    "direct": "Aucune variante : mouvement direct sur {{name}}.",
+    "quantity": "Quantité ({{unit}})",
+    "unitFallback": "u",
+    "reference": "Référence",
+    "remove": "Retirer",
+    "removeLabel": "Retirer {{name}}",
+    "saving": "Enregistrement en cours…",
+    "validation": {
+      "title": "Vérifiez la saisie",
+      "selectVariant": "Sélectionnez une variante.",
+      "selectProduct": "Sélectionnez un produit.",
+      "countPositive": "Le nombre doit être supérieur à 0.",
+      "quantityPositive": "La quantité doit être supérieure à 0.",
+      "emptyCart": "Ajoutez au moins une variante au panier.",
+      "reasonRequired": "La raison est obligatoire.",
+      "insufficientTitle": "Stock insuffisant",
+      "insufficient": "Stock disponible : {{available}}, demandé : {{requested}}."
+    },
+    "saveError": "Erreur lors de l'enregistrement.",
+    "errorTitle": "Erreur",
+    "successTitle": "Succès",
+    "entry": {
+      "title": "Entrées de produits",
+      "description": "Ajoutez les produits reçus et leurs variantes, puis enregistrez le lot.",
+      "add": "Ajouter un produit",
+      "list": "Produits ajoutés",
+      "empty": "Aucun produit ajouté pour le moment.",
+      "noVariant": "Aucune variante.",
+      "line": "Quantité : {{count}}",
+      "lineRef": "Réf. : {{ref}}",
+      "save": "Enregistrer les entrées",
+      "emptyList": "Ajoutez au moins un produit avant d'enregistrer.",
+      "success": "Entrées enregistrées.",
+      "dialogTitle": "Ajouter un produit",
+      "dialogDescription": "Recherchez le produit, choisissez la variante et la quantité, puis ajoutez-la au panier.",
+      "referencePlaceholder": "Bon de commande, réf. fournisseur…",
+      "addToCart": "Ajouter au panier",
+      "cart": "Panier",
+      "cartEmpty": "Aucune variante ajoutée.",
+      "saveProduct": "Enregistrer le produit"
+    },
+    "exit": {
+      "title": "Sorties de stock",
+      "description": "Ajoutez les produits qui quittent le stock, indiquez la raison, puis enregistrez.",
+      "add": "Faire une sortie",
+      "list": "Sorties en attente",
+      "empty": "Aucune sortie de stock pour le moment.",
+      "direct": "Direct",
+      "reason": "Raison",
+      "reasonPlaceholder": "Ex. : vente client, livraison commande nº 123…",
+      "save": "Enregistrer les sorties",
+      "emptyList": "Ajoutez au moins une sortie.",
+      "success": "Sorties enregistrées.",
+      "dialogTitle": "Faire une sortie de stock",
+      "dialogDescription": "Recherchez le produit, choisissez la variante et la quantité. La fenêtre reste ouverte pour enchaîner les sorties.",
+      "referencePlaceholder": "Bon de commande, facture, reçu…",
+      "addExit": "Ajouter la sortie",
+      "pending": "Sorties en attente ({{count}})",
+      "done": "Terminé"
+    },
+    "column": {
+      "product": "Produit",
+      "variant": "Variante",
+      "quantity": "Quantité",
+      "reference": "Référence",
+      "actions": "Actions"
+    },
+    "cancel": "Annuler"
+  },
+  "activityPage": {
+    "title": "Surveillance des activités",
+    "description": "Suivez les actions réalisées dans l'application.",
+    "refresh": "Actualiser",
+    "exportAll": "Exporter le journal",
+    "exportFiltered": "Exporter",
+    "exportFilteredLabel": "Exporter les activités affichées",
+    "loading": "Chargement des activités…",
+    "error": {
+      "title": "Activités indisponibles",
+      "text": "Impossible de charger le journal des activités.",
+      "retry": "Réessayer"
+    },
+    "metrics": {
+      "label": "Synthèse des activités",
+      "total": "Total des activités",
+      "today": "Aujourd'hui",
+      "actors": "Acteurs uniques",
+      "todayNote": "Dans la recherche en cours"
+    },
+    "search": "Rechercher une activité",
+    "searchPlaceholder": "Action, détails ou auteur…",
+    "journal": "Journal d'activités",
+    "found_one": "{{count}} activité trouvée",
+    "found_other": "{{count}} activités trouvées",
+    "table": "Journal des activités",
+    "columns": {
+      "action": "Action",
+      "details": "Détails",
+      "author": "Auteur",
+      "date": "Date"
+    },
+    "deletedUser": "Utilisateur supprimé",
+    "empty": "Aucune activité ne correspond à votre recherche.",
+    "relative": {
+      "now": "À l'instant",
+      "minutes": "Il y a {{count}} min",
+      "hours": "Il y a {{count}} h",
+      "days_one": "Il y a {{count}} jour",
+      "days_other": "Il y a {{count}} jours"
+    },
+    "csv": {
+      "date": "Date",
+      "action": "Action",
+      "details": "Détails",
+      "author": "Auteur"
+    }
+  },
+  "profilePage": {
+    "title": "Mon profil",
+    "description": "Gérez vos informations personnelles.",
+    "edit": "Modifier le profil",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "changeAvatar": "Changer la photo de profil",
+    "avatarAlt": "Photo de profil",
+    "joined": "Inscrit le {{date}}",
+    "joinedUnknown": "Date d'inscription inconnue",
+    "contact": "Coordonnées",
+    "personal": {
+      "title": "Informations personnelles",
+      "description": "Mettez à jour vos coordonnées et informations personnelles."
+    },
+    "fields": {
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "email": "E-mail",
+      "department": "Département",
+      "phone": "Téléphone",
+      "location": "Localisation",
+      "bio": "Biographie",
+      "bioPlaceholder": "Parlez-nous de vous…"
+    },
+    "saved": "Profil mis à jour.",
+    "saveFailed": "Le profil n'a pas pu être enregistré.",
+    "saveError": "Erreur lors de la mise à jour du profil."
   }
 }

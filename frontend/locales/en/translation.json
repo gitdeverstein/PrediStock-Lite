@@ -1735,5 +1735,165 @@
     "text": "The requested address does not exist or has moved.",
     "home": "Back to home",
     "code": "Error 404"
+  },
+  "stockManager": {
+    "title": "Stock in & out",
+    "description": "Prepare manual stock entries or exits, then save them to generate the matching slip.",
+    "search": {
+      "label": "Product or variant",
+      "placeholder": "Search for a product or variant…",
+      "none": "No product or variant found.",
+      "variant": "Variant",
+      "parent": "Product: {{name}}",
+      "stock": "Stock: {{count}}"
+    },
+    "variant": "Variant",
+    "variantPlaceholder": "Choose a variant",
+    "variantOption": "{{name}} (stock: {{count}})",
+    "direct": "No variants: direct movement on {{name}}.",
+    "quantity": "Quantity ({{unit}})",
+    "unitFallback": "u",
+    "reference": "Reference",
+    "remove": "Remove",
+    "removeLabel": "Remove {{name}}",
+    "saving": "Saving…",
+    "validation": {
+      "title": "Check your entry",
+      "selectVariant": "Select a variant.",
+      "selectProduct": "Select a product.",
+      "countPositive": "The count must be greater than 0.",
+      "quantityPositive": "The quantity must be greater than 0.",
+      "emptyCart": "Add at least one variant to the cart.",
+      "reasonRequired": "A reason is required.",
+      "insufficientTitle": "Not enough stock",
+      "insufficient": "Available stock: {{available}}, requested: {{requested}}."
+    },
+    "saveError": "Could not save.",
+    "errorTitle": "Error",
+    "successTitle": "Success",
+    "entry": {
+      "title": "Stock entries",
+      "description": "Add the products you received and their variants, then save the batch.",
+      "add": "Add a product",
+      "list": "Added products",
+      "empty": "No products added yet.",
+      "noVariant": "No variants.",
+      "line": "Quantity: {{count}}",
+      "lineRef": "Ref.: {{ref}}",
+      "save": "Save entries",
+      "emptyList": "Add at least one product before saving.",
+      "success": "Entries saved.",
+      "dialogTitle": "Add a product",
+      "dialogDescription": "Search for the product, choose the variant and quantity, then add it to the cart.",
+      "referencePlaceholder": "Purchase order, supplier ref.…",
+      "addToCart": "Add to cart",
+      "cart": "Cart",
+      "cartEmpty": "No variants added.",
+      "saveProduct": "Save product"
+    },
+    "exit": {
+      "title": "Stock exits",
+      "description": "Add the products leaving stock, give a reason, then save.",
+      "add": "Record an exit",
+      "list": "Pending exits",
+      "empty": "No stock exits yet.",
+      "direct": "Direct",
+      "reason": "Reason",
+      "reasonPlaceholder": "e.g. customer sale, delivery for order #123…",
+      "save": "Save exits",
+      "emptyList": "Add at least one exit.",
+      "success": "Exits saved.",
+      "dialogTitle": "Record a stock exit",
+      "dialogDescription": "Search for the product, choose the variant and quantity. The window stays open so you can add more exits.",
+      "referencePlaceholder": "Purchase order, invoice, receipt…",
+      "addExit": "Add exit",
+      "pending": "Pending exits ({{count}})",
+      "done": "Done"
+    },
+    "column": {
+      "product": "Product",
+      "variant": "Variant",
+      "quantity": "Quantity",
+      "reference": "Reference",
+      "actions": "Actions"
+    },
+    "cancel": "Cancel"
+  },
+  "activityPage": {
+    "title": "Activity monitoring",
+    "description": "Follow the actions taken in the application.",
+    "refresh": "Refresh",
+    "exportAll": "Export log",
+    "exportFiltered": "Export",
+    "exportFilteredLabel": "Export the displayed activities",
+    "loading": "Loading activity…",
+    "error": {
+      "title": "Activity unavailable",
+      "text": "The activity log could not be loaded.",
+      "retry": "Try again"
+    },
+    "metrics": {
+      "label": "Activity summary",
+      "total": "Total activities",
+      "today": "Today",
+      "actors": "Unique users",
+      "todayNote": "Within the current search"
+    },
+    "search": "Search activity",
+    "searchPlaceholder": "Action, details or author…",
+    "journal": "Activity log",
+    "found_one": "{{count}} activity found",
+    "found_other": "{{count}} activities found",
+    "table": "Activity log",
+    "columns": {
+      "action": "Action",
+      "details": "Details",
+      "author": "Author",
+      "date": "Date"
+    },
+    "deletedUser": "Deleted user",
+    "empty": "No activity matches your search.",
+    "relative": {
+      "now": "Just now",
+      "minutes": "{{count}} min ago",
+      "hours": "{{count}} h ago",
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago"
+    },
+    "csv": {
+      "date": "Date",
+      "action": "Action",
+      "details": "Details",
+      "author": "Author"
+    }
+  },
+  "profilePage": {
+    "title": "My profile",
+    "description": "Manage your personal information.",
+    "edit": "Edit profile",
+    "save": "Save",
+    "cancel": "Cancel",
+    "changeAvatar": "Change profile photo",
+    "avatarAlt": "Profile photo",
+    "joined": "Joined on {{date}}",
+    "joinedUnknown": "Join date unknown",
+    "contact": "Contact details",
+    "personal": {
+      "title": "Personal information",
+      "description": "Update your contact details and personal information."
+    },
+    "fields": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email",
+      "department": "Department",
+      "phone": "Phone",
+      "location": "Location",
+      "bio": "Biography",
+      "bioPlaceholder": "Tell us about yourself…"
+    },
+    "saved": "Profile updated.",
+    "saveFailed": "The profile could not be saved.",
+    "saveError": "Could not update the profile."
   }
 }

@@ -1,12 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { Activity, Clock, Download, RefreshCw, Users } from "lucide-react";
+import "@/operations.css";
 import API from '@/lib/api-client';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { AlertCircle, Clock, User, TrendingUp, Download, Search } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { SearchBar } from "@/components/ui/search-bar";
+import { OperationsHeading, OperationsMetric, PageControls } from "@/components/operations/OperationsUI";
+import { formatDateTime } from "@/components/achat-vente/format";
 import { exportToCSV } from "@/utils/csvUtils";
+
+const PAGE_SIZE = 25;
+const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground whitespace-nowrap";
+const TD = "px-3 py-3 align-top";
 
 interface ActivityItem {
   id: number;
@@ -27,7 +33,7 @@ function formatExportDate(dateString: string): string {
 }
 
 /** Télécharge les activités données en CSV (séparateur « ; », colonnes Date, Action, Détails, Auteur). */
-function exportActivities(items: ActivityItem[], scope: 'journal' | 'selection') {
+function exportActivities(items: ActivityItem[], scope: 'journal' | 'selection', t: TFunction) {
   if (items.length === 0) return;
   const now = new Date();
   const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
@@ -35,264 +41,175 @@ function exportActivities(items: ActivityItem[], scope: 'journal' | 'selection')
     date: formatExportDate(item.date),
     action: item.action,
     details: item.details,
-    utilisateur: item.utilisateur ?? 'Utilisateur supprimé',
+    utilisateur: item.utilisateur ?? t("activityPage.deletedUser"),
   }));
   exportToCSV(
     rows,
     `${scope === 'journal' ? 'journal_activites' : 'activites_filtrees'}_${stamp}.csv`,
-    ['Date', 'Action', 'Détails', 'Auteur'],
+    [t("activityPage.csv.date"), t("activityPage.csv.action"), t("activityPage.csv.details"), t("activityPage.csv.author")],
     ['date', 'action', 'details', 'utilisateur'],
   );
 }
 
+function relativeTime(dateString: string, t: TFunction): string {
+  const diffMs = Date.now() - new Date(dateString).getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMs / 3600000);
+  const diffDays = Math.floor(diffMs / 86400000);
+
+  if (diffMins < 1) return t("activityPage.relative.now");
+  if (diffMins < 60) return t("activityPage.relative.minutes", { count: diffMins });
+  if (diffHours < 24) return t("activityPage.relative.hours", { count: diffHours });
+  return t("activityPage.relative.days", { count: diffDays });
+}
+
 const ActivityMonitor = () => {
+  const { t } = useTranslation();
   const [activite, setActivite] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {    
+  useEffect(() => {
+    let active = true;
     const fetchActivite = async () => {
       try {
         // Réponse `{success, data}` déjà déballée par l'intercepteur : `data` est la liste, la plus récente d'abord.
         const response = await API.get<ActivityItem[]>('notifications/activites/');
+        if (!active) return;
         setActivite(Array.isArray(response.data) ? response.data : []);
-        setLoading(false);
+        setError(false);
       } catch (err) {
-        setError('Erreur lors du chargement des activités');
+        if (active) setError(true);
         console.error(err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     fetchActivite();
-  }, []);
+    return () => { active = false; };
+  }, [attempt]);
 
+  const reload = () => { setLoading(true); setAttempt(n => n + 1); };
+
+  const searchLower = searchTerm.toLowerCase();
   const filteredActivite = activite.filter(
-    item => item.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.details.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (item.utilisateur ?? '').toLowerCase().includes(searchTerm.toLowerCase())
+    item => item.action.toLowerCase().includes(searchLower) ||
+      item.details.toLowerCase().includes(searchLower) ||
+      (item.utilisateur ?? '').toLowerCase().includes(searchLower)
   );
+  const totalPages = Math.ceil(filteredActivite.length / PAGE_SIZE);
+  const page = Math.min(currentPage, Math.max(totalPages, 1));
+  const paginated = filteredActivite.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  const getActivityIcon = (action: string) => {
-    if (action.toLowerCase().includes('connexion')) return '🔐';
-    if (action.toLowerCase().includes('création')) return '✨';
-    if (action.toLowerCase().includes('modification')) return '✏️';
-    if (action.toLowerCase().includes('suppression')) return '🗑️';
-    return '📋';
-  };
-
-  const getRelativeTime = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) return 'À l\'instant';
-    if (diffMins < 60) return `Il y a ${diffMins} min`;
-    if (diffHours < 24) return `Il y a ${diffHours}h`;
-    return `Il y a ${diffDays}j`;
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen gradient-subtle">
-        <div className="container mx-auto p-6 max-w-7xl">
-          <div className="flex items-center justify-center min-h-[400px]">
-            <div className="text-center space-y-4">
-              <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-              <p className="text-muted-foreground">Chargement des activités...</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) return <section role="alert" className="mx-auto my-8 max-w-lg space-y-4 rounded-xl border p-6">
-    <h1 className="text-xl font-semibold">Activités indisponibles</h1>
-    <p>Impossible de charger le journal des activités.</p>
-    <Button onClick={() => window.location.reload()}>Réessayer</Button>
-  </section>;
+  const today = new Date().setHours(0, 0, 0, 0);
+  const todayCount = filteredActivite.filter(a => new Date(a.date).setHours(0, 0, 0, 0) === today).length;
+  const actorCount = new Set(activite.map(a => a.utilisateur).filter(Boolean)).size;
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      {/* En-tête simplifié */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b pb-6">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">Surveillance des Activités</h1>
-          <p className="text-slate-500 mt-1">
-            Suivez toutes les actions en temps réel.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button variant="outline" onClick={() => window.location.reload()}>
-            <Clock className="h-4 w-4 mr-2" />
-            Actualiser
+    <div className="ops-page space-y-6">
+      <OperationsHeading
+        title={t("activityPage.title")}
+        description={t("activityPage.description")}
+        actions={<>
+          <Button variant="outlined" onClick={reload} disabled={loading}>
+            <RefreshCw aria-hidden="true" />{t("activityPage.refresh")}
           </Button>
-          <Button
-            className="gradient-primary text-white"
-            disabled={activite.length === 0}
-            onClick={() => exportActivities(activite, 'journal')}
-          >
-            <Download className="h-4 w-4 mr-2" aria-hidden="true" />
-            Exporter le Journal
+          <Button disabled={activite.length === 0} onClick={() => exportActivities(activite, 'journal', t)}>
+            <Download aria-hidden="true" />{t("activityPage.exportAll")}
           </Button>
-        </div>
-      </div>
+        </>}
+      />
 
+      {loading ? (
+        <p role="status" className="ops-surface p-6 text-sm text-muted-foreground">{t("activityPage.loading")}</p>
+      ) : error ? (
+        <section role="alert" className="ops-surface space-y-3 p-6">
+          <h2 className="ops-section-title">{t("activityPage.error.title")}</h2>
+          <p className="text-sm text-muted-foreground">{t("activityPage.error.text")}</p>
+          <Button variant="outlined" onClick={reload}>
+            <RefreshCw aria-hidden="true" />{t("activityPage.error.retry")}
+          </Button>
+        </section>
+      ) : (
+        <>
+          <div className="ops-grid" role="group" aria-label={t("activityPage.metrics.label")}>
+            <OperationsMetric label={t("activityPage.metrics.total")} value={activite.length} icon={<Activity />} />
+            <OperationsMetric label={t("activityPage.metrics.today")} value={todayCount}
+              note={searchTerm ? t("activityPage.metrics.todayNote") : undefined} icon={<Clock />} />
+            <OperationsMetric label={t("activityPage.metrics.actors")} value={actorCount} icon={<Users />} />
+          </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="shadow-card hover:shadow-elegant transition-all duration-300 border-0 bg-card/80 backdrop-blur">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground font-medium">Total Activités</p>
-                  <p className="text-3xl font-bold mt-2 bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                    {activite.length}
-                  </p>
-                </div>
-                <div className="p-4 rounded-xl gradient-primary">
-                  <TrendingUp className="h-6 w-6 text-white" />
-                </div>
+          <section aria-labelledby="activity-journal" className="ops-surface">
+            <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0">
+                <h2 id="activity-journal" className="ops-section-title">{t("activityPage.journal")}</h2>
+                <p className="text-sm text-muted-foreground" aria-live="polite">
+                  {t("activityPage.found", { count: filteredActivite.length })}
+                </p>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-card hover:shadow-elegant transition-all duration-300 border-0 bg-card/80 backdrop-blur">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground font-medium">Aujourd'hui</p>
-                  <p className="text-3xl font-bold mt-2 bg-gradient-to-r from-accent to-primary bg-clip-text text-transparent">
-                    {filteredActivite.filter(a => {
-                      const today = new Date().setHours(0, 0, 0, 0);
-                      const actDate = new Date(a.date).setHours(0, 0, 0, 0);
-                      return actDate === today;
-                    }).length}
-                  </p>
-                </div>
-                <div className="p-4 rounded-xl gradient-accent">
-                  <Clock className="h-6 w-6 text-white" />
-                </div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <SearchBar label={t("activityPage.search")} placeholder={t("activityPage.searchPlaceholder")} value={searchTerm}
+                  onValueChange={value => { setSearchTerm(value); setCurrentPage(1); }} className="w-full sm:w-72" />
+                <Button
+                  variant="outlined"
+                  disabled={filteredActivite.length === 0}
+                  onClick={() => exportActivities(filteredActivite, 'selection', t)}
+                  aria-label={t("activityPage.exportFilteredLabel")}
+                  title={t("activityPage.exportFilteredLabel")}
+                >
+                  <Download aria-hidden="true" />{t("activityPage.exportFiltered")}
+                </Button>
               </div>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-card hover:shadow-elegant transition-all duration-300 border-0 bg-card/80 backdrop-blur">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground font-medium">Acteurs Uniques</p>
-                  <p className="text-3xl font-bold mt-2 bg-gradient-to-r from-secondary to-accent bg-clip-text text-transparent">
-                    {new Set(activite.map(a => a.utilisateur).filter(Boolean)).size}
-                  </p>
-                </div>
-                <div className="p-4 rounded-xl bg-gradient-to-br from-secondary to-primary">
-                  <User className="h-6 w-6 text-white" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Search */}
-        <Card className="shadow-card border-0 bg-card/80 backdrop-blur">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Search className="h-5 w-5 text-primary" />
-              Recherche
-            </CardTitle>
-            <CardDescription>
-              Filtrez les activités par action, détails ou auteur
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Rechercher une activité..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 border-2 focus:border-primary transition-colors"
-              />
             </div>
-          </CardContent>
-        </Card>
 
-        {/* Activities Timeline */}
-        <Card className="shadow-card border-0 bg-card/80 backdrop-blur">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle>Journal d'Activités</CardTitle>
-              <CardDescription>
-                {filteredActivite.length} activité{filteredActivite.length > 1 ? 's' : ''} trouvée{filteredActivite.length > 1 ? 's' : ''}
-              </CardDescription>
-            </div>
-            <Button
-              className="gradient-primary text-white shadow-elegant hover:shadow-glow transition-all"
-              disabled={filteredActivite.length === 0}
-              onClick={() => exportActivities(filteredActivite, 'selection')}
-              aria-label="Exporter les activités affichées"
-              title="Exporter les activités affichées (après recherche)"
-            >
-              <Download className="h-4 w-4 mr-2" aria-hidden="true" />
-              Exporter
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {filteredActivite.length > 0 ? (
-              <div className="space-y-4">
-                {filteredActivite.map((activity, index) => (
-                  <div
-                    key={activity.id}
-                    className="group relative flex gap-4 p-4 rounded-xl bg-gradient-to-r from-muted/50 to-transparent hover:from-muted hover:shadow-card transition-all duration-300 animate-slide-up"
-                    style={{ animationDelay: `${index * 0.05}s` }}
-                  >
-                    <div className="flex-shrink-0">
-                      <div className="w-12 h-12 rounded-xl gradient-primary flex items-center justify-center text-2xl shadow-elegant group-hover:shadow-glow transition-all">
-                        {getActivityIcon(activity.action)}
-                      </div>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1">
-                          <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">
-                            {activity.action}
-                          </h3>
-                          <p className="text-sm text-muted-foreground mt-1">
-                            {activity.details}
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                            <User className="h-3 w-3" aria-hidden="true" />
-                            {activity.utilisateur ?? 'Utilisateur supprimé'}
-                          </p>
-                        </div>
-                        <Badge variant="secondary" className="flex-shrink-0">
-                          <Clock className="h-3 w-3 mr-1" />
-                          {getRelativeTime(activity.date)}
-                        </Badge>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+            {filteredActivite.length === 0 ? (
+              <p className="border-t border-border p-6 text-center text-sm text-muted-foreground">{t("activityPage.empty")}</p>
             ) : (
-              <Alert className="border-accent/20 bg-accent/5">
-                <AlertCircle className="h-4 w-4 text-accent" />
-                <AlertTitle>Aucun résultat</AlertTitle>
-                <AlertDescription>
-                  Aucune activité ne correspond à votre recherche.
-                </AlertDescription>
-              </Alert>
+              <>
+                <div className="ops-ledger-scroller">
+                  <table className="w-full text-sm">
+                    <caption className="sr-only">{t("activityPage.table")}</caption>
+                    <thead className="bg-(--md-surface-container-low)">
+                      <tr>
+                        <th scope="col" className={TH}>{t("activityPage.columns.action")}</th>
+                        <th scope="col" className={TH}>{t("activityPage.columns.details")}</th>
+                        <th scope="col" className={TH}>{t("activityPage.columns.author")}</th>
+                        <th scope="col" className={TH}>{t("activityPage.columns.date")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginated.map(activity => (
+                        <tr key={activity.id} className="border-t border-border">
+                          <td className={`${TD} whitespace-nowrap font-medium`}>{activity.action}</td>
+                          <td className={`${TD} min-w-64 text-muted-foreground`}>{activity.details}</td>
+                          <td className={`${TD} whitespace-nowrap`}>
+                            {activity.utilisateur ?? <span className="text-muted-foreground">{t("activityPage.deletedUser")}</span>}
+                          </td>
+                          <td className={`${TD} whitespace-nowrap`}>
+                            <time dateTime={activity.date}>{relativeTime(activity.date, t)}</time>
+                            <span className="block text-xs text-muted-foreground">{formatDateTime(activity.date)}</span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="px-4 pb-4">
+                  <PageControls page={page} totalPages={totalPages} onPageChange={setCurrentPage} label={t("ledger.pagination")}
+                    summary={<Trans i18nKey="ledger.summary" count={filteredActivite.length}
+                      values={{ page, total: Math.max(totalPages, 1), count: filteredActivite.length }}
+                      components={{ strong: <span className="font-medium text-foreground" /> }} />} />
+                </div>
+              </>
             )}
-          </CardContent>
-        </Card>
-      </div>
+          </section>
+        </>
+      )}
+    </div>
   );
 };
 

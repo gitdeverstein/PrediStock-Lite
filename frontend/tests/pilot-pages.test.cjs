@@ -51,6 +51,12 @@ const PILOT_FILES = [
   "src/components/achat-vente/LedgerUI.tsx",
   "src/components/achat-vente/OrderLines.tsx",
   "src/components/achat-vente/format.ts",
+  "src/pages/DashboardAdmin.tsx",
+  "src/pages/Profile.tsx",
+  "src/pages/ProductManagerPage.tsx",
+  "src/components/ProductManagerEntree.tsx",
+  "src/components/ProductManagerSortie.tsx",
+  "src/components/stock-manager/ProductSearchCombobox.tsx",
 ]
 
 /** Resolve a dotted key, accepting i18next plural forms (key_one, key_other). */

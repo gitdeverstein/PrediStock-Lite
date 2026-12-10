@@ -1,7 +1,17 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useId } from 'react';
+import { useTranslation } from 'react-i18next';
+import { LoaderCircle, Minus, Save, Trash2 } from 'lucide-react';
 import API from '@/lib/api-client';
 import { CreateProductData, PDV } from '@/types/types';
 import { toast } from "@/components/ui/use-toast";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
+import { ProductSearchCombobox } from "@/components/stock-manager/ProductSearchCombobox";
 
 interface StockExitItem {
   id_produit: number;
@@ -15,16 +25,17 @@ interface StockExitItem {
 }
 
 const ProductManagerSortie = () => {
+  const { t } = useTranslation();
+  const id = useId();
   const [liste_produit, setListe_produit] = useState<CreateProductData[]>([]);
   const [stockExits, setStockExits] = useState<StockExitItem[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [isloading, setIsloading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [showProductList, setShowProductList] = useState(false);
   const [liste_deriv, setListe_deriv] = useState<PDV[]>([]);
   const [selectedDerivId, setSelectedDerivId] = useState<number | ''>('');
   const [raison, setRaison] = useState<string>('');
-  const [isDirect, setIsDirect] = useState(false); // ✅ produit sans dérivée
+  const [isDirect, setIsDirect] = useState(false); // produit sans dérivée
 
   const [formProductId, setFormProductId] = useState<number | ''>('');
   const [formProductName, setFormProductName] = useState<string>('');
@@ -36,6 +47,9 @@ const ProductManagerSortie = () => {
     designation: '',
     ref: '',
   });
+
+  const warn = (description: string, title = t("stockManager.validation.title")) =>
+    toast({ title, description, variant: "destructive" });
 
   const openModal = () => {
     setFormProductId('');
@@ -50,11 +64,11 @@ const ProductManagerSortie = () => {
 
   const addExitItem = () => {
     if (formProductId === '') {
-      toast({ title: "Attention", description: "Sélectionnez un produit.", variant: "destructive" });
+      warn(t("stockManager.validation.selectProduct"));
       return;
     }
     if (formExitItem.quantite <= 0) {
-      toast({ title: "Attention", description: "La quantité doit être supérieure à 0.", variant: "destructive" });
+      warn(t("stockManager.validation.quantityPositive"));
       return;
     }
 
@@ -66,19 +80,18 @@ const ProductManagerSortie = () => {
     }
 
     if (!designation) {
-      toast({ title: "Attention", description: "Sélectionnez une variante.", variant: "destructive" });
+      warn(t("stockManager.validation.selectVariant"));
       return;
     }
 
-    // ✅ Vérification stock côté frontend pour les dérivées
+    // Vérification stock côté frontend pour les dérivées
     if (!isDirect && selectedDerivId !== '') {
       const deriv = liste_deriv.find(d => d.id === Number(selectedDerivId));
       if (deriv && deriv.nombre !== undefined && formExitItem.quantite > deriv.nombre) {
-        toast({
-          title: "Stock insuffisant",
-          description: `Stock disponible : ${deriv.nombre}, demandé : ${formExitItem.quantite}`,
-          variant: "destructive",
-        });
+        warn(
+          t("stockManager.validation.insufficient", { available: deriv.nombre, requested: formExitItem.quantite }),
+          t("stockManager.validation.insufficientTitle"),
+        );
         return;
       }
     }
@@ -110,11 +123,12 @@ const ProductManagerSortie = () => {
 
   const sendStockExits = async () => {
     if (stockExits.length === 0) {
-      toast({ title: "Attention", description: "Ajoutez au moins une sortie." });
+      toast({ title: t("stockManager.validation.title"), description: t("stockManager.exit.emptyList") });
       return;
     }
     if (!raison.trim()) {
-      toast({ title: "Attention", description: "La raison est obligatoire.", variant: "destructive" });
+      warn(t("stockManager.validation.reasonRequired"));
+      document.getElementById(`${id}-reason`)?.focus();
       return;
     }
 
@@ -165,10 +179,10 @@ const ProductManagerSortie = () => {
       setStockExits([]);
       setRaison('');
       setShowModal(false);
-      toast({ title: "Succès", description: "Sorties enregistrées avec succès." });
+      toast({ title: t("stockManager.successTitle"), description: t("stockManager.exit.success") });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erreur lors de l'enregistrement.";
-      toast({ title: "Erreur", description: msg, variant: "destructive" });
+      const msg = err instanceof Error ? err.message : t("stockManager.saveError");
+      toast({ title: t("stockManager.errorTitle"), description: msg, variant: "destructive" });
     } finally {
       setIsloading(false);
     }
@@ -183,14 +197,14 @@ const ProductManagerSortie = () => {
     }
   }, [searchTerm]);
 
-  // ✅ Charge les dérivées et pré-sélectionne si besoin
+  // Charge les dérivées et pré-sélectionne si besoin
   const FetchDerivproduit = async (
-    id: number,
+    productId: number,
     name: string,
     preSelectedDerivId?: number
   ) => {
     try {
-      const response = await API.get(`catalogue/produits-dv/par_produit/?product=${id}`);
+      const response = await API.get(`catalogue/produits-dv/par_produit/?product=${productId}`);
       const derivees: PDV[] = response.data;
       setListe_deriv(derivees);
 
@@ -219,6 +233,22 @@ const ProductManagerSortie = () => {
     }
   };
 
+  const selectSearchResult = (prod: CreateProductData) => {
+    if (prod.is_deriv) {
+      // Dérivée sélectionnée → parent auto-rempli + dérivée pré-sélectionnée
+      setFormProductId(prod.parent_id!);
+      setFormProductName(prod.parent_name!);
+      setSearchTerm(prod.parent_name!);
+      FetchDerivproduit(prod.parent_id!, prod.parent_name!, prod.id);
+    } else {
+      // Produit parent sélectionné
+      setFormProductId(prod.id!);
+      setFormProductName(prod.name);
+      setSearchTerm(prod.name);
+      FetchDerivproduit(prod.id!, prod.name);
+    }
+  };
+
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
       if (searchTerm) FetchProducts_filtered();
@@ -227,261 +257,188 @@ const ProductManagerSortie = () => {
     return () => clearTimeout(delayDebounceFn);
   }, [searchTerm, FetchProducts_filtered]);
 
+  const unit = liste_deriv.find(d => d.id === Number(selectedDerivId))?.infos?.unite_mesure || t("stockManager.unitFallback");
+
   return (
-    <div className="bg-white shadow-lg rounded-xl p-8 max-w-5xl mx-auto my-10 border border-gray-100 transition-all duration-300">
-      <div className="flex justify-between items-center mb-8">
-        <h2 className="text-3xl font-bold text-gray-900 tracking-tight">Sorties de Stock</h2>
-        <button
-          onClick={openModal}
-          className="bg-blue-600 text-white px-6 py-3 rounded-lg shadow-md hover:bg-blue-700 transition-all duration-200 font-semibold"
-        >
-          + Faire une sortie
-        </button>
+    <section aria-labelledby={`${id}-title`} className="ops-surface space-y-4 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id={`${id}-title`} className="ops-section-title">{t("stockManager.exit.title")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t("stockManager.exit.description")}</p>
+        </div>
+        <Button onClick={openModal}>
+          <Minus aria-hidden="true" />{t("stockManager.exit.add")}
+        </Button>
       </div>
 
-      <h3 className="text-xl font-semibold mb-4 text-gray-800">Sorties en attente</h3>
+      <h3 className="text-sm font-medium text-muted-foreground">{t("stockManager.exit.list")}</h3>
 
       {isloading && (
-        <div className="flex items-center gap-2 text-blue-600 animate-pulse mb-4">
-          <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          Enregistrement en cours...
-        </div>
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+          {t("stockManager.saving")}
+        </p>
       )}
 
       {stockExits.length === 0 ? (
-        <p className="text-gray-500 italic">Aucune sortie de stock pour le moment.</p>
+        <p className="rounded-lg bg-(--md-surface-container-low) p-4 text-sm text-muted-foreground">{t("stockManager.exit.empty")}</p>
       ) : (
         <>
-          <ul className="space-y-4">
+          <ul className="divide-y divide-border rounded-lg border border-border">
             {stockExits.map((item, index) => (
-              <li key={index} className="bg-gray-50 rounded-lg p-4 shadow-sm border border-gray-100 hover:shadow-md transition-all">
-                <div className="flex items-center justify-between">
-                  <strong className="text-gray-900 font-medium">{item.nom_produit}</strong>
-                  <button
-                    onClick={() => removeExitItem(index)}
-                    className="text-red-600 hover:text-red-700 text-sm font-medium transition-colors"
-                  >
-                    Supprimer
-                  </button>
+              <li key={index} className="flex items-start justify-between gap-3 p-4">
+                <div className="min-w-0 space-y-1">
+                  <p className="font-medium">{item.nom_produit}</p>
+                  <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                    {item.designation !== item.nom_produit && (
+                      <>
+                        <span className="text-foreground">{item.designation}</span>
+                        <span aria-hidden="true">·</span>
+                      </>
+                    )}
+                    <span className="tabular-nums">{t("stockManager.entry.line", { count: item.quantite })}</span>
+                    {item.ref && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>{t("stockManager.entry.lineRef", { ref: item.ref })}</span>
+                      </>
+                    )}
+                    {item.is_direct && <span className="ops-pill" data-tone="neutral">{t("stockManager.exit.direct")}</span>}
+                  </p>
                 </div>
-                <div className="ml-4 mt-2 flex items-center gap-2 text-gray-700 text-sm flex-wrap">
-                  <span>Quantité : <strong>{item.quantite}</strong></span>
-                  {item.ref && (
-                    <>
-                      <span className="text-gray-400">·</span>
-                      <span className="text-gray-500">Réf : {item.ref}</span>
-                    </>
-                  )}
-                  {item.is_direct && (
-                    <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">direct</span>
-                  )}
-                </div>
+                <Button
+                  variant="text"
+                  size="sm"
+                  onClick={() => removeExitItem(index)}
+                  aria-label={t("stockManager.removeLabel", { name: item.nom_produit })}
+                >
+                  <Trash2 aria-hidden="true" />{t("stockManager.remove")}
+                </Button>
               </li>
             ))}
           </ul>
 
-          <div className="mt-4">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Raison <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
+          <div className="space-y-2">
+            <Label htmlFor={`${id}-reason`}>
+              {t("stockManager.exit.reason")} <span aria-hidden="true" className="text-(--md-error)">*</span>
+            </Label>
+            <Input
+              id={`${id}-reason`}
               value={raison}
               required
-              placeholder="Ex : Vente client, livraison commande #123..."
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-300 bg-gray-50"
+              aria-required="true"
+              placeholder={t("stockManager.exit.reasonPlaceholder")}
               onChange={(e) => setRaison(e.target.value)}
             />
           </div>
 
-          <button
-            onClick={sendStockExits}
-            disabled={isloading}
-            className="mt-4 bg-green-600 text-white px-6 py-3 rounded-lg shadow-md hover:bg-green-700 transition-all duration-200 font-semibold disabled:opacity-50"
-          >
-            Enregistrer les sorties
-          </button>
+          <Button onClick={sendStockExits} disabled={isloading}>
+            <Save aria-hidden="true" />{t("stockManager.exit.save")}
+          </Button>
         </>
       )}
 
-      {/* Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-lg border border-gray-200/50 relative">
-            <button
-              onClick={() => setShowModal(false)}
-              className="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-2xl"
-            >
-              &times;
-            </button>
-            <h2 className="text-2xl font-bold mb-6 text-blue-800">Faire une sortie de stock</h2>
+      <Dialog open={showModal} onOpenChange={setShowModal}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("stockManager.exit.dialogTitle")}</DialogTitle>
+            <DialogDescription>{t("stockManager.exit.dialogDescription")}</DialogDescription>
+          </DialogHeader>
 
-            {/* Recherche produit ou dérivée */}
-            <div className="mb-6 relative">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Produit ou variante à sortir :
-              </label>
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={e => { setSearchTerm(e.target.value); setShowProductList(true); }}
-                onFocus={() => setShowProductList(true)}
-                onBlur={() => setTimeout(() => setShowProductList(false), 150)}
-                placeholder="Rechercher un produit ou une variante..."
-                className="w-full border border-gray-200 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-300 bg-gray-50"
-              />
-              {showProductList && liste_produit.length > 0 && (
-                <div className="absolute z-20 bg-white rounded-lg shadow-xl border border-gray-100 mt-1 w-full max-h-64 overflow-y-auto">
-                  {liste_produit.map((prod: CreateProductData) => (
-                    <div
-                      key={`${prod.is_deriv ? 'dv' : 'pr'}-${prod.id}`}
-                      className="px-4 py-3 hover:bg-blue-50 cursor-pointer transition-colors text-gray-800"
-                      onMouseDown={() => {
-                        if (prod.is_deriv) {
-                          // ✅ Dérivée sélectionnée → parent auto-rempli + dérivée pré-sélectionnée
-                          setFormProductId(prod.parent_id!);
-                          setFormProductName(prod.parent_name!);
-                          setSearchTerm(prod.parent_name!);
-                          setShowProductList(false);
-                          FetchDerivproduit(prod.parent_id!, prod.parent_name!, prod.id);
-                        } else {
-                          // Produit parent sélectionné
-                          setFormProductId(prod.id!);
-                          setFormProductName(prod.name);
-                          setSearchTerm(prod.name);
-                          setShowProductList(false);
-                          FetchDerivproduit(prod.id!, prod.name);
-                        }
-                      }}
-                    >
-                      <div className="flex items-center gap-2">
-                        {prod.is_deriv && (
-                          <span className="text-xs bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-full font-medium shrink-0">
-                            variante
-                          </span>
-                        )}
-                        <span className="font-medium">{prod.name}</span>
-                        {prod.current_stock !== undefined && (
-                          <span className="ml-auto text-xs text-gray-400 shrink-0">
-                            stock : {prod.current_stock}
-                          </span>
-                        )}
-                      </div>
-                      {prod.is_deriv && (
-                        <p className="text-xs text-gray-400 mt-0.5 ml-0.5">→ {prod.parent_name}</p>
-                      )}
-                      {!prod.is_deriv && prod.description && (
-                        <p className="text-xs text-gray-400 mt-0.5 truncate">{prod.description}</p>
-                      )}
-                    </div>
+          <div className="min-w-0 space-y-4">
+            <ProductSearchCombobox value={searchTerm} onValueChange={setSearchTerm} results={liste_produit} onSelect={selectSearchResult} />
+
+            {liste_deriv.length > 0 ? (
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-variant`}>{t("stockManager.variant")}</Label>
+                <NativeSelect
+                  id={`${id}-variant`}
+                  value={selectedDerivId === '' ? '' : String(selectedDerivId)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    const derivId = v === '' ? '' : Number(v);
+                    setSelectedDerivId(derivId);
+                    const deriv = liste_deriv.find(d => d.id === Number(derivId));
+                    if (deriv) {
+                      setFormExitItem(prev => ({ ...prev, designation: deriv.designation || '' }));
+                    }
+                  }}
+                >
+                  <option value="">{t("stockManager.variantPlaceholder")}</option>
+                  {liste_deriv.map((deriv: PDV) => (
+                    <option key={deriv.id} value={deriv.id}>
+                      {t("stockManager.variantOption", { name: deriv.designation, count: deriv.nombre ?? 0 })}
+                    </option>
                   ))}
-                </div>
-              )}
-              {showProductList && searchTerm && liste_produit.length === 0 && (
-                <div className="absolute z-20 bg-white rounded-lg shadow-xl border border-gray-100 mt-1 w-full px-4 py-3 text-gray-400 text-sm">
-                  Aucun produit ou variante trouvé...
-                </div>
-              )}
-            </div>
+                </NativeSelect>
+              </div>
+            ) : formProductId !== '' ? (
+              <p className="rounded-lg bg-(--md-surface-container-low) p-3 text-sm text-muted-foreground">
+                {t("stockManager.direct", { name: formProductName })}
+              </p>
+            ) : null}
 
-            {/* Sélection variante ou message direct */}
-            <div className="flex flex-col gap-3 mb-4">
-              {liste_deriv.length > 0 ? (
-                <>
-                  <label className="block text-sm font-medium text-gray-700">Variante :</label>
-                  <select
-                    value={selectedDerivId === '' ? '' : String(selectedDerivId)}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      const id = v === '' ? '' : Number(v);
-                      setSelectedDerivId(id);
-                      const deriv = liste_deriv.find(d => d.id === Number(id));
-                      if (deriv) {
-                        setFormExitItem(prev => ({ ...prev, designation: deriv.designation || '' }));
-                      }
-                    }}
-                    className="w-full px-3 py-3 border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-300"
-                  >
-                    <option value="">-- Choisir une variante --</option>
-                    {liste_deriv.map((deriv: PDV) => (
-                      <option key={deriv.id} value={deriv.id}>
-                        {deriv.designation} (en stock : {deriv.nombre ?? 0} unités)
-                      </option>
-                    ))}
-                  </select>
-                </>
-              ) : formProductId !== '' ? (
-                <p className="text-sm text-gray-500 italic px-1 py-2 bg-gray-50 rounded-lg border border-gray-100">
-                  ✓ Aucune variante — sortie directe sur <strong>{formProductName}</strong>
-                </p>
-              ) : null}
-
-              <div>
-                <label className="text-xs text-gray-600 mb-1 block">
-                  Quantité ({liste_deriv.find(d => d.id === Number(selectedDerivId))?.infos?.unite_mesure || 'u'}) :
-                </label>
-                <input
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-quantity`}>{t("stockManager.quantity", { unit })}</Label>
+                <Input
+                  id={`${id}-quantity`}
                   type="number"
                   step="any"
-                  value={formExitItem.quantite}
                   min={0}
+                  value={formExitItem.quantite}
                   onChange={(e) => {
                     const val = Number(e.target.value);
                     setFormExitItem({ ...formExitItem, quantite: val });
                   }}
-                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-300 bg-gray-50"
                 />
               </div>
-
-
-
-              <div>
-                <label className="text-xs text-gray-600 mb-1 block">Référence :</label>
-                <input
-                  type="text"
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-ref`}>{t("stockManager.reference")}</Label>
+                <Input
+                  id={`${id}-ref`}
                   value={formExitItem.ref}
                   onChange={(e) => setFormExitItem({ ...formExitItem, ref: e.target.value })}
-                  placeholder="Bon de commande / Facture / Reçu..."
-                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-300 bg-gray-50"
+                  placeholder={t("stockManager.exit.referencePlaceholder")}
                 />
               </div>
-
-              <button
-                onClick={addExitItem}
-                type="button"
-                className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-3 rounded-lg hover:opacity-90 transition-all font-semibold shadow-sm"
-              >
-                + Ajouter la sortie
-              </button>
             </div>
 
-            {/* Liste des sorties ajoutées dans la modale */}
+            <Button type="button" variant="tonal" className="w-full" onClick={addExitItem}>
+              <Minus aria-hidden="true" />{t("stockManager.exit.addExit")}
+            </Button>
+
             {stockExits.length > 0 && (
-              <div className="mt-2 border-t border-gray-100 pt-4">
-                <p className="text-xs text-gray-500 mb-2 font-medium uppercase tracking-wide">
-                  Sorties en attente ({stockExits.length})
-                </p>
-                <ul className="space-y-1 max-h-36 overflow-y-auto">
+              <div className="space-y-2 border-t border-border pt-4">
+                <h3 className="text-sm font-medium">{t("stockManager.exit.pending", { count: stockExits.length })}</h3>
+                <ul className="max-h-36 space-y-1 overflow-y-auto">
                   {stockExits.map((item, index) => (
-                    <li key={index} className="flex items-center justify-between text-sm text-gray-700 bg-gray-50 px-3 py-1.5 rounded-lg">
-                      <span>
-                        {item.nom_produit} · {item.designation} · Qté: <strong>{item.quantite}</strong>
+                    <li key={index} className="flex items-center justify-between gap-2 rounded-lg bg-(--md-surface-container-low) px-3 py-1.5 text-sm">
+                      <span className="min-w-0">
+                        {item.nom_produit}{item.designation !== item.nom_produit && ` · ${item.designation}`} · <span className="tabular-nums">{t("stockManager.entry.line", { count: item.quantite })}</span>
                       </span>
-                      <button
+                      <Button
+                        variant="text"
+                        size="icon"
+                        className="h-8 w-8 shrink-0"
                         onClick={() => removeExitItem(index)}
-                        className="text-red-400 hover:text-red-600 ml-2 text-xs"
+                        aria-label={t("stockManager.removeLabel", { name: item.nom_produit })}
                       >
-                        ✕
-                      </button>
+                        <Trash2 aria-hidden="true" />
+                      </Button>
                     </li>
                   ))}
                 </ul>
               </div>
             )}
           </div>
-        </div>
-      )}
-    </div>
+
+          <DialogFooter>
+            <Button variant="outlined" onClick={() => setShowModal(false)}>{t("stockManager.exit.done")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </section>
   );
 };
 

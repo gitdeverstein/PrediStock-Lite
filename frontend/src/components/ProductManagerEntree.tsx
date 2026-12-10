@@ -1,7 +1,17 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useId } from 'react';
+import { useTranslation } from 'react-i18next';
+import { LoaderCircle, Plus, Save, Trash2 } from 'lucide-react';
 import API from '@/lib/api-client';
 import { PanierItem, CreateProductData, PDV } from '@/types/types';
 import { toast } from "@/components/ui/use-toast";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
+import { ProductSearchCombobox } from "@/components/stock-manager/ProductSearchCombobox";
 
 interface ProduitInserer {
   id_produit: number;
@@ -10,12 +20,13 @@ interface ProduitInserer {
 }
 
 const ProductManagerEntree = () => {
+  const { t } = useTranslation();
+  const id = useId();
   const [liste_produit, setListe_produit] = useState<CreateProductData[]>([]);
   const [products, setProducts] = useState<ProduitInserer[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [isloading, setIsloading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [showProductList, setShowProductList] = useState(false);
   const [selectProduit_dv, setSelectProduit_dv] = useState<PDV[]>([]);
 
   const [formProductId, setFormProductId] = useState<number | ''>('');
@@ -30,6 +41,9 @@ const ProductManagerEntree = () => {
   });
   const [formPanier, setFormPanier] = useState<PanierItem[]>([]);
 
+  const warn = (description: string) =>
+    toast({ title: t("stockManager.validation.title"), description, variant: "destructive" });
+
   const openModal = () => {
     setFormProductId('');
     setFormProductName('');
@@ -42,11 +56,11 @@ const ProductManagerEntree = () => {
 
   const addFormPanierItem = () => {
     if (!formPanierItem.id) {
-      toast({ title: "Attention", description: "Sélectionnez une variante.", variant: "destructive" });
+      warn(t("stockManager.validation.selectVariant"));
       return;
     }
     if (formPanierItem.nombre <= 0) {
-      toast({ title: "Attention", description: "Le nombre doit être supérieur à 0.", variant: "destructive" });
+      warn(t("stockManager.validation.countPositive"));
       return;
     }
     setFormPanier([...formPanier, formPanierItem]);
@@ -59,11 +73,11 @@ const ProductManagerEntree = () => {
 
   const saveProduct = () => {
     if (formProductId === '') {
-      toast({ title: "Attention", description: "Sélectionnez un produit.", variant: "destructive" });
+      warn(t("stockManager.validation.selectProduct"));
       return;
     }
     if (formPanier.length === 0) {
-      toast({ title: "Attention", description: "Ajoutez au moins une variante au panier.", variant: "destructive" });
+      warn(t("stockManager.validation.emptyCart"));
       return;
     }
     setProducts([...products, {
@@ -80,7 +94,7 @@ const ProductManagerEntree = () => {
 
   const sendSaveProducts = async () => {
     if (products.length === 0) {
-      toast({ title: "Attention", description: "Ajoutez au moins un produit avant d'enregistrer." });
+      toast({ title: t("stockManager.validation.title"), description: t("stockManager.entry.emptyList") });
       return;
     }
 
@@ -104,10 +118,10 @@ const ProductManagerEntree = () => {
       link.remove();
 
       setProducts([]);
-      toast({ title: "Succès", description: "Entrées enregistrées avec succès." });
+      toast({ title: t("stockManager.successTitle"), description: t("stockManager.entry.success") });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erreur lors de l'enregistrement.";
-      toast({ title: "Erreur", description: msg, variant: "destructive" });
+      const msg = err instanceof Error ? err.message : t("stockManager.saveError");
+      toast({ title: t("stockManager.errorTitle"), description: msg, variant: "destructive" });
     } finally {
       setIsloading(false);
     }
@@ -122,7 +136,7 @@ const ProductManagerEntree = () => {
     }
   }, [searchTerm]);
 
-  // ✅ Charge les dérivées du produit parent et pré-sélectionne si besoin
+  // Charge les dérivées du produit parent et pré-sélectionne si besoin
   const fetch_sousProduits = async (
     productId: number,
     productName: string,
@@ -161,6 +175,22 @@ const ProductManagerEntree = () => {
     }
   };
 
+  const selectSearchResult = (prod: CreateProductData) => {
+    if (prod.is_deriv) {
+      // Dérivée sélectionnée → parent auto-rempli + dérivée pré-sélectionnée
+      setFormProductId(prod.parent_id!);
+      setFormProductName(prod.parent_name!);
+      setSearchTerm(prod.parent_name!);
+      fetch_sousProduits(prod.parent_id!, prod.parent_name!, prod.id);
+    } else {
+      // Produit parent sélectionné
+      setFormProductId(prod.id!);
+      setFormProductName(prod.name);
+      setSearchTerm(prod.name);
+      fetch_sousProduits(prod.id!, prod.name);
+    }
+  };
+
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
       if (searchTerm) FetchProducts_filtered();
@@ -169,273 +199,185 @@ const ProductManagerEntree = () => {
     return () => clearTimeout(delayDebounceFn);
   }, [searchTerm, FetchProducts_filtered]);
 
+  const unit = selectProduit_dv.find(d => d.id === formPanierItem.id)?.infos?.unite_mesure || t("stockManager.unitFallback");
+
   return (
-    <div className="bg-white shadow-lg rounded-xl p-8 max-w-5xl mx-auto my-10 border border-gray-100 transition-all duration-300">
-      <div className="flex justify-between items-center mb-8">
-        <h2 className="text-3xl font-bold text-gray-900 tracking-tight">Entrées de Produits</h2>
-        <button
-          onClick={openModal}
-          className="bg-blue-600 text-white px-6 py-3 rounded-lg shadow-md hover:bg-blue-700 transition-all duration-200 font-semibold"
-        >
-          + Ajouter un produit
-        </button>
+    <section aria-labelledby={`${id}-title`} className="ops-surface space-y-4 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id={`${id}-title`} className="ops-section-title">{t("stockManager.entry.title")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t("stockManager.entry.description")}</p>
+        </div>
+        <Button onClick={openModal}>
+          <Plus aria-hidden="true" />{t("stockManager.entry.add")}
+        </Button>
       </div>
 
-      <h3 className="text-xl font-semibold mb-4 text-gray-800">Produits Ajoutés</h3>
+      <h3 className="text-sm font-medium text-muted-foreground">{t("stockManager.entry.list")}</h3>
 
       {isloading && (
-        <div className="flex items-center gap-2 text-blue-600 animate-pulse mb-4">
-          <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          Enregistrement en cours...
-        </div>
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+          {t("stockManager.saving")}
+        </p>
       )}
 
       {products.length === 0 ? (
-        <p className="text-gray-500 italic">Aucun produit ajouté pour le moment.</p>
+        <p className="rounded-lg bg-(--md-surface-container-low) p-4 text-sm text-muted-foreground">{t("stockManager.entry.empty")}</p>
       ) : (
         <>
-          <ul className="space-y-4">
+          <ul className="divide-y divide-border rounded-lg border border-border">
             {products.map((product, productIndex) => (
-              <li key={productIndex} className="bg-gray-50 rounded-lg p-4 shadow-sm border border-gray-100 transition-all hover:shadow-md">
-                <div className="flex items-center justify-between">
-                  <strong className="text-gray-900 font-medium">{product.nom_produit}</strong>
-                  <button
+              <li key={productIndex} className="space-y-2 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="min-w-0 font-medium">{product.nom_produit}</p>
+                  <Button
+                    variant="text"
+                    size="sm"
                     onClick={() => removeProduct(productIndex)}
-                    className="text-red-600 hover:text-red-700 text-sm font-medium transition-colors"
+                    aria-label={t("stockManager.removeLabel", { name: product.nom_produit })}
                   >
-                    Supprimer
-                  </button>
+                    <Trash2 aria-hidden="true" />{t("stockManager.remove")}
+                  </Button>
                 </div>
                 {product.panier.length > 0 ? (
-                  <ul className="ml-4 mt-3 space-y-2">
+                  <ul className="space-y-1 text-sm text-muted-foreground">
                     {product.panier.map((item, variantIndex) => (
-                      <li key={variantIndex} className="flex items-center gap-2 text-gray-700 text-sm">
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-400 inline-block" />
-                        <span>{item.designation}</span>
-                        <span className="text-gray-400">·</span>
-                        <span>Quantité : <strong>{item.nombre}</strong></span>
+                      <li key={variantIndex} className="flex flex-wrap items-center gap-x-2">
+                        <span className="text-foreground">{item.designation}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">{t("stockManager.entry.line", { count: item.nombre })}</span>
                         {item.ref && (
                           <>
-                            <span className="text-gray-400">·</span>
-                            <span className="text-gray-500">Réf : {item.ref}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{t("stockManager.entry.lineRef", { ref: item.ref })}</span>
                           </>
                         )}
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="ml-4 text-gray-400 text-sm">Aucune variante.</p>
+                  <p className="text-sm text-muted-foreground">{t("stockManager.entry.noVariant")}</p>
                 )}
               </li>
             ))}
           </ul>
-          <button
-            onClick={sendSaveProducts}
-            disabled={isloading}
-            className="mt-6 bg-green-600 text-white px-6 py-3 rounded-lg shadow-md hover:bg-green-700 transition-all duration-200 font-semibold disabled:opacity-50"
-          >
-            Enregistrer les entrées
-          </button>
+          <Button onClick={sendSaveProducts} disabled={isloading}>
+            <Save aria-hidden="true" />{t("stockManager.entry.save")}
+          </Button>
         </>
       )}
 
-      {/* Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-lg border border-gray-200/50 relative">
-            <button
-              onClick={() => setShowModal(false)}
-              className="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-2xl transition-colors"
-            >
-              &times;
-            </button>
-            <h2 className="text-2xl font-bold mb-6 text-blue-800">Ajouter un produit</h2>
+      <Dialog open={showModal} onOpenChange={setShowModal}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("stockManager.entry.dialogTitle")}</DialogTitle>
+            <DialogDescription>{t("stockManager.entry.dialogDescription")}</DialogDescription>
+          </DialogHeader>
 
-            {/* Recherche produit ou dérivée */}
-            <div className="mb-6 relative">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Produit ou variante à ajouter :
-              </label>
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={e => { setSearchTerm(e.target.value); setShowProductList(true); }}
-                onFocus={() => setShowProductList(true)}
-                onBlur={() => setTimeout(() => setShowProductList(false), 150)}
-                placeholder="Rechercher un produit ou une variante..."
-                className="w-full border border-gray-200 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-300 bg-gray-50"
-              />
-              {showProductList && liste_produit.length > 0 && (
-                <div className="absolute z-20 bg-white rounded-lg shadow-xl border border-gray-100 mt-1 w-full max-h-64 overflow-y-auto">
-                  {liste_produit.map((prod: CreateProductData) => (
-                    <div
-                      key={`${prod.is_deriv ? 'dv' : 'pr'}-${prod.id}`}
-                      className="px-4 py-3 hover:bg-blue-50 cursor-pointer transition-colors text-gray-800"
-                      onMouseDown={() => {
-                        if (prod.is_deriv) {
-                          // ✅ Dérivée sélectionnée → parent auto-rempli + dérivée pré-sélectionnée
-                          setFormProductId(prod.parent_id!);
-                          setFormProductName(prod.parent_name!);
-                          setSearchTerm(prod.parent_name!);
-                          setShowProductList(false);
-                          fetch_sousProduits(prod.parent_id!, prod.parent_name!, prod.id);
-                        } else {
-                          // Produit parent sélectionné
-                          setFormProductId(prod.id!);
-                          setFormProductName(prod.name);
-                          setSearchTerm(prod.name);
-                          setShowProductList(false);
-                          fetch_sousProduits(prod.id!, prod.name);
-                        }
-                      }}
-                    >
-                      <div className="flex items-center gap-2">
-                        {prod.is_deriv && (
-                          <span className="text-xs bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-full font-medium shrink-0">
-                            variante
-                          </span>
-                        )}
-                        <span className="font-medium">{prod.name}</span>
-                        {prod.current_stock !== undefined && (
-                          <span className="ml-auto text-xs text-gray-400 shrink-0">
-                            stock : {prod.current_stock}
-                          </span>
-                        )}
-                      </div>
-                      {prod.is_deriv && (
-                        <p className="text-xs text-gray-400 mt-0.5 ml-0.5">
-                          → {prod.parent_name}
-                        </p>
-                      )}
-                      {!prod.is_deriv && prod.description && (
-                        <p className="text-xs text-gray-400 mt-0.5 truncate">{prod.description}</p>
-                      )}
-                    </div>
+          <div className="min-w-0 space-y-4">
+            <ProductSearchCombobox value={searchTerm} onValueChange={setSearchTerm} results={liste_produit} onSelect={selectSearchResult} />
+
+            {selectProduit_dv.length > 0 ? (
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-variant`}>{t("stockManager.variant")}</Label>
+                <NativeSelect
+                  id={`${id}-variant`}
+                  value={formPanierItem.id || ''}
+                  onChange={(e) => {
+                    const variantId = Number(e.target.value);
+                    const sel = selectProduit_dv.find((p: PDV) => p.id === variantId);
+                    if (sel) {
+                      setFormPanierItem(prev => ({
+                        ...prev,
+                        id: variantId,
+                        designation: sel.designation || '',
+                        is_direct: false,
+                      }));
+                    }
+                  }}
+                >
+                  <option value="">{t("stockManager.variantPlaceholder")}</option>
+                  {selectProduit_dv.map((prod: PDV) => (
+                    <option key={prod.id} value={prod.id}>
+                      {t("stockManager.variantOption", { name: prod.designation, count: prod.nombre ?? 0 })}
+                    </option>
                   ))}
-                </div>
-              )}
-              {showProductList && searchTerm && liste_produit.length === 0 && (
-                <div className="absolute z-20 bg-white rounded-lg shadow-xl border border-gray-100 mt-1 w-full px-4 py-3 text-gray-400 text-sm">
-                  Aucun produit ou variante trouvé...
-                </div>
-              )}
-            </div>
+                </NativeSelect>
+              </div>
+            ) : formProductId !== '' ? (
+              <p className="rounded-lg bg-(--md-surface-container-low) p-3 text-sm text-muted-foreground">
+                {t("stockManager.direct", { name: formProductName })}
+              </p>
+            ) : null}
 
-            {/* Sélection variante */}
-            <div className="flex flex-col gap-3 mb-4">
-              {selectProduit_dv.length > 0 ? (
-                <>
-                  <label className="block text-sm font-medium text-gray-700">Variante :</label>
-                  <div className="relative">
-                    <select
-                      value={formPanierItem.id || ''}
-                      onChange={(e) => {
-                        const id = Number(e.target.value);
-                        const sel = selectProduit_dv.find((p: PDV) => p.id === id);
-                        if (sel) {
-                          setFormPanierItem(prev => ({
-                            ...prev,
-                            id,
-                            designation: sel.designation || '',
-                            is_direct: false,
-                          }));
-                        }
-                      }}
-                      className="w-full appearance-none px-4 py-3 border border-gray-200 rounded-lg bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-300"
-                    >
-                      <option value="">-- Sélectionner une variante --</option>
-                      {selectProduit_dv.map((prod: PDV) => (
-                        <option key={prod.id} value={prod.id}>
-                          {prod.designation} (stock : {prod.nombre ?? 0})
-                        </option>
-                      ))}
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
-                      <svg className="w-4 h-4 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </div>
-                  </div>
-                </>
-              ) : formProductId !== '' ? (
-                <p className="text-sm text-gray-500 italic px-1 py-2 bg-gray-50 rounded-lg border border-gray-100">
-                  ✓ Aucune variante — entrée directe sur <strong>{formProductName}</strong>
-                </p>
-              ) : null}
-
-              <div>
-                <label className="text-xs text-gray-600 mb-1 block">
-                  Quantité ({selectProduit_dv.find(d => d.id === formPanierItem.id)?.infos?.unite_mesure || 'u'}) :
-                </label>
-                <input
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-quantity`}>{t("stockManager.quantity", { unit })}</Label>
+                <Input
+                  id={`${id}-quantity`}
                   type="number"
                   step="any"
-                  value={formPanierItem.nombre}
                   min={0}
+                  value={formPanierItem.nombre}
                   onChange={(e) => {
                     const val = Number(e.target.value);
                     setFormPanierItem({ ...formPanierItem, nombre: val, quantite: val });
                   }}
-                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-300 bg-gray-50"
                 />
               </div>
-
-
-
-              <div>
-                <label className="text-xs text-gray-600 mb-1 block">Référence :</label>
-                <input
-                  type="text"
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-ref`}>{t("stockManager.reference")}</Label>
+                <Input
+                  id={`${id}-ref`}
                   value={formPanierItem.ref}
                   onChange={(e) => setFormPanierItem({ ...formPanierItem, ref: e.target.value })}
-                  placeholder="Bon de commande, réf fournisseur..."
-                  className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-300 bg-gray-50"
+                  placeholder={t("stockManager.entry.referencePlaceholder")}
                 />
               </div>
-
-              <button
-                onClick={addFormPanierItem}
-                type="button"
-                className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-3 rounded-lg hover:opacity-90 transition-all font-semibold shadow-sm"
-              >
-                + Ajouter au panier
-              </button>
             </div>
 
-            {/* Panier */}
-            {formPanier.length > 0 ? (
-              <ul className="mb-4 space-y-2">
-                {formPanier.map((item, index) => (
-                  <li key={index} className="flex items-center justify-between bg-blue-50/50 rounded-lg px-4 py-2 border border-blue-100">
-                    <span className="text-gray-700 text-sm">
-                      {item.designation} · Qté : <strong>{item.nombre}</strong>
-                      {item.ref && <span className="text-gray-500"> · {item.ref}</span>}
-                    </span>
-                    <button
-                      onClick={() => removeFormPanierItem(index)}
-                      className="text-red-500 hover:text-red-700 text-sm font-medium"
-                    >
-                      Supprimer
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-gray-400 italic mb-4 text-sm">Aucune variante ajoutée.</p>
-            )}
+            <Button type="button" variant="tonal" className="w-full" onClick={addFormPanierItem}>
+              <Plus aria-hidden="true" />{t("stockManager.entry.addToCart")}
+            </Button>
 
-            {formPanier.length > 0 && (
-              <button
-                onClick={saveProduct}
-                className="w-full py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl font-semibold hover:opacity-90 transition-all shadow-sm"
-              >
-                Enregistrer le produit
-              </button>
-            )}
+            <div className="space-y-2 border-t border-border pt-4">
+              <h3 className="text-sm font-medium">{t("stockManager.entry.cart")}</h3>
+              {formPanier.length > 0 ? (
+                <ul className="max-h-40 space-y-1 overflow-y-auto">
+                  {formPanier.map((item, index) => (
+                    <li key={index} className="flex items-center justify-between gap-2 rounded-lg bg-(--md-surface-container-low) px-3 py-1.5 text-sm">
+                      <span className="min-w-0">
+                        {item.designation} · <span className="tabular-nums">{t("stockManager.entry.line", { count: item.nombre })}</span>
+                        {item.ref && <span className="text-muted-foreground"> · {item.ref}</span>}
+                      </span>
+                      <Button
+                        variant="text"
+                        size="icon"
+                        className="h-8 w-8 shrink-0"
+                        onClick={() => removeFormPanierItem(index)}
+                        aria-label={t("stockManager.removeLabel", { name: item.designation })}
+                      >
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">{t("stockManager.entry.cartEmpty")}</p>
+              )}
+            </div>
           </div>
-        </div>
-      )}
-    </div>
+
+          <DialogFooter>
+            <Button variant="outlined" onClick={() => setShowModal(false)}>{t("stockManager.cancel")}</Button>
+            <Button onClick={saveProduct} disabled={formPanier.length === 0}>
+              <Save aria-hidden="true" />{t("stockManager.entry.saveProduct")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </section>
   );
 };
 
