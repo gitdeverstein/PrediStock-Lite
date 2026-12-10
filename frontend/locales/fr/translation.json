@@ -85,6 +85,12 @@
       "subtitle": "Produits sous le seuil",
       "low": "Faible",
       "critical": "Critique"
+    },
+    "confirmDelete": {
+      "title": "Supprimer « {{name}} » ?",
+      "text": "Cette suppression est définitive.",
+      "cancel": "Annuler",
+      "confirm": "Supprimer"
     }
   },
   "shell": {
@@ -1266,6 +1272,76 @@
         "removedTitle": "Échange supprimé",
         "removed": "L’échange a été supprimé."
       }
+    }
+  },
+  "productDetails": {
+    "breadcrumb": "Fil d’Ariane",
+    "products": "Produits",
+    "loading": "Chargement du produit…",
+    "notFound": "Produit introuvable.",
+    "backToList": "Retour aux produits",
+    "uncategorized": "Sans catégorie",
+    "unknownCategory": "Catégorie inconnue",
+    "noDescription": "Aucune description.",
+    "price": "Prix unitaire",
+    "status": "Statut",
+    "stock": "En stock",
+    "unassigned": "Stock non alloué",
+    "reference": "Référence",
+    "edit": "Modifier",
+    "remove": "Supprimer",
+    "gallery": {
+      "label": "Images du produit",
+      "empty": "Aucune image",
+      "image": "{{name}}, image {{index}} sur {{total}}",
+      "previous": "Image précédente",
+      "next": "Image suivante",
+      "goTo": "Afficher l’image {{index}}",
+      "zoom": "Agrandir l’image",
+      "zoomTitle": "{{name}} en grand",
+      "close": "Fermer",
+      "counter": "{{index}} / {{total}}"
+    },
+    "variant": {
+      "title": "Ajouter un sous-produit",
+      "description": "Un sous-produit puise son stock dans le stock non alloué du produit.",
+      "designation": "Désignation",
+      "designationPlaceholder": "Nom du sous-produit",
+      "stock": "Stock initial alloué ({{unit}})",
+      "available": "Disponible : {{value}} {{unit}}",
+      "submit": "Enregistrer le sous-produit"
+    },
+    "variants": {
+      "title": "Sous-produits",
+      "count_one": "{{count}} sous-produit",
+      "count_other": "{{count}} sous-produits",
+      "table": "Sous-produits",
+      "designation": "Désignation",
+      "stock": "Stock ({{unit}})",
+      "empty": "Aucun sous-produit pour l’instant."
+    },
+    "others": {
+      "title": "Autres produits",
+      "count_one": "{{count}} produit",
+      "count_other": "{{count}} produits",
+      "table": "Autres produits",
+      "columns": {
+        "product": "Produit",
+        "category": "Catégorie",
+        "price": "Prix",
+        "stock": "Stock",
+        "status": "Statut",
+        "value": "Valeur du stock"
+      }
+    },
+    "toast": {
+      "success": "Succès",
+      "error": "Erreur",
+      "variantCreated": "Sous-produit créé.",
+      "variantFailed": "L’enregistrement du sous-produit a échoué.",
+      "deleted": "Produit supprimé.",
+      "deleteFailed": "Impossible de supprimer le produit.",
+      "saveFailed": "L’enregistrement du produit a échoué."
     }
   }
 }

@@ -31,6 +31,8 @@ const PILOT_FILES = [
   "src/pages/achat-vente/AnalysePage.tsx",
   "src/pages/Settings.tsx",
   "src/pages/Suppliers.tsx",
+  "src/pages/ProductDetails.tsx",
+  "src/components/DeleteConfirmationModal.tsx",
   "src/components/suppliers/SupplierStats.tsx",
   "src/components/suppliers/SupplierAnalytics.tsx",
   "src/components/suppliers/SupplierMetrics.tsx",
@@ -88,6 +90,7 @@ test("template keys resolve for every value they can take", () => {
     ...["purchases", "sales", "refunds"].map((key) => `analysis.flows.${key}`),
     ...["teal", "blue", "green", "purple", "orange"].map((key) => `settingsPage.appearance.accents.${key}`),
     ...["call", "email", "meeting"].map((key) => `suppliers.performance.types.${key}`),
+    ...["en_stock", "stock_faible", "critique", "rupture"].map((key) => `products.status.${key}`),
   ]
   for (const key of expansions) {
     for (const [name, locale] of Object.entries(locales)) assert.equal(typeof resolve(locale, key), "string", `"${key}" missing in ${name}`)

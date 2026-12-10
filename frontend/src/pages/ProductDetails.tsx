@@ -1,13 +1,20 @@
 import { isAxiosError } from "axios";
-import { useEffect, useState, useCallback } from "react"
-import { useParams, useNavigate } from "react-router-dom"
-import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table"
-import { Package, Edit, Trash2, ChevronDown, Share, Heart, Package2, BarChart3, Eye, ArrowUpRight, ImageOff, ChevronLeft, ChevronRight } from "lucide-react"
+import { useEffect, useId, useState, useCallback } from "react"
+import { Link, useParams, useNavigate } from "react-router-dom"
+import { useTranslation } from "react-i18next"
+import { useQuery } from "@tanstack/react-query"
+import { Banknote, Boxes, ChevronDown, ChevronLeft, ChevronRight, ImageOff, LoaderCircle, Maximize2, Package, Package2, Pencil, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { ProductForm } from "@/components/ProductForm"
 import DeleteConfirmationModal from "@/components/DeleteConfirmationModal"
+import { OperationsHeading, OperationsMetric } from "@/components/operations/OperationsUI"
+import { formatAmount } from "@/components/achat-vente/format"
 import { useProducts } from "@/hooks/useProducts"
 import API from '@/lib/api-client'
+import { categoryAPI } from '@/services/api'
 import { PDVData } from '@/types/types'
 import { saveProduct } from "@/components/productApi"
 import { toast } from '@/components/ui/use-toast'
@@ -37,6 +44,9 @@ interface PDV {
   nombre: number
 }
 
+const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground"
+const TD = "px-3 py-3 align-middle"
+
 // ── Statut stock ──────────────────────────────────────────────────────────────
 export function getStockStatus(
   current_stock: number,
@@ -50,217 +60,131 @@ export function getStockStatus(
   return "en_stock"
 }
 
-function getStatusBadge(status: "en_stock" | "rupture" | "critique" | "stock_faible") {
-  switch (status) {
-    case "en_stock":
-      return (
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-          <span className="bg-green-50 text-green-700 text-sm font-medium px-3 py-1.5 rounded-full border border-green-200">En stock</span>
-        </div>
-      )
-    case "rupture":
-      return (
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 bg-red-400 rounded-full" />
-          <span className="bg-red-50 text-red-700 text-sm font-medium px-3 py-1.5 rounded-full border border-red-200">Rupture de stock</span>
-        </div>
-      )
-    case "critique":
-      return (
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 bg-orange-400 rounded-full" />
-          <span className="bg-orange-50 text-orange-700 text-sm font-medium px-3 py-1.5 rounded-full border border-orange-200">Critique</span>
-        </div>
-      )
-    case "stock_faible":
-      return (
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 bg-yellow-400 rounded-full" />
-          <span className="bg-yellow-50 text-yellow-700 text-sm font-medium px-3 py-1.5 rounded-full border border-yellow-200">Stock faible</span>
-        </div>
-      )
-  }
+const STATUS_TONE = { rupture: "danger", critique: "danger", stock_faible: "warning", en_stock: "success" } as const
+
+function StockStatusPill({ stock, threshold }: { stock: number; threshold: number }) {
+  const { t } = useTranslation()
+  const status = getStockStatus(stock, threshold)
+  return <span className="ops-pill" data-tone={STATUS_TONE[status]}>{t(`products.status.${status}`)}</span>
 }
 
 // ── Galerie ───────────────────────────────────────────────────────────────────
 function ImageGallery({ images, productName }: { images: string[]; productName: string }) {
+  const { t } = useTranslation()
   const [current, setCurrent] = useState(0)
   const [zoomed, setZoomed] = useState(false)
-  const [direction, setDirection] = useState<"left" | "right" | null>(null)
-  const [animating, setAnimating] = useState(false)
+  const [from, setFrom] = useState<"left" | "right" | undefined>(undefined)
 
-  const goTo = (index: number, dir: "left" | "right") => {
-    if (animating) return
-    setDirection(dir)
-    setAnimating(true)
-    setTimeout(() => {
-      setCurrent(index)
-      setAnimating(false)
-      setDirection(null)
-    }, 250)
+  const goTo = (index: number) => {
+    if (index === current) return
+    setFrom(index > current ? "right" : "left")
+    setCurrent(index)
   }
-
-  const prev = () => goTo((current - 1 + images.length) % images.length, "right")
-  const next = () => goTo((current + 1) % images.length, "left")
+  const prev = () => { setFrom("left"); setCurrent((current - 1 + images.length) % images.length) }
+  const next = () => { setFrom("right"); setCurrent((current + 1) % images.length) }
 
   if (images.length === 0) {
     return (
-      <div className="aspect-square bg-gray-50 rounded-2xl flex flex-col items-center justify-center gap-3 text-gray-300 border border-gray-100">
-        <ImageOff className="w-16 h-16" />
-        <span className="text-sm">Aucune image disponible</span>
+      <div className="flex aspect-square flex-col items-center justify-center gap-3 rounded-(--md-radius-lg) bg-(--md-surface-container-low) text-muted-foreground">
+        <ImageOff className="h-12 w-12" aria-hidden="true" />
+        <span className="text-sm">{t("productDetails.gallery.empty")}</span>
       </div>
     )
   }
 
+  const counter = t("productDetails.gallery.counter", { index: current + 1, total: images.length })
+  const arrow = "absolute top-1/2 -translate-y-1/2 rounded-full bg-(--md-surface-container-lowest)/90 shadow-(--md-shadow-soft) hover:bg-(--md-surface-container-lowest)"
+
   return (
-    <div className="space-y-3">
-      <style>{`
-        @keyframes slideInLeft {
-          from { opacity: 0; transform: translateX(40px); }
-          to   { opacity: 1; transform: translateX(0); }
-        }
-        @keyframes slideInRight {
-          from { opacity: 0; transform: translateX(-40px); }
-          to   { opacity: 1; transform: translateX(0); }
-        }
-      `}</style>
-
-      {/* Image principale */}
-      <div className="relative aspect-square bg-gray-50 rounded-2xl overflow-hidden group shadow-lg">
-        <img
-          key={current}
-          src={images[current]}
-          alt={`${productName} ${current + 1}`}
-          style={{
-            animation: animating
-              ? `${direction === "left" ? "slideInLeft" : "slideInRight"} 0.25s ease-out`
-              : "none"
-          }}
-          className="w-full h-full object-cover cursor-zoom-in group-hover:scale-105 transition-transform duration-700"
-          onClick={() => setZoomed(true)}
-        />
-
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
-
-        {images.length > 1 && (
-          <>
-            <button
-              onClick={(e) => { e.stopPropagation(); prev() }}
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 backdrop-blur-sm shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 hover:bg-white hover:scale-110 active:scale-95"
-            >
-              <ChevronLeft className="h-5 w-5 text-gray-700" />
-            </button>
-            <button
-              onClick={(e) => { e.stopPropagation(); next() }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 backdrop-blur-sm shadow-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 hover:bg-white hover:scale-110 active:scale-95"
-            >
-              <ChevronRight className="h-5 w-5 text-gray-700" />
-            </button>
-          </>
-        )}
-
-        {images.length > 1 && (
-          <div className="absolute bottom-3 left-0 right-0 flex items-center justify-center gap-1.5">
-            {images.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => goTo(i, i > current ? "left" : "right")}
-                className={`rounded-full transition-all duration-300 ${
-                  i === current
-                    ? "w-6 h-2 bg-white shadow"
-                    : "w-2 h-2 bg-white/50 hover:bg-white/80"
-                }`}
-              />
-            ))}
-          </div>
-        )}
-
-        <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
-          <span className="bg-black/50 text-white text-xs px-2 py-1 rounded-full backdrop-blur-sm">
-            🔍 Zoom
-          </span>
-        </div>
+    <section className="space-y-3" aria-label={t("productDetails.gallery.label")}>
+      <div className="relative aspect-square overflow-hidden rounded-(--md-radius-lg) bg-(--md-surface-container-low)">
+        <button type="button" onClick={() => setZoomed(true)} aria-label={t("productDetails.gallery.zoom")}
+          className="block h-full w-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+          <img key={current} src={images[current]} data-from={from}
+            alt={t("productDetails.gallery.image", { name: productName, index: current + 1, total: images.length })}
+            className="ops-gallery-image h-full w-full object-cover" />
+        </button>
+        <Maximize2 className="pointer-events-none absolute right-3 top-3 h-8 w-8 rounded-full bg-(--md-surface-container-lowest)/90 p-2 text-foreground" aria-hidden="true" />
+        {images.length > 1 && <>
+          <Button type="button" variant="text" size="icon" className={`${arrow} left-3`} onClick={prev} aria-label={t("productDetails.gallery.previous")}><ChevronLeft /></Button>
+          <Button type="button" variant="text" size="icon" className={`${arrow} right-3`} onClick={next} aria-label={t("productDetails.gallery.next")}><ChevronRight /></Button>
+          <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-(--md-surface-container-lowest)/90 px-2.5 py-0.5 text-xs font-medium tabular-nums">{counter}</span>
+        </>}
       </div>
 
-      {/* Miniatures */}
       {images.length > 1 && (
-        <div className={`grid gap-2 ${images.length === 2 ? 'grid-cols-2' : images.length === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}>
+        <div className="grid grid-cols-4 gap-2">
           {images.map((img, index) => (
-            <button
-              key={index}
-              onClick={() => goTo(index, index > current ? "left" : "right")}
-              className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all duration-200 ${
-                current === index
-                  ? "border-blue-500 ring-2 ring-blue-200 scale-105 shadow-md"
-                  : "border-gray-200 hover:border-blue-300 opacity-60 hover:opacity-100"
-              }`}
-            >
-              <img src={img} alt={`Miniature ${index + 1}`} className="w-full h-full object-cover" />
-              {current === index && (
-                <div className="absolute inset-0 bg-blue-500/10" />
-              )}
+            <button key={img} type="button" onClick={() => goTo(index)}
+              aria-label={t("productDetails.gallery.goTo", { index: index + 1 })} aria-current={current === index ? "true" : undefined}
+              className={`aspect-square overflow-hidden rounded-(--md-radius-md) border-2 transition-[border-color,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                current === index ? "border-(--md-primary)" : "border-transparent opacity-70 hover:opacity-100"}`}>
+              <img src={img} alt="" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>
       )}
 
-      {/* Modal zoom plein écran */}
-      {zoomed && (
-        <div
-          className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4"
-          onClick={() => setZoomed(false)}
-        >
-          {images.length > 1 && (
-            <>
-              <button
-                onClick={(e) => { e.stopPropagation(); prev() }}
-                className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/30 transition-all z-10"
-              >
-                <ChevronLeft className="h-6 w-6" />
-              </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); next() }}
-                className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/30 transition-all z-10"
-              >
-                <ChevronRight className="h-6 w-6" />
-              </button>
-            </>
-          )}
-
-          <img
-            src={images[current]}
-            alt={productName}
-            className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          />
-
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-white/20 text-white text-sm px-4 py-2 rounded-full backdrop-blur-sm">
-            {current + 1} / {images.length}
+      <Dialog open={zoomed} onOpenChange={setZoomed}>
+        <DialogContent className="max-w-[min(96vw,1100px)] p-3"
+          onKeyDown={e => { if (images.length > 1 && e.key === "ArrowLeft") prev(); if (images.length > 1 && e.key === "ArrowRight") next() }}>
+          <DialogTitle className="sr-only">{t("productDetails.gallery.zoomTitle", { name: productName })}</DialogTitle>
+          <div className="relative flex items-center justify-center">
+            <img key={current} src={images[current]} data-from={from}
+              alt={t("productDetails.gallery.image", { name: productName, index: current + 1, total: images.length })}
+              className="ops-gallery-image max-h-[80vh] max-w-full rounded-(--md-radius-md) object-contain" />
+            {images.length > 1 && <>
+              <Button type="button" variant="text" size="icon" className={`${arrow} left-2`} onClick={prev} aria-label={t("productDetails.gallery.previous")}><ChevronLeft /></Button>
+              <Button type="button" variant="text" size="icon" className={`${arrow} right-2`} onClick={next} aria-label={t("productDetails.gallery.next")}><ChevronRight /></Button>
+            </>}
           </div>
+          {images.length > 1 && <p className="text-center text-sm tabular-nums text-muted-foreground" aria-live="polite">{counter}</p>}
+        </DialogContent>
+      </Dialog>
+    </section>
+  )
+}
 
-          <button
-            className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/30 transition-all"
-            onClick={() => setZoomed(false)}
-          >
-            ✕
-          </button>
-        </div>
-      )}
-    </div>
+/** Section repliable : un vrai bouton porte l’état ouvert/fermé. */
+function CollapsibleSection({ title, summary, open, onToggle, icon, children }: {
+  title: string; summary: string; open: boolean; onToggle: () => void; icon: React.ReactNode; children: React.ReactNode
+}) {
+  const panelId = useId()
+  return (
+    <section className="ops-surface">
+      <h2>
+        <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={panelId}
+          className="flex w-full items-center gap-3 rounded-(--md-radius-lg) p-4 text-left hover:bg-(--md-surface-container-low) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:p-5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-(--md-radius-md) bg-(--md-primary-container) text-(--md-on-primary-container) [&_svg]:h-5 [&_svg]:w-5" aria-hidden="true">{icon}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-title font-semibold">{title}</span>
+            <span className="block text-sm font-normal text-muted-foreground">{summary}</span>
+          </span>
+          <ChevronDown className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        </button>
+      </h2>
+      {open && <div id={panelId} className="border-t">{children}</div>}
+    </section>
   )
 }
 
 // ── Composant principal ───────────────────────────────────────────────────────
+/** Une instance par produit : changer d’identifiant repart d’un état propre. */
 export default function ProductDetails() {
-  const navigate = useNavigate()  // ← AJOUTÉ : hook useNavigate
+  const { id } = useParams<{ id: string }>()
+  return <ProductDetailsView key={id} />
+}
+
+function ProductDetailsView() {
+  const { t } = useTranslation()
+  const formId = useId()
+  const navigate = useNavigate()
   const { products, loading, refetch } = useProducts()
 
   // ✅ State local pour le produit chargé directement par ID (évite le pb de pagination)
   const [currentProduct, setCurrentProduct] = useState<Product | null>(null)
 
   const [allImages, setAllImages] = useState<string[]>([])
-  const [isLiked, setIsLiked] = useState(false)
   const [showOtherProducts, setShowOtherProducts] = useState(false)
   const [showPDVList, setShowPDVList] = useState(true)
   const [showProductForm, setShowProductForm] = useState(false)
@@ -272,6 +196,14 @@ export default function ProductDetails() {
   const [stockInitial, setStockInitial] = useState<number>(0)
 
   const { id } = useParams<{ id: string }>()
+
+  const { data: categories = {} } = useQuery({
+    queryKey: ["categories-map"],
+    queryFn: async () => {
+      const response = await categoryAPI.getCategories()
+      return Object.fromEntries((response?.data ?? []).filter(c => c.id).map(c => [c.id, c.name])) as Record<number, string>
+    },
+  })
 
   // ✅ Priorité au produit chargé directement, fallback sur la liste paginée
   const productRaw = currentProduct ?? (products.find((p) => String(p.id) === id) as Product | undefined)
@@ -329,39 +261,39 @@ export default function ProductDetails() {
   }, [id])
 
   const setPDV = async () => {
-    const pdvData: PDVData & { stock_initial?: number } = { 
-      designation, 
+    const pdvData: PDVData & { stock_initial?: number } = {
+      designation,
       product: parseInt(id || "0"),
       stock_initial: stockInitial
     }
     try {
       const response = await API.post('catalogue/produits-dv/', pdvData)
-      toast({ title: "Succès", description: (response.data.message || "Sous-produit créé.") as string })
+      toast({ title: t("productDetails.toast.success"), description: (response.data.message || t("productDetails.toast.variantCreated")) as string })
       setDesignation(""); setStockInitial(0); fetch_liste_PDV(); fetchProductImages()
     } catch (error: unknown) {
-      const msg = (isAxiosError(error) ? error.response?.data?.message : undefined) || "Une erreur s'est produite lors de l'enregistrement."
-      toast({ title: "Erreur", description: msg, variant: "destructive" })
+      const msg = (isAxiosError(error) ? error.response?.data?.message : undefined) || t("productDetails.toast.variantFailed")
+      toast({ title: t("productDetails.toast.error"), description: msg, variant: "destructive" })
     }
   }
 
   const handleEditProduct   = (p: Product) => { setEditingProduct(p); setShowProductForm(true) }
   const handleDeleteClick   = (p: Product) => { setProductToDelete(p); setShowDeleteModal(true) }
-  
-  // ✅ SUPPRESSION CORRIGÉE — appel API DELETE + redirection
+
+  // ✅ Suppression : appel API DELETE + redirection
   const handleConfirmDelete = async () => {
     if (!productToDelete) return
     try {
       await API.delete(`catalogue/products/${productToDelete.id}/`)
-      toast({ title: "Succès", description: "Produit supprimé." })
+      toast({ title: t("productDetails.toast.success"), description: t("productDetails.toast.deleted") })
       setShowDeleteModal(false)
       setProductToDelete(null)
-      navigate('/products') // ← utilise navigate (déclaré ligne 312)
+      navigate('/products')
     } catch (error) {
       console.error("Erreur suppression:", error)
-      toast({ 
-        title: "Erreur", 
-        description: "Impossible de supprimer le produit.", 
-        variant: "destructive" 
+      toast({
+        title: t("productDetails.toast.error"),
+        description: t("productDetails.toast.deleteFailed"),
+        variant: "destructive"
       })
     }
   }
@@ -376,255 +308,160 @@ export default function ProductDetails() {
       setShowProductForm(false); setEditingProduct(null)
     } catch (error) {
       console.error("Erreur sauvegarde:", error)
-      alert("Une erreur s'est produite lors de la sauvegarde.")
+      toast({ title: t("productDetails.toast.error"), description: t("productDetails.toast.saveFailed"), variant: "destructive" })
     } finally {
       refetch(); fetchProductImages()
     }
   }
 
+  const categoryLabel = (category: number | null) =>
+    category ? (categories[category] ?? t("productDetails.unknownCategory")) : t("productDetails.uncategorized")
+
   // ── Rendu ─────────────────────────────────────────────────────────────────
   // Pendant le chargement initial (pas encore de produit local ni dans la liste)
-  if (!productRaw && loading) return <div className="p-8 text-center">Chargement...</div>
-  if (!productRaw) return <div className="p-8 text-center text-red-500">Produit non trouvé.</div>
+  if (!productRaw && loading) return (
+    <div className="ops-page">
+      <p role="status" className="inline-flex items-center gap-2 py-16 text-muted-foreground">
+        <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />{t("productDetails.loading")}
+      </p>
+    </div>
+  )
+  if (!productRaw) return (
+    <div className="ops-page">
+      <div role="alert" className="ops-surface flex flex-col items-start gap-3 p-6">
+        <p className="text-title font-semibold">{t("productDetails.notFound")}</p>
+        <Button asChild variant="outlined"><Link to="/products"><ChevronLeft />{t("productDetails.backToList")}</Link></Button>
+      </div>
+    </div>
+  )
 
-  // ✅ Cast explicite — TypeScript sait qu'on est passé après les guards
   const product: Product = productRaw
+  const unit = product.unite_mesure ?? ""
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/20 to-indigo-50/30">
-      {/* Breadcrumb */}
-      <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200/50 sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-gray-600">
-            <span className="hover:text-blue-600 cursor-pointer" onClick={() => window.history.back()}>Produits</span>
-            <span>/</span>
-            <span className="text-gray-900 font-medium">{product.name}</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => setIsLiked(!isLiked)} className="hover:bg-red-50 rounded-full">
-              <Heart className={`h-4 w-4 ${isLiked ? 'fill-red-500 text-red-500' : 'text-gray-600'} transition-all`} />
-            </Button>
-            <Button variant="ghost" size="sm" className="hover:bg-blue-50 rounded-full">
-              <Share className="h-4 w-4 text-gray-600" />
-            </Button>
-          </div>
+    <div className="ops-page">
+      <nav aria-label={t("productDetails.breadcrumb")}>
+        <ol className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+          <li><Link to="/products" className="rounded-sm hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{t("productDetails.products")}</Link></li>
+          <li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5" /></li>
+          <li aria-current="page" className="truncate font-medium text-foreground">{product.name}</li>
+        </ol>
+      </nav>
+
+      <OperationsHeading title={product.name} description={product.description || t("productDetails.noDescription")} actions={<>
+        <Button variant="outlined" className="text-(--md-error)" onClick={() => handleDeleteClick(product)}><Trash2 />{t("productDetails.remove")}</Button>
+        <Button onClick={() => handleEditProduct(product)}><Pencil />{t("productDetails.edit")}</Button>
+      </>} />
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="ops-surface p-4">
+          <ImageGallery images={allImages} productName={product.name} />
         </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 mb-12">
+        <div className="space-y-6">
+          <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+            <div className="flex items-center gap-2"><dt className="text-muted-foreground">{t("productDetails.status")}</dt>
+              <dd><StockStatusPill stock={product.current_stock} threshold={product.stock_threshold} /></dd></div>
+            <div className="flex items-center gap-2"><dt className="sr-only">{t("productDetails.others.columns.category")}</dt>
+              <dd><span className="ops-pill" data-tone="neutral">{categoryLabel(product.category)}</span></dd></div>
+            <div className="flex items-center gap-2"><dt className="text-muted-foreground">{t("productDetails.reference")}</dt>
+              <dd className="font-mono">{product.sku || `#${product.id}`}</dd></div>
+          </dl>
 
-          {/* ── Galerie ── */}
-          <div className="xl:col-span-1">
-            <div className="bg-white rounded-2xl shadow-lg p-4">
-              <ImageGallery images={allImages} productName={product.name} />
-              <div className="mt-3 text-center">
-                <span className="bg-black/10 text-gray-600 text-xs px-2 py-1 rounded-full">#{product.id}</span>
-              </div>
-            </div>
+          <div className="ops-grid">
+            <OperationsMetric label={t("productDetails.price")} value={formatAmount(product.price)} icon={<Banknote />} />
+            <OperationsMetric label={t("productDetails.stock")} value={`${product.current_stock} ${unit}`.trim()} icon={<Package2 />} />
+            <OperationsMetric label={t("productDetails.unassigned")} value={product.unassigned_stock != null ? `${product.unassigned_stock} ${unit}`.trim() : "—"} icon={<Boxes />} />
           </div>
 
-          {/* ── Infos ── */}
-          <div className="xl:col-span-2 space-y-6">
-            <div className="bg-white rounded-2xl shadow-lg p-8">
-              <div className="mb-6">
-                <span className="bg-gradient-to-r from-blue-100 to-indigo-100 text-blue-700 text-sm font-medium px-3 py-1 rounded-full border border-blue-200">
-                  {product.category ?? "Sans catégorie"}
-                </span>
-                <h1 className={`text-4xl font-bold mt-3 mb-4 leading-tight text-foreground`}>
-                  {product.name}
-                </h1>
-                <p className="text-gray-600 text-lg leading-relaxed">
-                  {product.description || "Aucune description disponible."}
+          <section className="ops-surface p-5" aria-labelledby={`${formId}-variant`}>
+            <h2 id={`${formId}-variant`} className="text-title font-semibold">{t("productDetails.variant.title")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t("productDetails.variant.description")}</p>
+            <form className="mt-4 grid gap-4 sm:grid-cols-2" noValidate onSubmit={e => { e.preventDefault(); void setPDV() }}>
+              <div className="space-y-2">
+                <Label htmlFor={`${formId}-designation`}>{t("productDetails.variant.designation")}</Label>
+                <Input id={`${formId}-designation`} value={designation} onChange={(e) => setDesignation(e.target.value)}
+                  placeholder={t("productDetails.variant.designationPlaceholder")} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={`${formId}-stock`}>{t("productDetails.variant.stock", { unit })}</Label>
+                <Input id={`${formId}-stock`} type="number" min={0} inputMode="decimal" value={stockInitial}
+                  onChange={(e) => setStockInitial(parseFloat(e.target.value) || 0)} aria-describedby={`${formId}-available`} />
+                <p id={`${formId}-available`} className="text-xs text-muted-foreground">
+                  {t("productDetails.variant.available", { value: product.unassigned_stock ?? "—", unit })}
                 </p>
               </div>
-
-              {/* Prix / statut */}
-              <div className="flex items-center justify-between mb-8 p-6 bg-gradient-to-r from-gray-50 to-gray-100/50 rounded-xl border">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Prix unitaire</p>
-                  <p className={`text-3xl font-bold text-foreground`}>
-                    {product.price}<span className="text-lg font-normal text-gray-600 ml-1">Ariary</span>
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm text-gray-600 mb-2">Statut</p>
-                  {getStatusBadge(getStockStatus(product.current_stock, product.stock_threshold))}
-                </div>
+              <div className="sm:col-span-2 sm:flex sm:justify-end">
+                <Button type="submit" variant="tonal" className="w-full sm:w-auto"><Package2 />{t("productDetails.variant.submit")}</Button>
               </div>
-
-              {/* Cards */}
-              <div className="grid grid-cols-2 gap-6 mb-8">
-                <div className="flex items-center gap-4 p-4 bg-blue-50/50 rounded-xl border border-blue-100">
-                  <div className="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center">
-                    <Package2 className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-600">Quantité en stock</p>
-                    <p className={`text-xl font-bold text-foreground`}>{product.current_stock} unités</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4 p-4 bg-orange-50/50 rounded-xl border border-orange-100">
-                  <div className="w-12 h-12 bg-orange-500 rounded-xl flex items-center justify-center">
-                    <BarChart3 className="w-6 h-6 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-gray-600">Stock non-alloué</p>
-                    <p className={`text-xl font-bold text-foreground`}>
-                      {product.unassigned_stock} {product.unite_mesure}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="flex gap-4">
-                <Button onClick={() => handleEditProduct(product)} className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium py-3 px-6 rounded-xl shadow-lg">
-                  <Edit className="h-5 w-5 mr-2" />Modifier le produit
-                </Button>
-                <Button onClick={() => handleDeleteClick(product)} variant="destructive" className="font-medium py-3 px-6 rounded-xl shadow-lg">
-                  <Trash2 className="h-5 w-5 mr-2" />Supprimer
-                </Button>
-              </div>
-            </div>
-
-            {/* Sous-produit */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-              <h3 className={`text-xl font-bold mb-4 text-foreground`}>Ajouter un sous-produit</h3>
-              <div className="space-y-4">
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-gray-700">Désignation</label>
-                  <input type="text" value={designation} onChange={(e) => setDesignation(e.target.value)}
-                    placeholder="Nom du produit dérivé"
-                    className="w-full border border-gray-200 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50" />
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-medium text-gray-700">Stock initial à allouer (en {product.unite_mesure})</label>
-                  <div className="flex flex-col gap-1">
-                    <input type="number" value={stockInitial} onChange={(e) => setStockInitial(parseFloat(e.target.value) || 0)}
-                      placeholder="Quantité à allouer"
-                      min={0}
-                      className="w-full border border-gray-200 px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50" />
-                    <p className="text-xs text-gray-500 italic">
-                      Disponible : {product.unassigned_stock} {product.unite_mesure}
-                    </p>
-                  </div>
-                </div>
-                <Button onClick={setPDV} className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium py-3 rounded-xl shadow-lg">
-                  <Package2 className="h-5 w-5 mr-2" />Enregistrer le sous-produit
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Liste sous-produits */}
-        <div className="bg-white rounded-2xl shadow-lg overflow-hidden mb-8">
-          <div className="flex items-center justify-between p-6 cursor-pointer hover:bg-gray-50" onClick={() => setShowPDVList(!showPDVList)}>
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-xl flex items-center justify-center">
-                <Package2 className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <h3 className={`text-xl font-bold text-foreground`}>Liste des sous-produits</h3>
-                <p className="text-sm text-gray-600">{listePDV.length} éléments disponibles</p>
-              </div>
-            </div>
-            <ChevronDown className={`h-5 w-5 text-gray-400 transition-transform duration-200 ${showPDVList ? "rotate-180" : ""}`} />
-          </div>
-          {showPDVList && (
-            <div className="border-t border-gray-100 overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-gray-50/50">
-                    <TableHead className="py-4 px-6">Désignation</TableHead>
-                    <TableHead className="py-4 px-6">Stock ({product.unite_mesure})</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {listePDV.map((pdv) => (
-                    <TableRow key={pdv.id} className="hover:bg-blue-50/30 border-b border-gray-50">
-                      <TableCell className="py-4 px-6">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
-                            <Package className="h-5 w-5 text-blue-600" />
-                          </div>
-                          <p className={`font-medium text-foreground`}>{pdv.designation}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell className={`py-4 px-6 font-bold text-foreground`}>{pdv.nombre} {product.unite_mesure}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </div>
-
-        {/* Autres produits */}
-        <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-          <div className="flex items-center justify-between p-6 cursor-pointer hover:bg-gray-50" onClick={() => setShowOtherProducts(!showOtherProducts)}>
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-xl flex items-center justify-center">
-                <Package className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <h3 className={`text-xl font-bold text-foreground`}>Autres produits</h3>
-                <p className="text-sm text-gray-600">{otherProducts.length} produits disponibles</p>
-              </div>
-            </div>
-            <ChevronDown className={`h-5 w-5 text-gray-400 transition-transform duration-200 ${showOtherProducts ? "rotate-180" : ""}`} />
-          </div>
-          {showOtherProducts && (
-            <div className="border-t border-gray-100 overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-gray-50/50">
-                    <TableHead className="py-4 px-6">Produit</TableHead>
-                    <TableHead className="py-4 px-6">Catégorie</TableHead>
-                    <TableHead className="py-4 px-6">Prix</TableHead>
-                    <TableHead className="py-4 px-6">Stock</TableHead>
-                    <TableHead className="py-4 px-6">Statut</TableHead>
-                    <TableHead className="py-4 px-6">Valeur stock</TableHead>
-                    <TableHead />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {otherProducts.map((p) => (
-                    <TableRow key={p.id} onClick={() => { window.location.href = `/product/${p.id}` }} className="hover:bg-blue-50/30 cursor-pointer group border-b border-gray-50">
-                      <TableCell className="py-4 px-6">
-                        <div className="flex items-center gap-3">
-                          {p.product_img
-                            ? <img src={p.product_img} alt={p.name} className="w-12 h-12 rounded-lg object-cover border border-gray-200" />
-                            : <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center"><Package className="h-5 w-5 text-gray-400" /></div>
-                          }
-                          <div>
-                            <p className={`font-medium group-hover:text-blue-600 transition-colors text-foreground`}>{p.name}</p>
-                            <p className="text-sm text-gray-500">#{p.id}</p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-4 px-6"><span className="bg-gray-100 text-gray-700 text-xs px-2 py-1 rounded-full">{p.category ?? "—"}</span></TableCell>
-                      <TableCell className={`py-4 px-6 font-medium text-foreground`}>{Number(p.price).toLocaleString()} Ar</TableCell>
-                      <TableCell className={`py-4 px-6 font-medium text-foreground`}>{p.current_stock}</TableCell>
-                      <TableCell className="py-4 px-6">{getStatusBadge(getStockStatus(p.current_stock, p.stock_threshold))}</TableCell>
-                      <TableCell className={`py-4 px-6 font-medium text-foreground`}>{(p.current_stock * Number(p.price)).toFixed(2)} Ar</TableCell>
-                      <TableCell className="py-4 px-6 text-right">
-                        <Button size="sm" variant="ghost" className="opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50">
-                          <Eye className="h-4 w-4 mr-2" />Voir<ArrowUpRight className="h-3 w-3 ml-1" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
+            </form>
+          </section>
         </div>
       </div>
 
-      {/* Modals */}
+      <CollapsibleSection title={t("productDetails.variants.title")} summary={t("productDetails.variants.count", { count: listePDV.length })}
+        open={showPDVList} onToggle={() => setShowPDVList(!showPDVList)} icon={<Package2 />}>
+        {listePDV.length === 0 ? (
+          <p className="px-5 py-8 text-center text-sm text-muted-foreground">{t("productDetails.variants.empty")}</p>
+        ) : (
+          <div className="ops-ledger-scroller" tabIndex={0} role="region" aria-label={t("productDetails.variants.table")}>
+            <table className="w-full min-w-0! text-sm">
+              <thead className="border-b bg-(--md-surface-container-low)">
+                <tr>
+                  <th scope="col" className={TH}>{t("productDetails.variants.designation")}</th>
+                  <th scope="col" className={`${TH} text-right`}>{t("productDetails.variants.stock", { unit })}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {listePDV.map((pdv) => (
+                  <tr key={pdv.id}>
+                    <td className={`${TD} font-medium`}>{pdv.designation}</td>
+                    <td className={`${TD} text-right font-semibold tabular-nums`}>{pdv.nombre} {unit}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </CollapsibleSection>
+
+      <CollapsibleSection title={t("productDetails.others.title")} summary={t("productDetails.others.count", { count: otherProducts.length })}
+        open={showOtherProducts} onToggle={() => setShowOtherProducts(!showOtherProducts)} icon={<Package />}>
+        <div className="ops-ledger-scroller" tabIndex={0} role="region" aria-label={t("productDetails.others.table")}>
+          <table className="w-full text-sm">
+            <thead className="border-b bg-(--md-surface-container-low)">
+              <tr>
+                <th scope="col" className={TH}>{t("productDetails.others.columns.product")}</th>
+                <th scope="col" className={TH}>{t("productDetails.others.columns.category")}</th>
+                <th scope="col" className={`${TH} text-right`}>{t("productDetails.others.columns.price")}</th>
+                <th scope="col" className={`${TH} text-right`}>{t("productDetails.others.columns.stock")}</th>
+                <th scope="col" className={TH}>{t("productDetails.others.columns.status")}</th>
+                <th scope="col" className={`${TH} text-right`}>{t("productDetails.others.columns.value")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {otherProducts.map((p) => (
+                <tr key={p.id} className="hover:bg-(--md-surface-container-low)">
+                  <td className={TD}>
+                    <div className="flex items-center gap-3">
+                      {p.product_img
+                        ? <img src={p.product_img} alt="" className="h-10 w-10 shrink-0 rounded-(--md-radius-sm) border object-cover" />
+                        : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-(--md-radius-sm) bg-(--md-surface-container)"><Package className="h-4 w-4 text-muted-foreground" aria-hidden="true" /></span>}
+                      <Link to={`/product/${p.id}`} className="font-medium hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{p.name}</Link>
+                    </div>
+                  </td>
+                  <td className={TD}><span className="ops-pill" data-tone="neutral">{categoryLabel(p.category)}</span></td>
+                  <td className={`${TD} whitespace-nowrap text-right tabular-nums`}>{formatAmount(p.price)}</td>
+                  <td className={`${TD} text-right tabular-nums`}>{p.current_stock}</td>
+                  <td className={TD}><StockStatusPill stock={p.current_stock} threshold={p.stock_threshold} /></td>
+                  <td className={`${TD} whitespace-nowrap text-right font-semibold tabular-nums`}>{formatAmount(p.current_stock * Number(p.price))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </CollapsibleSection>
+
       {showProductForm && editingProduct && (
         <ProductForm onClose={handleCloseForm} onSubmit={handleSubmitProduct} initialData={editingProduct} />
       )}

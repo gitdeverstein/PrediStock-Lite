@@ -85,6 +85,12 @@
       "subtitle": "Products below threshold",
       "low": "Low",
       "critical": "Critical"
+    },
+    "confirmDelete": {
+      "title": "Delete “{{name}}”?",
+      "text": "This cannot be undone.",
+      "cancel": "Cancel",
+      "confirm": "Delete"
     }
   },
   "shell": {
@@ -1266,6 +1272,76 @@
         "removedTitle": "Interaction deleted",
         "removed": "The interaction was deleted."
       }
+    }
+  },
+  "productDetails": {
+    "breadcrumb": "Breadcrumb",
+    "products": "Products",
+    "loading": "Loading product…",
+    "notFound": "Product not found.",
+    "backToList": "Back to products",
+    "uncategorized": "Uncategorized",
+    "unknownCategory": "Unknown category",
+    "noDescription": "No description.",
+    "price": "Unit price",
+    "status": "Status",
+    "stock": "In stock",
+    "unassigned": "Unallocated stock",
+    "reference": "Reference",
+    "edit": "Edit",
+    "remove": "Delete",
+    "gallery": {
+      "label": "Product images",
+      "empty": "No image",
+      "image": "{{name}}, image {{index}} of {{total}}",
+      "previous": "Previous image",
+      "next": "Next image",
+      "goTo": "Show image {{index}}",
+      "zoom": "Enlarge image",
+      "zoomTitle": "{{name}} enlarged",
+      "close": "Close",
+      "counter": "{{index}} / {{total}}"
+    },
+    "variant": {
+      "title": "Add a sub-product",
+      "description": "A sub-product draws its stock from the product's unallocated stock.",
+      "designation": "Name",
+      "designationPlaceholder": "Sub-product name",
+      "stock": "Initial allocated stock ({{unit}})",
+      "available": "Available: {{value}} {{unit}}",
+      "submit": "Save sub-product"
+    },
+    "variants": {
+      "title": "Sub-products",
+      "count_one": "{{count}} sub-product",
+      "count_other": "{{count}} sub-products",
+      "table": "Sub-products",
+      "designation": "Name",
+      "stock": "Stock ({{unit}})",
+      "empty": "No sub-products yet."
+    },
+    "others": {
+      "title": "Other products",
+      "count_one": "{{count}} product",
+      "count_other": "{{count}} products",
+      "table": "Other products",
+      "columns": {
+        "product": "Product",
+        "category": "Category",
+        "price": "Price",
+        "stock": "Stock",
+        "status": "Status",
+        "value": "Stock value"
+      }
+    },
+    "toast": {
+      "success": "Success",
+      "error": "Error",
+      "variantCreated": "Sub-product created.",
+      "variantFailed": "Saving the sub-product failed.",
+      "deleted": "Product deleted.",
+      "deleteFailed": "Could not delete the product.",
+      "saveFailed": "Saving the product failed."
     }
   }
 }

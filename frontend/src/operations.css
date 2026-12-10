@@ -163,3 +163,10 @@
 .ops-delta { font-weight: 650; font-variant-numeric: tabular-nums; }
 .ops-delta[data-direction="in"] { color: var(--md-success); }
 .ops-delta[data-direction="out"] { color: var(--md-error); }
+
+/* Product gallery: the new image slides in from the side it comes from. */
+@keyframes ops-slide-from-right { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes ops-slide-from-left { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+.ops-gallery-image[data-from="right"] { animation: ops-slide-from-right var(--md-duration-long) var(--md-ease-emphasized); }
+.ops-gallery-image[data-from="left"] { animation: ops-slide-from-left var(--md-duration-long) var(--md-ease-emphasized); }
+@media (prefers-reduced-motion: reduce) { .ops-gallery-image[data-from] { animation: none; } }
