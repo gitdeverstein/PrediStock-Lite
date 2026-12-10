@@ -75,5 +75,56 @@
       "dark": "Dark",
       "system": "System"
     }
+  },
+  "shell": {
+    "skipToContent": "Skip to main content",
+    "checkingSession": "Checking your session…",
+    "loadingPage": "Loading page…",
+    "sessionUnavailable": {
+      "title": "Session check unavailable",
+      "text": "The service cannot be reached. Your data will appear once your session has been checked.",
+      "retry": "Try again"
+    },
+    "workspace": "Workspace",
+    "brandTagline": "Stock management",
+    "notifications": "Notifications",
+    "notificationsUnread_one": "Notifications: {{count}} unread",
+    "notificationsUnread_other": "Notifications: {{count}} unread",
+    "accountMenu": "Account menu",
+    "profile": "Profile",
+    "settings": "Settings",
+    "logout": "Sign out",
+    "loggingOut": "Signing out…"
+  },
+  "nav": {
+    "groups": {
+      "operations": "Operations",
+      "buySell": "Purchasing & sales",
+      "dataAi": "Data & AI",
+      "system": "System"
+    },
+    "items": {
+      "dashboard": "Dashboard",
+      "dashboardMain": "Overview",
+      "dashboardAdmin": "Administrator",
+      "products": "Products",
+      "suppliers": "Suppliers",
+      "stock": "Stock",
+      "movements": "Stock in & out",
+      "forecasting": "Forecasts",
+      "alerts": "Alerts",
+      "buySell": "Purchasing & sales",
+      "purchases": "Purchases",
+      "sales": "Sales",
+      "refunds": "Refunds",
+      "analysis": "Analysis",
+      "transactions": "Transactions",
+      "data": "Data management",
+      "models": "AI models",
+      "reports": "Reports",
+      "notifications": "Notifications",
+      "settings": "Settings",
+      "accounts": "Accounts"
+    }
   }
 }

@@ -75,5 +75,56 @@
       "dark": "Sombre",
       "system": "Système"
     }
+  },
+  "shell": {
+    "skipToContent": "Aller au contenu principal",
+    "checkingSession": "Vérification de votre session…",
+    "loadingPage": "Chargement de la page…",
+    "sessionUnavailable": {
+      "title": "Vérification de session indisponible",
+      "text": "Impossible de joindre le service. Vos données seront affichées après vérification de votre session.",
+      "retry": "Réessayer"
+    },
+    "workspace": "Espace de gestion",
+    "brandTagline": "Pilotage des stocks",
+    "notifications": "Notifications",
+    "notificationsUnread_one": "Notifications : {{count}} non lue",
+    "notificationsUnread_other": "Notifications : {{count}} non lues",
+    "accountMenu": "Menu du compte",
+    "profile": "Profil",
+    "settings": "Paramètres",
+    "logout": "Se déconnecter",
+    "loggingOut": "Déconnexion…"
+  },
+  "nav": {
+    "groups": {
+      "operations": "Opérations",
+      "buySell": "Achats & Ventes",
+      "dataAi": "Données & IA",
+      "system": "Système"
+    },
+    "items": {
+      "dashboard": "Tableau de bord",
+      "dashboardMain": "Principal",
+      "dashboardAdmin": "Administrateur",
+      "products": "Produits",
+      "suppliers": "Fournisseurs",
+      "stock": "Stock",
+      "movements": "Entrées et sorties",
+      "forecasting": "Prévisions",
+      "alerts": "Alertes",
+      "buySell": "Achats & Ventes",
+      "purchases": "Achats",
+      "sales": "Ventes",
+      "refunds": "Remboursements",
+      "analysis": "Analyse",
+      "transactions": "Transactions",
+      "data": "Gestion des données",
+      "models": "Modèles IA",
+      "reports": "Rapports",
+      "notifications": "Notifications",
+      "settings": "Paramètres",
+      "accounts": "Comptes"
+    }
   }
 }

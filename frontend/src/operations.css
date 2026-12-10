@@ -12,6 +12,7 @@
 .ops-shell [data-sidebar="sidebar"] :is(a, button):focus-visible, .ops-mobile-nav :is(a, button):focus-visible { outline: 2px solid var(--sidebar-ring); outline-offset: 2px; }
 :is(.ops-shell, .ops-mobile-nav) [data-sidebar="group-label"] { color: var(--md-nav-label); font-size: 10px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
 .ops-shell [data-sidebar="menu-button"] { min-height: 36px; }
+:is(.ops-shell, .ops-mobile-nav) [data-sidebar="menu-sub-button"] { height: auto; min-height: 32px; }
 .ops-count { display: inline-grid; min-width: 1.35rem; min-height: 1.35rem; place-items: center; border-radius: 4px; padding-inline: 4px; color: #704113; background: #f7e9c9; font-size: .72rem; font-weight: 750; }
 .ops-page { width: 100%; max-width: 1536px; margin-inline: auto; display: grid; min-width: 0; gap: 20px; }
 .ops-page > *, .ops-grid > * { min-width: 0; }
@@ -132,7 +133,7 @@
 .ops-auth-submit:hover:not(:disabled) { background: var(--primary-hover); }
 .ops-auth-submit:disabled { opacity: .65; cursor: wait; }
 @media (max-width: 767px) {
-  :is(.ops-shell, .ops-mobile-nav) [data-sidebar="menu-button"] { min-height: 44px; }
+  :is(.ops-shell, .ops-mobile-nav) :is([data-sidebar="menu-button"], [data-sidebar="menu-sub-button"]) { min-height: 44px; }
   .ops-page { gap: 15px; }
   .ops-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
   .ops-metric { padding: 10px; }

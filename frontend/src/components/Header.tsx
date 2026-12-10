@@ -9,17 +9,48 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useState, useEffect, type ReactNode } from "react"
+import { useTranslation } from "react-i18next"
 import { useAuth } from "@/contexts/AuthContext"
+import { useTheme } from "@/hooks/useTheme"
+import { availablePreferences, parseThemePreference } from "@/lib/theme"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
-
+/** Theme choice inside the account menu: shown only once more than one theme is available. */
+function ThemeMenuGroup() {
+  const { t } = useTranslation()
+  const { preference, setPreference } = useTheme()
+  const choices = availablePreferences()
+  if (choices.length < 2) return null
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">{t("ui.theme.label")}</DropdownMenuLabel>
+      <DropdownMenuRadioGroup
+        value={preference}
+        onValueChange={(value) => {
+          const next = parseThemePreference(value)
+          if (next) setPreference(next)
+        }}
+      >
+        {choices.map((choice) => (
+          <DropdownMenuRadioItem key={choice} value={choice}>
+            {t(`ui.theme.${choice}`)}
+          </DropdownMenuRadioItem>
+        ))}
+      </DropdownMenuRadioGroup>
+    </>
+  )
+}
 
 export function Header({ children }: { children?: ReactNode }) {
+  const { t } = useTranslation()
   const { user, logout } = useAuth()
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -49,11 +80,11 @@ export function Header({ children }: { children?: ReactNode }) {
     <header className="ops-topbar sticky top-0 z-30 w-full border-b">
       <div className="flex h-15 items-center gap-2 px-3 sm:px-6">
         <SidebarTrigger className="size-11" />
-        <span className="hidden text-sm font-semibold text-muted-foreground sm:inline">Espace de gestion</span>
+        <span className="hidden text-sm font-semibold text-muted-foreground sm:inline">{t("shell.workspace")}</span>
         <div className="flex-1" />
         <div className="flex items-center gap-1 sm:gap-3">
           {children}
-          <Button variant="ghost" size="icon" className="relative size-11" aria-label={unreadCount ? `Notifications : ${unreadCount} non lues` : 'Notifications'} onClick={() => navigate('/notifications')}>
+          <Button variant="ghost" size="icon" className="relative size-11" aria-label={unreadCount ? t("shell.notificationsUnread", { count: unreadCount }) : t("shell.notifications")} onClick={() => navigate('/notifications')}>
             <Bell className="h-5 w-5 text-muted-foreground" />
             {unreadCount > 0 && (
               <span className="absolute top-1 right-1 h-4 w-4 rounded-full bg-destructive text-[10px] font-bold text-white flex items-center justify-center animate-in zoom-in duration-300">
@@ -64,7 +95,7 @@ export function Header({ children }: { children?: ReactNode }) {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button aria-label="Menu du compte" variant="ghost" size="icon" className="size-11 rounded-full p-0">
+              <Button aria-label={t("shell.accountMenu")} variant="ghost" size="icon" className="size-11 rounded-full p-0">
                 <Avatar className="h-9 w-9">
                   <AvatarImage src={avatarUrl} alt={user?.last_name} />
                   <AvatarFallback className="bg-transparent">
@@ -82,11 +113,12 @@ export function Header({ children }: { children?: ReactNode }) {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => navigate('/profile')}>
-                Profil
+                {t("shell.profile")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate('/settings')}>
-                Paramètres
+                {t("shell.settings")}
               </DropdownMenuItem>
+              <ThemeMenuGroup />
               <DropdownMenuSeparator />
               <DropdownMenuItem 
                 className="text-destructive focus:text-destructive"
@@ -100,7 +132,7 @@ export function Header({ children }: { children?: ReactNode }) {
                   } finally { setLoggingOut(false); }
                 }}
               >
-                {loggingOut ? 'Déconnexion…' : 'Se déconnecter'}
+                {loggingOut ? t("shell.loggingOut") : t("shell.logout")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
