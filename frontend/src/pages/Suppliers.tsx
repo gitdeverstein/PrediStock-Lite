@@ -36,7 +36,10 @@ export default function Suppliers() {
   const [isViewOpen, setIsViewOpen] = useState(false)
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null)
   const [viewingSupplier, setViewingSupplier] = useState<Supplier | null>(null)
-  const { getAllSuppliers, createSupplier, updateSupplier, isLoading } = useSupplier()
+  const { getAllSuppliers, createSupplier, updateSupplier } = useSupplier()
+  // Only the first load replaces the page: the context also reports saves as loading,
+  // and unmounting then would close the supplier form and lose its input.
+  const [loaded, setLoaded] = useState(false)
   const { toast } = useToast()
   const [showImportSupplierForm, setShowImportSupplierForm] = useState(false)
 
@@ -53,11 +56,13 @@ export default function Suppliers() {
   }, [getAllSuppliers])
   useEffect(() => {
     let active = true
-    getAllSuppliers().then(data => { if (active) setSuppliers(normalizeSuppliers(data)) })
+    getAllSuppliers()
+      .then(data => { if (active) setSuppliers(normalizeSuppliers(data)) })
+      .finally(() => { if (active) setLoaded(true) })
     return () => { active = false }
   }, [getAllSuppliers])
 
-  if (isLoading) return (
+  if (!loaded) return (
     <div className="ops-page">
       <p role="status" className="inline-flex items-center gap-2 py-16 text-muted-foreground">
         <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />{t("suppliers.loading")}
@@ -81,6 +86,7 @@ export default function Suppliers() {
   }
 
   const handleFormSubmit = async (formData: SupplierFormData) => {
+    // A failed save returns false (the context already showed the error): keep the form and its input.
     try {
       if (editingSupplier) {
         const response = await updateSupplier(editingSupplier.id, formData)
@@ -88,12 +94,14 @@ export default function Suppliers() {
           toast({ title: t("suppliers.toast.success"), description: t("suppliers.toast.updated") })
           await loadSuppliers()
         }
+        if (!response) return
       } else {
         const response = await createSupplier(formData)
         if (response) {
           toast({ title: t("suppliers.toast.success"), description: t("suppliers.toast.created") })
           await loadSuppliers()
         }
+        if (!response) return
       }
       setIsFormOpen(false)
       setEditingSupplier(null)

@@ -370,7 +370,9 @@ export default function Products() {
   const handleAddProduct = () => { setEditingProduct(null); setShowProductForm(true) }
   const handleViewDetails = (id: string) => navigate(`/product/${id}`)
   const handleEditProduct = (product: Product) => { setEditingProduct(product); setShowProductForm(true) }
-  const handleCloseForm = () => { setShowProductForm(false); setEditingProduct(null); refetch() }
+  // The list and the metric cards both change when a product is saved or deleted.
+  const refreshCatalogue = () => { refetch(); void getStats() }
+  const handleCloseForm = () => { setShowProductForm(false); setEditingProduct(null); refreshCatalogue() }
   const handleAddCategory = () => { setEditingCategory(null); setShowCategoryForm(true) }
   const handleCloseCategoryForm = () => { setShowCategoryForm(false); setEditingCategory(null) }
   const handleDeleteClick = (product: Product) => { setProductToDelete(product); setShowDeleteModal(true) }
@@ -381,7 +383,7 @@ export default function Products() {
       toast({ title: t("products.toasts.successTitle"), description: t("products.toasts.productDeleted") })
       setShowDeleteModal(false)
       setProductToDelete(null)
-      refetch() // ← rafraîchit la liste
+      refreshCatalogue()
     } catch (error) {
       console.error("Erreur suppression:", error)
       toast({ title: t("products.toasts.errorTitle"), description: t("products.toasts.productDeleteFailed"), variant: "destructive" })
@@ -403,9 +405,15 @@ export default function Products() {
   }
 
   const handleSubmitProduct = async (data: FormData | Record<string, unknown>) => {
-    try { await saveProduct(data); setShowProductForm(false); setEditingProduct(null) }
-    catch (e) { console.error(e) }
-    finally { refetch() }
+    const editing = Boolean(editingProduct)
+    try {
+      await saveProduct(data)
+      setShowProductForm(false); setEditingProduct(null)
+      toast({ title: t("products.toasts.successTitle"), description: t(editing ? "products.toasts.productUpdated" : "products.toasts.productCreated") })
+    } catch (e) {
+      console.error(e)
+      toast({ title: t("products.toasts.errorTitle"), description: t("products.toasts.productSaveFailed"), variant: "destructive" })
+    } finally { refreshCatalogue() }
   }
 
   const handleSubmitInventory = async () => {

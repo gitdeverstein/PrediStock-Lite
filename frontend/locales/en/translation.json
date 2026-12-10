@@ -482,7 +482,10 @@
       "exportEmpty": "Nothing to export.",
       "exported_one": "{{count}} product exported.",
       "exported_other": "{{count}} products exported.",
-      "exportFailed": "CSV export failed."
+      "exportFailed": "CSV export failed.",
+      "productCreated": "Product created.",
+      "productUpdated": "Product updated.",
+      "productSaveFailed": "The product could not be saved. Check the fields and try again."
     }
   },
   "stock": {
