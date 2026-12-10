@@ -104,7 +104,7 @@ export default function Products() {
   const [filterUnit, setFilterUnit] = useState("")
   const [filterStatus, setFilterStatus] = useState<StockStatusFilter>("all")
 
-  const { products, loading, error, refetch, totalCount, hasNextPage, hasPreviousPage } = useProducts({
+  const { products, loading, error, refetch, totalCount } = useProducts({
     page: currentPage,
     category: filterCategory === "all" ? undefined : filterCategory,
     unite_mesure: filterUnit || undefined,
@@ -148,16 +148,6 @@ export default function Products() {
   // ── Pagination ─────────────────────────────────────────────────────────────
   const PAGE_SIZE = 10
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
-
-  const getVisiblePages = () => {
-    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1)
-    const half = 2
-    let start = Math.max(1, currentPage - half)
-    let end = Math.min(totalPages, currentPage + half)
-    if (currentPage <= half + 1) end = Math.min(totalPages, 5)
-    if (currentPage >= totalPages - half) start = Math.max(1, totalPages - 4)
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i)
-  }
 
   // Nombre de filtres actifs
   const activeFilterCount = [filterCategory !== "all", filterUnit !== "", filterStatus !== "all"].filter(Boolean).length
@@ -534,7 +524,7 @@ export default function Products() {
         </TabsList>
 
         {/* ── Inventaire ── */}
-        <ProductListPanel {...{ activeFilterCount, categories, currentPage, filterCategory, filterStatus, filterUnit, getStatusBadge, getVisiblePages, handleDeleteClick, handleEditProduct, handleExportCSV, handleResetFilters, handleViewDetails, hasNextPage, hasPreviousPage, products, searchTerm, setCurrentPage, setFilterCategory, setFilterStatus, setFilterUnit, setSearchTerm, setShowImportModal, statusLabel, totalCount, totalPages }} />
+        <ProductListPanel {...{ activeFilterCount, categories, currentPage, filterCategory, filterStatus, filterUnit, getStatusBadge, handleDeleteClick, handleEditProduct, handleExportCSV, handleResetFilters, handleViewDetails, products, searchTerm, setCurrentPage, setFilterCategory, setFilterStatus, setFilterUnit, setSearchTerm, setShowImportModal, statusLabel, totalCount, totalPages }} />
 
         {/* ── Analyses ── */}
         <ProductAnalyticsPanel {...{ analyticsSearchTerm, revenueError, revenueLoading, productMovements, productMovementsLoading, revenueData, setAnalyticsSearchTerm, setTimeRange, retryRevenue: () => { setRevenueLoading(true); void getRevenueData() }, stockMovements, stockMovementsLoading, timeRange }} />

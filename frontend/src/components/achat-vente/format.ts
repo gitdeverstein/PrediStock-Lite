@@ -6,9 +6,12 @@ export function appLocale(): string {
   return i18next.resolvedLanguage === "en" ? "en-US" : "fr-FR"
 }
 
-/** Nombre formaté selon la langue active. */
+/**
+ * Nombre formaté selon la langue active. L'espace fine (U+202F) du français devient une
+ * espace insécable normale : l'approche serrée des grands chiffres la rendait invisible.
+ */
 export function formatNumber(n: number | string, options?: Intl.NumberFormatOptions): string {
-  return new Intl.NumberFormat(appLocale(), options).format(Number(n))
+  return new Intl.NumberFormat(appLocale(), options).format(Number(n)).replace(/\u202F/g, "\u00A0")
 }
 
 /** Montant en ariary, sans décimales. */

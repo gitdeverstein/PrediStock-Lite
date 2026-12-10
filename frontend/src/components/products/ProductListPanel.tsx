@@ -1,4 +1,4 @@
-import { Package, Edit, Eye, Trash2, Filter, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
+import { Package, Edit, Eye, Trash2, Filter, RotateCcw } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label"
 import { StockStatusFilter } from "@/hooks/useProducts";
 import { formatNumber } from "@/components/achat-vente/format";
+import { PageControls } from "@/components/operations/OperationsUI"
 
 type Product = {
   id: number
@@ -36,14 +37,11 @@ interface Props {
   filterStatus: "all" | "en_stock" | "stock_faible" | "critique" | "rupture";
   filterUnit: string;
   getStatusBadge: (current_stock: number, threshold: number) => import("react/jsx-runtime").JSX.Element;
-  getVisiblePages: () => number[];
   handleDeleteClick: (product: Product) => void;
   handleEditProduct: (product: Product) => void;
   handleExportCSV: () => Promise<void>;
   handleResetFilters: () => void;
   handleViewDetails: (id: string) => void | Promise<void>;
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
   products: import("@/hooks/useProducts").Product[];
   searchTerm: string;
   setCurrentPage: React.Dispatch<React.SetStateAction<number>>;
@@ -65,11 +63,8 @@ const STATUS_OPTIONS = [
   { value: "rupture", dot: "bg-(--md-error)" },
 ] as const
 
-export function ProductListPanel({ activeFilterCount, categories, currentPage, filterCategory, filterStatus, filterUnit, getStatusBadge, getVisiblePages, handleDeleteClick, handleEditProduct, handleExportCSV, handleResetFilters, handleViewDetails, hasNextPage, hasPreviousPage, products, searchTerm, setCurrentPage, setFilterCategory, setFilterStatus, setFilterUnit, setSearchTerm, setShowImportModal, statusLabel, totalCount, totalPages }: Props) {
+export function ProductListPanel({ activeFilterCount, categories, currentPage, filterCategory, filterStatus, filterUnit, getStatusBadge, handleDeleteClick, handleEditProduct, handleExportCSV, handleResetFilters, handleViewDetails, products, searchTerm, setCurrentPage, setFilterCategory, setFilterStatus, setFilterUnit, setSearchTerm, setShowImportModal, statusLabel, totalCount, totalPages }: Props) {
   const { t } = useTranslation()
-  const visiblePages = getVisiblePages()
-  const firstVisible = visiblePages[0]
-  const lastVisible = visiblePages[visiblePages.length - 1]
   return (<TabsContent value="inventory">
           <Card>
             <CardHeader>
@@ -198,45 +193,12 @@ export function ProductListPanel({ activeFilterCount, categories, currentPage, f
                 </Table>
               </div>
 
-              <nav aria-label={t("products.list.pagination")} className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-muted-foreground">
+              <PageControls page={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} label={t("products.list.pagination")}
+                summary={<>
                   <Trans i18nKey="products.list.summary" count={totalCount} values={{ page: currentPage, total: totalPages, count: totalCount }}
                     components={{ strong: <span className="font-medium text-foreground" /> }} />
                   {filterStatus !== "all" && <> · <Trans i18nKey="products.list.filteredBy" values={{ status: statusLabel[filterStatus] }} components={{ strong: <strong className="text-foreground" /> }} /></>}
-                </p>
-                <div className="flex items-center gap-1">
-                  <Button variant="outlined" size="sm" onClick={() => setCurrentPage(currentPage - 1)} disabled={!hasPreviousPage} className="h-9 w-9 p-0" aria-label={t("products.list.previous")}>
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-
-                  {firstVisible > 1 && (
-                    <>
-                      <Button variant="outlined" size="sm" onClick={() => setCurrentPage(1)} className="h-9 w-9 p-0 text-xs" aria-label={t("products.list.goTo", { page: 1 })}>1</Button>
-                      {firstVisible > 2 && <span aria-hidden="true" className="px-1 text-sm text-muted-foreground">…</span>}
-                    </>
-                  )}
-
-                  {visiblePages.map(page => (
-                    <Button key={page} variant={page === currentPage ? "filled" : "outlined"} size="sm"
-                      onClick={() => setCurrentPage(page)} className="h-9 w-9 p-0 text-xs"
-                      aria-label={t("products.list.goTo", { page })}
-                      aria-current={page === currentPage ? "page" : undefined}>
-                      {page}
-                    </Button>
-                  ))}
-
-                  {lastVisible < totalPages && (
-                    <>
-                      {lastVisible < totalPages - 1 && <span aria-hidden="true" className="px-1 text-sm text-muted-foreground">…</span>}
-                      <Button variant="outlined" size="sm" onClick={() => setCurrentPage(totalPages)} className="h-9 w-9 p-0 text-xs" aria-label={t("products.list.goTo", { page: totalPages })}>{totalPages}</Button>
-                    </>
-                  )}
-
-                  <Button variant="outlined" size="sm" onClick={() => setCurrentPage(currentPage + 1)} disabled={!hasNextPage} className="h-9 w-9 p-0" aria-label={t("products.list.next")}>
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </nav>
+                </>} />
             </CardContent>
           </Card>
         </TabsContent>);

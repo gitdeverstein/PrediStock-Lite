@@ -1,6 +1,6 @@
 import { RecentMovements, type RecentMovement } from "@/components/operations/RecentMovements"
-import { Package, AlertTriangle, Wallet, RefreshCw, ChevronLeft, ChevronRight, ArrowRight, ListChecks } from "lucide-react"
-import { OperationsHeading, OperationsMetric } from "@/components/operations/OperationsUI"
+import { Package, AlertTriangle, Wallet, RefreshCw, ArrowRight, ListChecks } from "lucide-react"
+import { OperationsHeading, OperationsMetric, PageControls } from "@/components/operations/OperationsUI"
 import { LineChart } from "@/components/charts/LineChart"
 import { BarChart } from "@/components/charts/BarChart"
 import { useState, useCallback, useMemo } from "react"
@@ -143,16 +143,6 @@ export default function Dashboard() {
 
   if (isLoading) return <DashboardSkeleton />
 
-  const getVisiblePages = () => {
-    if (totalPages <= 5) return Array.from({ length: totalPages }, (_, i) => i + 1)
-    const half = 2
-    let start = Math.max(1, currentPage - half)
-    let end = Math.min(totalPages, currentPage + half)
-    if (currentPage <= half + 1) end = Math.min(totalPages, 5)
-    if (currentPage >= totalPages - half) start = Math.max(1, totalPages - 4)
-    return Array.from({ length: end - start + 1 }, (_, i) => start + i)
-  }
-
   return (
     <div className="ops-page">
       <OperationsHeading title={t("dashboard.title")}
@@ -221,48 +211,11 @@ export default function Dashboard() {
                 </div>
               ))}
               {totalPages > 1 && (
-                <nav aria-label={t("dashboard.attention.title")} className="flex flex-wrap items-center justify-between gap-2 border-t px-4 pt-3">
-                  <p className="text-sm text-muted-foreground">
-                    <Trans i18nKey="dashboard.pagination.summary" values={{ page: currentPage, total: totalPages, count: criticalProductsState.length }}
-                      components={{ strong: <span className="font-medium text-foreground" /> }} />
-                  </p>
-                  <div className="flex flex-wrap items-center gap-1">
-                    <Button variant="outlined" size="sm" onClick={() => goToPage(currentPage - 1)}
-                      disabled={currentPage === 1} className="h-9 w-9 p-0" aria-label={t("dashboard.pagination.previous")}>
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-
-                    {getVisiblePages()[0] > 1 && (
-                      <>
-                        <Button variant="outlined" size="sm" onClick={() => goToPage(1)} className="h-9 w-9 p-0 text-xs" aria-label={t("dashboard.pagination.goTo", { page: 1 })}>1</Button>
-                        {getVisiblePages()[0] > 2 && <span aria-hidden="true" className="px-1 text-sm text-muted-foreground">…</span>}
-                      </>
-                    )}
-
-                    {getVisiblePages().map(page => (
-                      <Button key={page} variant={page === currentPage ? "filled" : "outlined"} size="sm"
-                        onClick={() => goToPage(page)} className="h-9 w-9 p-0 text-xs"
-                        aria-label={t("dashboard.pagination.goTo", { page })}
-                        aria-current={page === currentPage ? "page" : undefined}>
-                        {page}
-                      </Button>
-                    ))}
-
-                    {getVisiblePages()[getVisiblePages().length - 1] < totalPages && (
-                      <>
-                        {getVisiblePages()[getVisiblePages().length - 1] < totalPages - 1 && (
-                          <span aria-hidden="true" className="px-1 text-sm text-muted-foreground">…</span>
-                        )}
-                        <Button variant="outlined" size="sm" onClick={() => goToPage(totalPages)} className="h-9 w-9 p-0 text-xs" aria-label={t("dashboard.pagination.goTo", { page: totalPages })}>{totalPages}</Button>
-                      </>
-                    )}
-
-                    <Button variant="outlined" size="sm" onClick={() => goToPage(currentPage + 1)}
-                      disabled={currentPage === totalPages} className="h-9 w-9 p-0" aria-label={t("dashboard.pagination.next")}>
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </nav>
+                <div className="px-4">
+                  <PageControls page={currentPage} totalPages={totalPages} onPageChange={goToPage} label={t("dashboard.attention.title")}
+                    summary={<Trans i18nKey="dashboard.pagination.summary" values={{ page: currentPage, total: totalPages, count: criticalProductsState.length }}
+                      components={{ strong: <span className="font-medium text-foreground" /> }} />} />
+                </div>
               )}
             </>
           )}
