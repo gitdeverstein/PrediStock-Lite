@@ -45,6 +45,12 @@
     --md-on-warning: hsl(28 85% 16%);
     --md-prediction: hsl(252 58% 54%);
     --md-on-prediction: hsl(0 0% 100%);
+    /* Accent picker swatches: each accent's primary, whatever accent is active */
+    --md-swatch-teal: hsl(179 65% 24%);
+    --md-swatch-blue: hsl(217 72% 42%);
+    --md-swatch-green: hsl(152 64% 25%);
+    --md-swatch-purple: hsl(262 50% 45%);
+    --md-swatch-orange: hsl(25 85% 33%);
     /* Tinted status containers: pills, inline notices */
     --md-error-container: hsl(14 70% 92%);
     --md-on-error-container: hsl(7 58% 33%);
@@ -197,6 +203,12 @@
     --md-on-warning: hsl(28 85% 12%);
     --md-prediction: hsl(252 85% 80%);
     --md-on-prediction: hsl(252 60% 18%);
+    /* Accent picker swatches */
+    --md-swatch-teal: hsl(170 48% 60%);
+    --md-swatch-blue: hsl(214 85% 72%);
+    --md-swatch-green: hsl(150 45% 60%);
+    --md-swatch-purple: hsl(262 75% 78%);
+    --md-swatch-orange: hsl(28 85% 66%);
     --md-error-container: hsl(4 42% 22%);
     --md-on-error-container: hsl(6 90% 88%);
     --md-warning-container: hsl(34 42% 20%);

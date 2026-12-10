@@ -1,12 +1,12 @@
-import { useState } from "react"
-import { Card, CardContent } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
+import { useId, useState } from "react"
+import { Trans, useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Search, Eye, Edit, Truck, Circle, CalendarDays } from "lucide-react"
-import { MetricCard } from "@/components/MetricCard"
+import { NativeSelect } from "@/components/ui/native-select"
+import { SearchBar } from "@/components/ui/search-bar"
+import { CalendarDays, CircleCheck, CircleOff, Eye, Pencil, Truck } from "lucide-react"
+import { OperationsMetric, PageControls } from "@/components/operations/OperationsUI"
+import { SegmentFilter } from "@/components/achat-vente/LedgerUI"
+import { formatDate } from "@/components/achat-vente/format"
 import { Supplier } from "@/types/types"
 import { SupplierLike } from "@/types/suppliers"
 
@@ -24,7 +24,8 @@ export const transformSupplier = (supplier: Supplier): SupplierLike => ({
 
 const isActive = (supplier: Supplier): boolean => supplier.is_active === true
 
-
+const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground"
+const TD = "px-3 py-3 align-middle"
 
 interface SupplierStatsProps {
   suppliers: Supplier[]
@@ -45,6 +46,8 @@ export function SupplierStats({
   onViewSupplier,
   onEditSupplier,
 }: SupplierStatsProps) {
+  const { t } = useTranslation()
+  const productFilterId = useId()
   const [currentPage, setCurrentPage] = useState(1)
   const [productFilter, setProductFilter] = useState("")
   const pageSize = 30
@@ -86,154 +89,114 @@ export function SupplierStats({
     currentPage * pageSize
   )
 
+  const statusOptions = [
+    { value: "all", label: t("suppliers.list.allStatuses") },
+    { value: "active", label: t("suppliers.status.active") },
+    { value: "inactive", label: t("suppliers.status.inactive") },
+  ]
+
   return (
     <div className="space-y-6">
-      {/* Metrics */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-4">
-        <MetricCard title="Fournisseurs totaux" value={suppliers.length} icon={<Truck />} />
-        <MetricCard title="Fournisseurs actifs" value={activeCount} icon={<Circle />} variant="blue" />
-        <MetricCard title="Délai moyen de livraison" value={`${avgLeadTime.toFixed(1)} jours`} icon={<CalendarDays />} variant="success" />
-        <MetricCard title="Inactifs" value={suppliers.length - activeCount} icon={<Circle />} variant="destructive" />
+      <div className="ops-grid" role="group" aria-label={t("suppliers.metrics.label")}>
+        <OperationsMetric label={t("suppliers.metrics.total")} value={suppliers.length} note={t("suppliers.metrics.totalNote")} icon={<Truck />} />
+        <OperationsMetric label={t("suppliers.metrics.active")} value={activeCount} note={t("suppliers.metrics.activeNote")} icon={<CircleCheck />} />
+        <OperationsMetric label={t("suppliers.metrics.leadTime")} value={t("suppliers.days", { count: Number(avgLeadTime.toFixed(1)) })}
+          note={t("suppliers.metrics.leadTimeNote")} icon={<CalendarDays />} />
+        <OperationsMetric label={t("suppliers.metrics.inactive")} value={suppliers.length - activeCount} note={t("suppliers.metrics.inactiveNote")} icon={<CircleOff />} />
       </div>
 
-      {/* Search and Filters */}
-      <div className="flex flex-wrap items-center gap-2 mb-4">
-        <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Recherche de Fournisseur..."
-            value={searchTerm}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className="pl-10"
-          />
+      <div className="flex flex-col items-stretch gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <SegmentFilter value={selectedSupplier} onChange={value => { onStatusChange(value); setCurrentPage(1) }}
+            label={t("suppliers.list.statusFilter")} options={statusOptions} />
+          <div className="sm:w-60">
+            <label htmlFor={productFilterId} className="sr-only">{t("suppliers.list.productFilter")}</label>
+            <NativeSelect id={productFilterId} value={productFilter || "all"} onChange={e => { setProductFilter(e.target.value); setCurrentPage(1) }}>
+              <option value="all">{t("suppliers.list.allProducts")}</option>
+              {allProducts.map(p => (
+                <option key={p.id} value={String(p.id)}>
+                  {p.name} {p.unite_mesure ? `(${p.unite_mesure})` : ''}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
         </div>
-
-        {/* Filtre statut */}
-        <Select value={selectedSupplier} onValueChange={onStatusChange}>
-          <SelectTrigger className="w-48">
-            <SelectValue placeholder="Filtrer par statut" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Tous les fournisseurs</SelectItem>
-            <SelectItem value="active">Fournisseurs actifs</SelectItem>
-            <SelectItem value="inactive">Fournisseurs inactifs</SelectItem>
-          </SelectContent>
-        </Select>
-
-        {/* Filtre produit */}
-        <Select value={productFilter} onValueChange={(v) => { setProductFilter(v); setCurrentPage(1) }}>
-          <SelectTrigger className="w-56">
-            <SelectValue placeholder="Filtrer par produit" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Tous les produits</SelectItem>
-            {allProducts.map(p => (
-              <SelectItem key={p.id} value={String(p.id)}>
-                {p.name} {p.unite_mesure ? `(${p.unite_mesure})` : ''}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SearchBar label={t("suppliers.list.search")} placeholder={t("suppliers.list.searchPlaceholder")} value={searchTerm}
+          onValueChange={value => { onSearchChange(value); setCurrentPage(1) }} className="w-full lg:w-80" />
       </div>
 
-      {/* Table */}
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nom</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Délai de livraison</TableHead>
-                <TableHead>Plage de commandes</TableHead>
-                <TableHead>Produits fournis</TableHead>
-                <TableHead>Statut</TableHead>
-                <TableHead>Créé</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+      <div className="ops-surface">
+        <div className="ops-ledger-scroller" tabIndex={0} role="region" aria-label={t("suppliers.list.table")}>
+          <table className="w-full text-sm">
+            <thead className="border-b bg-(--md-surface-container-low)">
+              <tr>
+                <th scope="col" className={TH}>{t("suppliers.list.columns.name")}</th>
+                <th scope="col" className={TH}>{t("suppliers.list.columns.contact")}</th>
+                <th scope="col" className={`${TH} text-right`}>{t("suppliers.list.columns.leadTime")}</th>
+                <th scope="col" className={`${TH} whitespace-nowrap text-right`}>{t("suppliers.list.columns.orderRange")}</th>
+                <th scope="col" className={TH}>{t("suppliers.list.columns.products")}</th>
+                <th scope="col" className={TH}>{t("suppliers.list.columns.status")}</th>
+                <th scope="col" className={TH}>{t("suppliers.list.columns.createdAt")}</th>
+                <th scope="col" className={`${TH} text-right`}><span className="sr-only">{t("suppliers.list.columns.actions")}</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
               {paginatedSuppliers.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
-                    Aucun fournisseur trouvé.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paginatedSuppliers.map((supplier) => (
-                  <TableRow key={supplier.id}>
-                    <TableCell className="font-medium">{supplier.name}</TableCell>
-                    <TableCell>
-                      <div className="space-y-1">
-                        <div className="text-sm">{supplier.email}</div>
-                        <div className="text-xs text-muted-foreground">{supplier.phone}</div>
+                <tr><td colSpan={8} className="py-16 text-center text-muted-foreground">{t("suppliers.list.empty")}</td></tr>
+              ) : paginatedSuppliers.map(supplier => (
+                <tr key={supplier.id} className="hover:bg-(--md-surface-container-low)">
+                  <td className={`${TD} font-medium`}>{supplier.name}</td>
+                  <td className={TD}>
+                    <div className="space-y-0.5">
+                      <div>{supplier.email}</div>
+                      <div className="whitespace-nowrap text-xs text-muted-foreground">{supplier.phone}</div>
+                    </div>
+                  </td>
+                  <td className={`${TD} whitespace-nowrap text-right tabular-nums`}>{t("suppliers.days", { count: supplier.lead_time ?? 0 })}</td>
+                  <td className={`${TD} whitespace-nowrap text-right tabular-nums`}>
+                    {(supplier.min_order_quantity ?? 0).toLocaleString()} – {(supplier.max_order_quantity ?? 0).toLocaleString()}
+                  </td>
+                  <td className={TD}>
+                    {(supplier.products ?? []).length === 0 ? (
+                      <span className="text-muted-foreground">—</span>
+                    ) : (
+                      <div className="flex flex-wrap gap-1">
+                        {(supplier.products ?? []).slice(0, 3).map(p => (
+                          <span key={p.id} className="ops-pill" data-tone="neutral">{p.name}</span>
+                        ))}
+                        {(supplier.products ?? []).length > 3 && (
+                          <span className="ops-pill" data-tone="neutral">{t("suppliers.list.more", { count: (supplier.products ?? []).length - 3 })}</span>
+                        )}
                       </div>
-                    </TableCell>
-                    <TableCell>{supplier.lead_time ?? 0} jours</TableCell>
-                    <TableCell>
-                      {(supplier.min_order_quantity ?? 0).toLocaleString()} – {(supplier.max_order_quantity ?? 0).toLocaleString()}
-                    </TableCell>
-                    <TableCell>
-                      {(supplier.products ?? []).length === 0 ? (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      ) : (
-                        <div className="flex flex-wrap gap-1">
-                          {(supplier.products ?? []).slice(0, 3).map(p => (
-                            <Badge key={p.id} variant="outline" className="text-xs">
-                              {p.name}
-                            </Badge>
-                          ))}
-                          {(supplier.products ?? []).length > 3 && (
-                            <Badge variant="secondary" className="text-xs">
-                              +{(supplier.products ?? []).length - 3}
-                            </Badge>
-                          )}
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={isActive(supplier) ? "default" : "destructive"}>
-                        {isActive(supplier) ? "Actif" : "Inactif"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {supplier.created_at
-                        ? new Date(supplier.created_at).toLocaleDateString("fr-FR")
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => onViewSupplier(supplier)}>
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => onEditSupplier(supplier)}>
-                          <Edit className="h-4 w-4 text-blue-600" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      {/* Pagination */}
-      <div className="flex items-center justify-between px-2 py-4">
-        <div className="text-sm text-muted-foreground">
-          {filteredSuppliers.length === 0
-            ? "Aucun fournisseur"
-            : `Affichage de ${Math.min((currentPage - 1) * pageSize + 1, filteredSuppliers.length)} à ${Math.min(currentPage * pageSize, filteredSuppliers.length)} sur ${filteredSuppliers.length} fournisseurs`}
+                    )}
+                  </td>
+                  <td className={TD}>
+                    <span className="ops-pill" data-tone={isActive(supplier) ? "success" : "neutral"}>
+                      {isActive(supplier) ? t("suppliers.status.active") : t("suppliers.status.inactive")}
+                    </span>
+                  </td>
+                  <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{supplier.created_at ? formatDate(supplier.created_at) : "—"}</td>
+                  <td className={`${TD} text-right`}>
+                    <div className="flex justify-end gap-1">
+                      <Button variant="text" size="icon" onClick={() => onViewSupplier(supplier)} aria-label={t("suppliers.list.view", { name: supplier.name })}>
+                        <Eye />
+                      </Button>
+                      <Button variant="text" size="icon" onClick={() => onEditSupplier(supplier)} aria-label={t("suppliers.list.edit", { name: supplier.name })}>
+                        <Pencil />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.max(1, p - 1))} disabled={currentPage === 1}>
-            Précédent
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} disabled={currentPage >= totalPages}>
-            Suivant
-          </Button>
-        </div>
+        {filteredSuppliers.length > 0 && <div className="px-4 pb-4">
+          <PageControls page={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} label={t("ledger.pagination")}
+            summary={<Trans i18nKey="ledger.summary" count={filteredSuppliers.length}
+              values={{ page: currentPage, total: Math.max(totalPages, 1), count: filteredSuppliers.length }}
+              components={{ strong: <span className="font-medium text-foreground" /> }} />} />
+        </div>}
       </div>
     </div>
   )

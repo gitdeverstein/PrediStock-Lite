@@ -1,22 +1,20 @@
 import api from "@/lib/api-client";
 import { toast } from "sonner";
-import { useState, useEffect } from "react"
+import { useEffect, useId, useState } from "react"
+import { useTranslation } from "react-i18next"
+import { LoaderCircle } from "lucide-react"
 import { useSettings } from "@/hooks/useSettings"
+import { ACCENT_COLORS } from "@/lib/settings-store"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { 
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-
+import { OperationsHeading } from "@/components/operations/OperationsUI"
 
 export default function Settings() {
+  const { t } = useTranslation()
+  const id = useId()
   const { settings, updateSettings } = useSettings()
 
   const [systemName, setSystemName] = useState("")
@@ -28,9 +26,9 @@ export default function Settings() {
 
   const saveAppearance = () => {
     if (updateSettings({ themeColor })) {
-      toast.success("Préférences d'affichage enregistrées.")
+      toast.success(t("settingsPage.appearance.saved"))
     } else {
-      toast.warning("Préférences appliquées pour cette session. Le stockage du navigateur est indisponible.")
+      toast.warning(t("settingsPage.appearance.sessionOnly"))
     }
   }
 
@@ -56,107 +54,89 @@ export default function Settings() {
       )
       setCompanyName(data.company_name)
       setSystemName(data.system_name)
-      toast.success('Paramètres généraux sauvegardés.')
+      toast.success(t("settingsPage.general.saved"))
     } catch {
-      toast.error('Sauvegarde refusée. Vérifiez vos droits et réessayez.')
+      toast.error(t("settingsPage.general.denied"))
     } finally {
       setSavingGeneral(false)
     }
   }
 
+  const generalDisabled = !generalLoaded || savingGeneral
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Paramètres du système</h1>
-          <p className="text-muted-foreground">
-            Configurer les préférences système et les paramètres globaux
-          </p>
-        </div>
+    <div className="ops-page">
+      <OperationsHeading title={t("settingsPage.title")} description={t("settingsPage.description")} />
+
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("settingsPage.general.title")}</CardTitle>
+            <CardDescription>{t("settingsPage.general.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form className="space-y-5" noValidate aria-busy={!generalLoaded && !generalError}
+              onSubmit={e => { e.preventDefault(); void handleSaveGeneral() }}>
+              {generalError ? (
+                <p role="alert" className="rounded-(--md-radius-md) bg-(--md-error-container) px-4 py-3 text-sm text-(--md-on-error-container)">
+                  {t("settingsPage.general.loadError")}
+                </p>
+              ) : !generalLoaded && (
+                <p role="status" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                  <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />{t("settingsPage.general.loading")}
+                </p>
+              )}
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-company`}>{t("settingsPage.general.company")}</Label>
+                <Input id={`${id}-company`} value={companyName} disabled={generalDisabled} autoComplete="organization"
+                  onChange={e => setCompanyName(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor={`${id}-system`}>{t("settingsPage.general.system")}</Label>
+                <Input id={`${id}-system`} value={systemName} disabled={generalDisabled} autoComplete="off"
+                  onChange={e => setSystemName(e.target.value)} />
+              </div>
+              <div className="flex justify-end">
+                <Button type="submit" disabled={generalDisabled}>
+                  {savingGeneral && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+                  {savingGeneral ? t("settingsPage.general.saving") : t("settingsPage.general.save")}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("settingsPage.appearance.title")}</CardTitle>
+            <CardDescription>{t("settingsPage.appearance.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form className="space-y-5" onSubmit={e => { e.preventDefault(); saveAppearance() }}>
+              <fieldset className="space-y-2">
+                <legend className="mb-2 text-sm font-medium">{t("settingsPage.appearance.accent")}</legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {ACCENT_COLORS.map(color => (
+                    <label key={color}
+                      className="flex cursor-pointer items-center gap-3 rounded-(--md-radius-md) border px-3 py-2.5 text-sm transition-colors hover:bg-(--md-surface-container-low) has-checked:border-(--md-primary) has-checked:bg-(--md-primary-container) has-checked:text-(--md-on-primary-container)">
+                      <input type="radio" name={`${id}-accent`} value={color} checked={themeColor === color}
+                        onChange={() => setThemeColor(color)} className="size-4 accent-(--md-primary)" />
+                      <span className="size-5 shrink-0 rounded-full border border-(--md-outline-variant)"
+                        style={{ background: `var(--md-swatch-${color})` }} aria-hidden="true" />
+                      {t(`settingsPage.appearance.accents.${color}`)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="flex justify-end">
+                <Button type="submit" variant="tonal" disabled={themeColor === settings.themeColor}>
+                  {t("settingsPage.appearance.save")}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       </div>
-
-      {/* ===== CONTENU GÉNÉRAL ===== */}
-      <div className="grid gap-6 lg:grid-cols-2 mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Informations système</CardTitle>
-                <CardDescription>
-                  Configuration et informations de base du système
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {generalError && <p role="alert" className="text-sm text-destructive">Impossible de charger les paramètres généraux. Rechargez la page pour réessayer.</p>}
-                <div className="space-y-2">
-                  <Label htmlFor="company-name">Nom de l'entreprise</Label>
-                  {/* ✅ value + onChange au lieu de defaultValue */}
-                  <Input
-                    id="company-name"
-                    value={companyName}
-                    disabled={!generalLoaded || savingGeneral}
-                    onChange={e => setCompanyName(e.target.value)}
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <Label htmlFor="system-name">Nom du système</Label>
-                  {/* ✅ value + onChange au lieu de defaultValue */}
-                  <Input
-                    id="system-name"
-                    value={systemName}
-                    disabled={!generalLoaded || savingGeneral}
-                    onChange={e => setSystemName(e.target.value)}
-                  />
-                </div>
-                
-                
-
-
-                {/* ✅ Bouton général appelle handleSaveGeneral */}
-                <Button
-                  className="w-full text-white bg-bouton hover:bg-bouton-hover"
-                  variant="outline"
-                  onClick={handleSaveGeneral}
-                  disabled={!generalLoaded || savingGeneral}
-                >
-                  {savingGeneral ? "Enregistrement…" : "Enregistrer les paramètres généraux"}
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Préférences d'affichage</CardTitle>
-                <CardDescription>
-                  Préférences enregistrées dans ce navigateur
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="theme-color">Couleur du thème</Label>
-                  <Select
-                    value={themeColor}
-                    onValueChange={setThemeColor}
-                  >
-                    <SelectTrigger id="theme-color">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="teal">Sarcelle (par défaut)</SelectItem>
-                      <SelectItem value="blue">Bleu</SelectItem>
-                      <SelectItem value="green">Vert</SelectItem>
-                      <SelectItem value="purple">Violet</SelectItem>
-                      <SelectItem value="orange">Orange</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <Button className="w-full whitespace-normal text-white bg-bouton hover:bg-bouton-hover" variant="outline" onClick={saveAppearance}>
-                  Enregistrer les paramètres d'apparence
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
     </div>
   )
 }

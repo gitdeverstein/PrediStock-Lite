@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { useEffect, useId, useMemo, useState } from "react"
+import { useTranslation } from "react-i18next"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Search, Trash2 } from "lucide-react"
+import { NativeSelect } from "@/components/ui/native-select"
+import { SearchBar } from "@/components/ui/search-bar"
+import { Plus, Trash2 } from "lucide-react"
 import type { SupplierLike } from "@/types/suppliers"
 import { useToast } from "@/hooks/use-toast"
+import { formatDate } from "@/components/achat-vente/format"
 import { readInteractions, saveInteractions, type Interaction } from "./interaction-storage"
 
 interface SupplierMetricsProps {
@@ -17,16 +18,25 @@ interface SupplierMetricsProps {
   onSearch: (v: string) => void
 }
 
+const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground"
+const TD = "px-3 py-3 align-middle"
+const INTERACTION_TYPES: readonly Interaction["type"][] = ["call", "email", "meeting"]
+
+const isInteractionType = (value: string): value is Interaction["type"] =>
+  INTERACTION_TYPES.some(type => type === value)
+
 export function SupplierMetrics({ suppliers, search, onSearch }: SupplierMetricsProps) {
+  const { t } = useTranslation()
+  const id = useId()
   const { toast } = useToast()
   const [interactions, setInteractions] = useState<Interaction[]>(readInteractions)
 
   // Sauvegarder les interactions dans localStorage quand elles changent
   useEffect(() => {
     if (!saveInteractions(interactions)) {
-      toast({ variant: "destructive", title: "Enregistrement impossible", description: "Le stockage du navigateur est indisponible. Les interactions ne seront pas conservées après fermeture." })
+      toast({ variant: "destructive", title: t("suppliers.performance.toast.storageTitle"), description: t("suppliers.performance.toast.storage") })
     }
-  }, [interactions, toast])
+  }, [interactions, toast, t])
 
   const [newInteraction, setNewInteraction] = useState<Pick<Interaction, "supplierId" | "type" | "note">>({
     supplierId: suppliers[0]?.id ?? "",
@@ -36,17 +46,17 @@ export function SupplierMetrics({ suppliers, search, onSearch }: SupplierMetrics
 
   const safeString = (value?: string | null) => value ?? ""
 
-const filtered = useMemo(() => {
-  const term = safeString(search).toLowerCase()
+  const filtered = useMemo(() => {
+    const term = safeString(search).toLowerCase()
 
-  return suppliers.filter((s) => {
-    return (
-      safeString(s.name).toLowerCase().includes(term) ||
-      safeString(s.email).toLowerCase().includes(term) ||
-      safeString(s.phone).includes(search)
-    )
-  })
-}, [suppliers, search])
+    return suppliers.filter((s) => {
+      return (
+        safeString(s.name).toLowerCase().includes(term) ||
+        safeString(s.email).toLowerCase().includes(term) ||
+        safeString(s.phone).includes(search)
+      )
+    })
+  }, [suppliers, search])
 
   const filteredInteractions = useMemo(() => {
     const ids = new Set(filtered.map((s) => s.id))
@@ -62,8 +72,8 @@ const filtered = useMemo(() => {
     if (!selectedSupplierId || !newInteraction.note.trim()) {
       toast({
         variant: "destructive",
-        title: "Informations manquantes",
-        description: "Sélectionnez un fournisseur et ajoutez une note.",
+        title: t("suppliers.performance.toast.missingTitle"),
+        description: t("suppliers.performance.toast.missing"),
       })
       return
     }
@@ -83,183 +93,134 @@ const filtered = useMemo(() => {
 
     setNewInteraction(prev => ({ ...prev, note: "" }))
     toast({
-      title: "Interaction ajoutée",
-      description: "Votre note a été enregistrée.",
+      title: t("suppliers.performance.toast.addedTitle"),
+      description: t("suppliers.performance.toast.added"),
     })
   }
 
   // Fonction pour supprimer une interaction
-  const deleteInteraction = (id: string) => {
-    setInteractions(prev => prev.filter(i => i.id !== id))
+  const deleteInteraction = (interactionId: string) => {
+    setInteractions(prev => prev.filter(i => i.id !== interactionId))
     toast({
-      title: "Interaction supprimée",
-      description: "L'interaction a été supprimée avec succès.",
+      title: t("suppliers.performance.toast.removedTitle"),
+      description: t("suppliers.performance.toast.removed"),
     })
   }
 
   return (
     <div className="space-y-6">
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Rechercher des fournisseurs pour les métriques..."
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-          className="pl-10"
-        />
-      </div>
+      <SearchBar label={t("suppliers.performance.search")} placeholder={t("suppliers.performance.searchPlaceholder")}
+        value={search} onValueChange={onSearch} className="w-full md:w-80" />
 
       <Card>
         <CardHeader>
-          <CardTitle>Résumé des performances des fournisseurs</CardTitle>
+          <CardTitle>{t("suppliers.performance.summaryTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nom</TableHead>
-                  <TableHead>Délai de mise en oeuvre</TableHead>
-                  <TableHead>Commande minimal</TableHead>
-                  <TableHead>Commande maximal</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Crée le</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+          <div className="ops-ledger-scroller rounded-lg border" tabIndex={0} role="region" aria-label={t("suppliers.performance.summaryTable")}>
+            <table className="w-full text-sm">
+              <thead className="border-b bg-(--md-surface-container-low)">
+                <tr>
+                  <th scope="col" className={TH}>{t("suppliers.performance.columns.name")}</th>
+                  <th scope="col" className={`${TH} text-right`}>{t("suppliers.performance.columns.leadTime")}</th>
+                  <th scope="col" className={`${TH} text-right`}>{t("suppliers.performance.columns.minOrder")}</th>
+                  <th scope="col" className={`${TH} text-right`}>{t("suppliers.performance.columns.maxOrder")}</th>
+                  <th scope="col" className={TH}>{t("suppliers.performance.columns.status")}</th>
+                  <th scope="col" className={TH}>{t("suppliers.performance.columns.createdAt")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
                 {filtered.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                      No suppliers match your search.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filtered.map((s) => (
-                    <TableRow key={s.id}>
-                      <TableCell className="font-medium">{s.name}</TableCell>
-                      <TableCell>{s.leadTime} days</TableCell>
-                      <TableCell>
-                        {s.minOrderQuantity != null ? s.minOrderQuantity.toLocaleString() : "-"}
-                      </TableCell>
-                      <TableCell>
-                        {s.maxOrderQuantity != null ? s.maxOrderQuantity.toLocaleString() : "-"}
-                      </TableCell>
-                      <TableCell>{s.isActive ? "Active" : "Inactive"}</TableCell>
-                      <TableCell>
-                        {s.createdAt
-                          ? new Date(s.createdAt).toLocaleDateString('fr-FR', {
-                              day: '2-digit',
-                              month: '2-digit',
-                              year: 'numeric',
-                            })
-                          : '-'}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+                  <tr><td colSpan={6} className="py-12 text-center text-muted-foreground">{t("suppliers.performance.empty")}</td></tr>
+                ) : filtered.map((s) => (
+                  <tr key={s.id} className="hover:bg-(--md-surface-container-low)">
+                    <td className={`${TD} font-medium`}>{s.name}</td>
+                    <td className={`${TD} whitespace-nowrap text-right tabular-nums`}>{t("suppliers.days", { count: s.leadTime })}</td>
+                    <td className={`${TD} text-right tabular-nums`}>{s.minOrderQuantity != null ? s.minOrderQuantity.toLocaleString() : "—"}</td>
+                    <td className={`${TD} text-right tabular-nums`}>{s.maxOrderQuantity != null ? s.maxOrderQuantity.toLocaleString() : "—"}</td>
+                    <td className={TD}>
+                      <span className="ops-pill" data-tone={s.isActive ? "success" : "neutral"}>
+                        {s.isActive ? t("suppliers.status.active") : t("suppliers.status.inactive")}
+                      </span>
+                    </td>
+                    <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{s.createdAt ? formatDate(s.createdAt) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Supplier Interactions</CardTitle>
+          <CardTitle>{t("suppliers.performance.interactionsTitle")}</CardTitle>
+          <CardDescription>{t("suppliers.performance.interactionsDescription")}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <CardContent className="space-y-6">
+          <form className="grid gap-4 md:grid-cols-4" onSubmit={e => { e.preventDefault(); addInteraction() }}>
             <div className="space-y-2">
-              <Label>Supplier</Label>
-              <Select
-                value={selectedSupplierId}
-                onValueChange={(v) => setNewInteraction((ni) => ({ ...ni, supplierId: v }))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select supplier" />
-                </SelectTrigger>
-                <SelectContent>
-                  {suppliers.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label htmlFor={`${id}-supplier`}>{t("suppliers.performance.supplier")}</Label>
+              <NativeSelect id={`${id}-supplier`} value={selectedSupplierId}
+                onChange={e => { const v = e.target.value; setNewInteraction((ni) => ({ ...ni, supplierId: v })) }}>
+                {suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </NativeSelect>
             </div>
             <div className="space-y-2">
-              <Label>Type</Label>
-              <Select
-                value={newInteraction.type}
-                onValueChange={(v: Interaction["type"]) => setNewInteraction((ni) => ({ ...ni, type: v }))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="call">Call</SelectItem>
-                  <SelectItem value="email">Email</SelectItem>
-                  <SelectItem value="meeting">Meeting</SelectItem>
-                </SelectContent>
-              </Select>
+              <Label htmlFor={`${id}-type`}>{t("suppliers.performance.type")}</Label>
+              <NativeSelect id={`${id}-type`} value={newInteraction.type}
+                onChange={e => { const v = e.target.value; if (isInteractionType(v)) setNewInteraction((ni) => ({ ...ni, type: v })) }}>
+                {INTERACTION_TYPES.map(type => <option key={type} value={type}>{t(`suppliers.performance.types.${type}`)}</option>)}
+              </NativeSelect>
             </div>
-            <div className="md:col-span-2 space-y-2">
-              <Label>Note</Label>
-              <Textarea
-                placeholder="Add a brief note..."
+            <div className="space-y-2 md:col-span-2">
+              <Label htmlFor={`${id}-note`}>{t("suppliers.performance.note")}</Label>
+              <Textarea id={`${id}-note`} rows={2} placeholder={t("suppliers.performance.notePlaceholder")}
                 value={newInteraction.note}
-                onChange={(e) => setNewInteraction((ni) => ({ ...ni, note: e.target.value }))}
-              />
+                onChange={(e) => setNewInteraction((ni) => ({ ...ni, note: e.target.value }))} />
             </div>
-          </div>
-          <Button onClick={addInteraction} className="">Add Interaction</Button>
+            <div className="md:col-span-4">
+              <Button type="submit" variant="tonal"><Plus />{t("suppliers.performance.add")}</Button>
+            </div>
+          </form>
 
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Fournisseur</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Note</TableHead>
-                  <TableHead className="w-[80px]">Actions</TableHead>  {/* ← AJOUTÉ */}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredInteractions.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">  {/* ← colSpan 4 → 5 */}
-                      Aucune interaction enregistrée.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredInteractions.map((i) => {
-                    const supplier = suppliers.find((s) => s.id === i.supplierId)
-                    return (
-                      <TableRow key={i.id}>
-                        <TableCell>{i.date}</TableCell>
-                        <TableCell>{supplier?.name ?? "Inconnu"}</TableCell>
-                        <TableCell className="capitalize">{i.type}</TableCell>
-                        <TableCell className="max-w-[400px] whitespace-pre-wrap">{i.note}</TableCell>
-                        {/* ← AJOUTÉ : bouton supprimer */}
-                        <TableCell>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Supprimer l’interaction du ${i.date}`}
-                            className="h-8 w-8 text-destructive hover:text-destructive"
-                            onClick={() => deleteInteraction(i.id)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })
-                )}
-              </TableBody>
-            </Table>
+          {filteredInteractions.length === 0 ? (
+            <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">{t("suppliers.performance.noInteractions")}</p>
+          ) : (
+          <div className="ops-ledger-scroller rounded-lg border" tabIndex={0} role="region" aria-label={t("suppliers.performance.interactionsTable")}>
+            <table className="w-full text-sm">
+              <thead className="border-b bg-(--md-surface-container-low)">
+                <tr>
+                  <th scope="col" className={TH}>{t("suppliers.performance.columns2.date")}</th>
+                  <th scope="col" className={TH}>{t("suppliers.performance.columns2.supplier")}</th>
+                  <th scope="col" className={TH}>{t("suppliers.performance.columns2.type")}</th>
+                  <th scope="col" className={TH}>{t("suppliers.performance.columns2.note")}</th>
+                  <th scope="col" className={`${TH} w-16 text-right`}><span className="sr-only">{t("suppliers.performance.columns2.actions")}</span></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {filteredInteractions.map((i) => {
+                  const supplier = suppliers.find((s) => s.id === i.supplierId)
+                  const date = formatDate(i.date)
+                  return (
+                    <tr key={i.id}>
+                      <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{date}</td>
+                      <td className={`${TD} font-medium`}>{supplier?.name ?? t("suppliers.performance.unknown")}</td>
+                      <td className={TD}><span className="ops-pill" data-tone="neutral">{t(`suppliers.performance.types.${i.type}`)}</span></td>
+                      <td className={`${TD} max-w-100 whitespace-pre-wrap`}>{i.note}</td>
+                      <td className={`${TD} text-right`}>
+                        <Button variant="text" size="icon" aria-label={t("suppliers.performance.remove", { date })}
+                          className="text-(--md-error)" onClick={() => deleteInteraction(i.id)}>
+                          <Trash2 />
+                        </Button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
           </div>
+          )}
         </CardContent>
       </Card>
     </div>

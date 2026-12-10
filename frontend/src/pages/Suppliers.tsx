@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo, useCallback } from "react"
+import { useState, useEffect, useMemo, useCallback, type ReactNode } from "react"
+import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { useSupplier } from "@/hooks/useSupplier"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Badge } from "@/components/ui/badge"
-import { Download, Plus } from "lucide-react"
+import { LoaderCircle, Plus, Upload } from "lucide-react"
 import { SupplierForm } from "@/components/SupplierForm"
 import { useToast } from "@/components/ui/use-toast"
 import { Supplier, SupplierFormData } from "@/types/types"
@@ -12,8 +12,20 @@ import { SupplierAnalytics } from "@/components/suppliers/SupplierAnalytics"
 import { SupplierMetrics } from "@/components/suppliers/SupplierMetrics"
 import { SupplierStats, transformSupplier } from "@/components/suppliers/SupplierStats"
 import { ImportSupplierForm } from "@/components/ImportSupplierForm"
+import { OperationsHeading } from "@/components/operations/OperationsUI"
+import { formatDate } from "@/components/achat-vente/format"
+
+function Fact({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
+  return (
+    <div className={wide ? "space-y-1 sm:col-span-2" : "space-y-1"}>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="text-sm font-medium">{children}</dd>
+    </div>
+  )
+}
 
 export default function Suppliers() {
+  const { t } = useTranslation()
   const [analyticsSearch, setAnalyticsSearch] = useState("")
   const [metricsSearch, setMetricsSearch] = useState("")
   const [selectedSupplier, setSelectedSupplier] = useState<string>("all")
@@ -45,8 +57,10 @@ export default function Suppliers() {
   }, [getAllSuppliers])
 
   if (isLoading) return (
-    <div className="flex items-center justify-center h-screen">
-      <div className="text-xl font-medium">Chargement...</div>
+    <div className="ops-page">
+      <p role="status" className="inline-flex items-center gap-2 py-16 text-muted-foreground">
+        <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />{t("suppliers.loading")}
+      </p>
     </div>
   )
 
@@ -70,13 +84,13 @@ export default function Suppliers() {
       if (editingSupplier) {
         const response = await updateSupplier(editingSupplier.id, formData)
         if (response) {
-          toast({ title: "Succès", description: "Fournisseur mis à jour avec succès" })
+          toast({ title: t("suppliers.toast.success"), description: t("suppliers.toast.updated") })
           await loadSuppliers()
         }
       } else {
         const response = await createSupplier(formData)
         if (response) {
-          toast({ title: "Succès", description: "Fournisseur créé avec succès" })
+          toast({ title: t("suppliers.toast.success"), description: t("suppliers.toast.created") })
           await loadSuppliers()
         }
       }
@@ -84,44 +98,29 @@ export default function Suppliers() {
       setEditingSupplier(null)
     } catch (error: unknown) {
       console.error('Erreur:', error)
-      const errorMessage = error instanceof Error ? error.message : "Une erreur est survenue lors de l'opération"
+      const errorMessage = error instanceof Error ? error.message : t("suppliers.toast.genericError")
       toast({
         variant: "destructive",
-        title: "Erreur",
+        title: t("suppliers.toast.error"),
         description: errorMessage,
       })
     }
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Fournisseurs</h1>
-          <p className="text-muted-foreground">Gérez vos relations avec vos fournisseurs</p>
-        </div>
-        <div className="flex gap-2">
-          <Button className="bg-blue-600 hover:bg-blue-700 text-white gap-2" onClick={handleImportSupplier}>
-            <Download className="h-4 w-4" />
-            Importer Fournisseur
-          </Button>
-          <Button onClick={handleCreateSupplier} className="gap-2 text-white bg-bouton hover:bg-bouton-hover">
-            <Plus className="h-4 w-4" />
-            Ajouter un fournisseur
-          </Button>
-        </div>
-      </div>
+    <div className="ops-page">
+      <OperationsHeading title={t("suppliers.title")} description={t("suppliers.description")} actions={<>
+        <Button variant="outlined" onClick={handleImportSupplier}><Upload />{t("suppliers.import")}</Button>
+        <Button onClick={handleCreateSupplier}><Plus />{t("suppliers.create")}</Button>
+      </>} />
 
-      {/* Tabs */}
       <Tabs defaultValue="list" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="list">Liste des fournisseurs</TabsTrigger>
-          <TabsTrigger value="analytics">Analyses et Graphiques</TabsTrigger>
-          <TabsTrigger value="performance">Performance et Intéraction</TabsTrigger>
+        <TabsList aria-label={t("suppliers.tabs.label")} className="ops-tabs grid h-auto w-full grid-cols-3 gap-1 max-sm:[&>button]:text-xs [&>button]:whitespace-normal">
+          <TabsTrigger value="list">{t("suppliers.tabs.list")}</TabsTrigger>
+          <TabsTrigger value="analytics">{t("suppliers.tabs.analytics")}</TabsTrigger>
+          <TabsTrigger value="performance">{t("suppliers.tabs.performance")}</TabsTrigger>
         </TabsList>
 
-        {/* ── Liste ── */}
         <TabsContent value="list">
           <SupplierStats
             suppliers={suppliers}
@@ -132,109 +131,67 @@ export default function Suppliers() {
             onViewSupplier={handleViewSupplier}
             onEditSupplier={handleEditSupplier}
           />
-
-          {/* Dialog Formulaire */}
-          <Dialog open={isFormOpen} onOpenChange={(open) => { setIsFormOpen(open); if (!open) setEditingSupplier(null) }}>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>{editingSupplier ? "Modifier le fournisseur" : "Ajouter un fournisseur"}</DialogTitle>
-                <DialogDescription>Remplissez les informations du fournisseur.</DialogDescription>
-              </DialogHeader>
-              <DialogHeader>
-                <DialogTitle>Détails du Fournisseur</DialogTitle>
-                <DialogDescription>Informations complètes sur le fournisseur.</DialogDescription>
-            </DialogHeader>
-              <SupplierForm
-                supplier={editingSupplier}
-                onSubmit={handleFormSubmit}
-                onCancel={() => { setIsFormOpen(false); setEditingSupplier(null) }}
-              />
-            </DialogContent>
-          </Dialog>
-
-          {/* Dialog Détails */}
-          <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>Détails du Fournisseur</DialogTitle>
-              </DialogHeader>
-              {viewingSupplier && (
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Nom</label>
-                    <p className="text-foreground">{viewingSupplier.name}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Statut</label>
-                    <div className="mt-1">
-                      <Badge variant={viewingSupplier.is_active ? "default" : "secondary"}>
-                        {viewingSupplier.is_active ? "Actif" : "Inactif"}
-                      </Badge>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Email</label>
-                    <p className="text-foreground">{viewingSupplier.email}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Téléphone</label>
-                    <p className="text-foreground">{viewingSupplier.phone}</p>
-                  </div>
-                  <div className="col-span-2">
-                    <label className="text-sm font-medium text-muted-foreground">Adresse</label>
-                    <p className="text-foreground">{viewingSupplier.address}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Délai de livraison</label>
-                    <p className="text-foreground">{viewingSupplier.lead_time ?? 0} jours</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Date de création</label>
-                    <p className="text-foreground">
-                        {viewingSupplier.created_at && viewingSupplier.created_at !== 'undefined'
-                            ? new Date(viewingSupplier.created_at).toLocaleDateString('fr-FR')
-                            : new Date().toLocaleDateString('fr-FR')
-                        }
-                    </p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Quantité minimale</label>
-                    <p className="text-foreground">{(viewingSupplier.min_order_quantity ?? 0).toLocaleString()}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Quantité maximale</label>
-                    <p className="text-foreground">{(viewingSupplier.max_order_quantity ?? 0).toLocaleString()}</p>
-                  </div>
-                  {viewingSupplier.products && viewingSupplier.products.length > 0 && (
-                    <div className="col-span-2">
-                      <label className="text-sm font-medium text-muted-foreground">Produits fournis</label>
-                      <div className="flex flex-wrap gap-2 mt-1">
-                        {viewingSupplier.products.map((p) => (
-                          <Badge key={p.id} variant="outline">
-                            {p.name} {p.unite_mesure ? `(${p.unite_mesure})` : ''}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </DialogContent>
-          </Dialog>
         </TabsContent>
 
-        {/* ── Analyses ── */}
         <TabsContent value="analytics">
           <SupplierAnalytics suppliers={transformedSuppliers} search={analyticsSearch} onSearch={setAnalyticsSearch} />
         </TabsContent>
 
-        {/* ── Performance ── */}
-        <TabsContent value="performance" className="space-y-6">
+        <TabsContent value="performance">
           <SupplierMetrics suppliers={transformedSuppliers} search={metricsSearch} onSearch={setMetricsSearch} />
         </TabsContent>
       </Tabs>
 
-      {/* Modal Import */}
+      <Dialog open={isFormOpen} onOpenChange={(open) => { setIsFormOpen(open); if (!open) setEditingSupplier(null) }}>
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingSupplier ? t("suppliers.form.editTitle") : t("suppliers.form.createTitle")}</DialogTitle>
+            <DialogDescription>{t("suppliers.form.description")}</DialogDescription>
+          </DialogHeader>
+          <SupplierForm
+            supplier={editingSupplier}
+            onSubmit={handleFormSubmit}
+            onCancel={() => { setIsFormOpen(false); setEditingSupplier(null) }}
+          />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isViewOpen} onOpenChange={setIsViewOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{viewingSupplier?.name ?? t("suppliers.detail.title")}</DialogTitle>
+            <DialogDescription>{t("suppliers.detail.title")}</DialogDescription>
+          </DialogHeader>
+          {viewingSupplier && (
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <Fact label={t("suppliers.detail.status")}>
+                <span className="ops-pill" data-tone={viewingSupplier.is_active ? "success" : "neutral"}>
+                  {viewingSupplier.is_active ? t("suppliers.status.active") : t("suppliers.status.inactive")}
+                </span>
+              </Fact>
+              <Fact label={t("suppliers.detail.createdAt")}>{viewingSupplier.created_at ? formatDate(viewingSupplier.created_at) : "—"}</Fact>
+              <Fact label={t("suppliers.detail.email")}>{viewingSupplier.email || "—"}</Fact>
+              <Fact label={t("suppliers.detail.phone")}>{viewingSupplier.phone || "—"}</Fact>
+              <Fact label={t("suppliers.detail.address")} wide>{viewingSupplier.address || "—"}</Fact>
+              <Fact label={t("suppliers.detail.leadTime")}>{t("suppliers.days", { count: viewingSupplier.lead_time ?? 0 })}</Fact>
+              <Fact label={t("suppliers.detail.minOrder")}>{(viewingSupplier.min_order_quantity ?? 0).toLocaleString()}</Fact>
+              <Fact label={t("suppliers.detail.maxOrder")}>{(viewingSupplier.max_order_quantity ?? 0).toLocaleString()}</Fact>
+              {viewingSupplier.products && viewingSupplier.products.length > 0 && (
+                <Fact label={t("suppliers.detail.products")} wide>
+                  <span className="mt-1 flex flex-wrap gap-1.5">
+                    {viewingSupplier.products.map((p) => (
+                      <span key={p.id} className="ops-pill" data-tone="neutral">
+                        {p.name} {p.unite_mesure ? `(${p.unite_mesure})` : ''}
+                      </span>
+                    ))}
+                  </span>
+                </Fact>
+              )}
+            </dl>
+          )}
+        </DialogContent>
+      </Dialog>
+
       {showImportSupplierForm && (
         <ImportSupplierForm
           onClose={handleCloseImportForm}

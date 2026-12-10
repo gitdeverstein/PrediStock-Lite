@@ -163,3 +163,12 @@ test('every theme and accent keeps AA contrast: 4.5:1 for text, 3:1 for controls
   }
   assert.deepEqual(failures, []);
 });
+
+test('accent picker swatches match each accent primary, in light and dark', () => {
+  for (const accent of ['teal', 'blue', 'green', 'purple', 'orange']) {
+    const light = accent === 'teal' ? blocks[':root'] : blocks[`.${accent}`];
+    const dark = accent === 'teal' ? blocks['[data-theme="dark"]'] : blocks[`[data-theme="dark"].${accent}`];
+    assert.equal(blocks[':root'][`swatch-${accent}`], light.primary, `light swatch ${accent}`);
+    assert.equal(blocks['[data-theme="dark"]'][`swatch-${accent}`], dark.primary, `dark swatch ${accent}`);
+  }
+});

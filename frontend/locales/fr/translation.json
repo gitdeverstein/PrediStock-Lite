@@ -1100,5 +1100,172 @@
       "products": "Produits concernés",
       "more": "+{{count}} autres"
     }
+  },
+  "settingsPage": {
+    "title": "Paramètres",
+    "description": "Informations de l’entreprise et préférences d’affichage.",
+    "general": {
+      "title": "Informations système",
+      "description": "Nom affiché dans l’application et sur les documents.",
+      "company": "Nom de l’entreprise",
+      "system": "Nom du système",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "loading": "Chargement des paramètres…",
+      "loadError": "Impossible de charger les paramètres généraux. Rechargez la page pour réessayer.",
+      "saved": "Paramètres généraux enregistrés.",
+      "denied": "Enregistrement refusé. Vérifiez vos droits et réessayez."
+    },
+    "appearance": {
+      "title": "Préférences d’affichage",
+      "description": "Enregistrées dans ce navigateur uniquement.",
+      "accent": "Couleur d’accent",
+      "save": "Appliquer la couleur",
+      "saved": "Préférences d’affichage enregistrées.",
+      "sessionOnly": "Couleur appliquée pour cette session : le stockage du navigateur est indisponible.",
+      "accents": {
+        "teal": "Sarcelle (par défaut)",
+        "blue": "Bleu",
+        "green": "Vert",
+        "purple": "Violet",
+        "orange": "Orange"
+      }
+    }
+  },
+  "suppliers": {
+    "title": "Fournisseurs",
+    "description": "Coordonnées, délais de livraison et suivi des échanges avec vos fournisseurs.",
+    "import": "Importer",
+    "create": "Ajouter un fournisseur",
+    "loading": "Chargement des fournisseurs…",
+    "tabs": {
+      "label": "Vues fournisseurs",
+      "list": "Liste",
+      "analytics": "Analyses",
+      "performance": "Suivi et échanges"
+    },
+    "toast": {
+      "success": "Succès",
+      "updated": "Fournisseur mis à jour.",
+      "created": "Fournisseur créé.",
+      "error": "Erreur",
+      "genericError": "L’opération a échoué. Réessayez."
+    },
+    "form": {
+      "editTitle": "Modifier le fournisseur",
+      "createTitle": "Ajouter un fournisseur",
+      "description": "Renseignez les informations du fournisseur."
+    },
+    "detail": {
+      "title": "Détails du fournisseur",
+      "name": "Nom",
+      "status": "Statut",
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "address": "Adresse",
+      "leadTime": "Délai de livraison",
+      "createdAt": "Créé le",
+      "minOrder": "Quantité minimale",
+      "maxOrder": "Quantité maximale",
+      "products": "Produits fournis"
+    },
+    "days_one": "{{count, number}} jour",
+    "days_other": "{{count, number}} jours",
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif"
+    },
+    "metrics": {
+      "label": "Indicateurs fournisseurs",
+      "total": "Fournisseurs",
+      "totalNote": "Au catalogue",
+      "active": "Actifs",
+      "activeNote": "Commandables",
+      "leadTime": "Délai moyen",
+      "leadTimeNote": "De livraison",
+      "inactive": "Inactifs",
+      "inactiveNote": "Hors commande"
+    },
+    "list": {
+      "search": "Rechercher un fournisseur",
+      "searchPlaceholder": "Nom, e-mail ou téléphone",
+      "statusFilter": "Statut",
+      "productFilter": "Produit fourni",
+      "allStatuses": "Tous les statuts",
+      "allProducts": "Tous les produits",
+      "table": "Fournisseurs",
+      "empty": "Aucun fournisseur trouvé.",
+      "columns": {
+        "name": "Nom",
+        "contact": "Contact",
+        "leadTime": "Délai",
+        "orderRange": "Commande min. – max.",
+        "products": "Produits",
+        "status": "Statut",
+        "createdAt": "Créé le",
+        "actions": "Actions"
+      },
+      "more": "+{{count}}",
+      "view": "Voir {{name}}",
+      "edit": "Modifier {{name}}"
+    },
+    "analytics": {
+      "search": "Rechercher dans les analyses",
+      "searchPlaceholder": "Nom, e-mail ou téléphone",
+      "empty": "Aucun fournisseur ne correspond à votre recherche.",
+      "leadTimeTitle": "Délai de livraison par fournisseur",
+      "leadTimeSeries": "Délai (jours)",
+      "orderRangeTitle": "Quantités de commande par fournisseur",
+      "min": "Minimum",
+      "max": "Maximum"
+    },
+    "performance": {
+      "search": "Rechercher dans le suivi",
+      "searchPlaceholder": "Nom, e-mail ou téléphone",
+      "summaryTitle": "Synthèse par fournisseur",
+      "summaryTable": "Synthèse des fournisseurs",
+      "empty": "Aucun fournisseur ne correspond à votre recherche.",
+      "columns": {
+        "name": "Nom",
+        "leadTime": "Délai",
+        "minOrder": "Commande min.",
+        "maxOrder": "Commande max.",
+        "status": "Statut",
+        "createdAt": "Créé le"
+      },
+      "interactionsTitle": "Échanges avec les fournisseurs",
+      "interactionsDescription": "Notes conservées dans ce navigateur.",
+      "supplier": "Fournisseur",
+      "type": "Type",
+      "note": "Note",
+      "notePlaceholder": "Résumé de l’échange",
+      "add": "Ajouter l’échange",
+      "types": {
+        "call": "Appel",
+        "email": "E-mail",
+        "meeting": "Réunion"
+      },
+      "interactionsTable": "Échanges enregistrés",
+      "noInteractions": "Aucun échange enregistré.",
+      "unknown": "Fournisseur inconnu",
+      "columns2": {
+        "date": "Date",
+        "supplier": "Fournisseur",
+        "type": "Type",
+        "note": "Note",
+        "actions": "Actions"
+      },
+      "remove": "Supprimer l’échange du {{date}}",
+      "toast": {
+        "storageTitle": "Enregistrement impossible",
+        "storage": "Le stockage du navigateur est indisponible : les échanges ne seront pas conservés après fermeture.",
+        "missingTitle": "Informations manquantes",
+        "missing": "Choisissez un fournisseur et saisissez une note.",
+        "addedTitle": "Échange ajouté",
+        "added": "La note est enregistrée.",
+        "removedTitle": "Échange supprimé",
+        "removed": "L’échange a été supprimé."
+      }
+    }
   }
 }

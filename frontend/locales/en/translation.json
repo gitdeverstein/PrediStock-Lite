@@ -1100,5 +1100,172 @@
       "products": "Products involved",
       "more": "+{{count}} more"
     }
+  },
+  "settingsPage": {
+    "title": "Settings",
+    "description": "Company information and display preferences.",
+    "general": {
+      "title": "System information",
+      "description": "Name shown in the application and on documents.",
+      "company": "Company name",
+      "system": "System name",
+      "save": "Save",
+      "saving": "Saving…",
+      "loading": "Loading settings…",
+      "loadError": "Could not load the general settings. Reload the page to try again.",
+      "saved": "General settings saved.",
+      "denied": "Save refused. Check your permissions and try again."
+    },
+    "appearance": {
+      "title": "Display preferences",
+      "description": "Stored in this browser only.",
+      "accent": "Accent colour",
+      "save": "Apply colour",
+      "saved": "Display preferences saved.",
+      "sessionOnly": "Colour applied for this session: browser storage is unavailable.",
+      "accents": {
+        "teal": "Teal (default)",
+        "blue": "Blue",
+        "green": "Green",
+        "purple": "Purple",
+        "orange": "Orange"
+      }
+    }
+  },
+  "suppliers": {
+    "title": "Suppliers",
+    "description": "Contact details, lead times and follow-up with your suppliers.",
+    "import": "Import",
+    "create": "Add supplier",
+    "loading": "Loading suppliers…",
+    "tabs": {
+      "label": "Supplier views",
+      "list": "List",
+      "analytics": "Analytics",
+      "performance": "Follow-up"
+    },
+    "toast": {
+      "success": "Success",
+      "updated": "Supplier updated.",
+      "created": "Supplier created.",
+      "error": "Error",
+      "genericError": "The operation failed. Try again."
+    },
+    "form": {
+      "editTitle": "Edit supplier",
+      "createTitle": "Add supplier",
+      "description": "Fill in the supplier details."
+    },
+    "detail": {
+      "title": "Supplier details",
+      "name": "Name",
+      "status": "Status",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "leadTime": "Lead time",
+      "createdAt": "Created",
+      "minOrder": "Minimum quantity",
+      "maxOrder": "Maximum quantity",
+      "products": "Products supplied"
+    },
+    "days_one": "{{count, number}} day",
+    "days_other": "{{count, number}} days",
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "metrics": {
+      "label": "Supplier indicators",
+      "total": "Suppliers",
+      "totalNote": "In the catalogue",
+      "active": "Active",
+      "activeNote": "Can be ordered from",
+      "leadTime": "Average lead time",
+      "leadTimeNote": "Delivery",
+      "inactive": "Inactive",
+      "inactiveNote": "Not ordering"
+    },
+    "list": {
+      "search": "Search suppliers",
+      "searchPlaceholder": "Name, email or phone",
+      "statusFilter": "Status",
+      "productFilter": "Product supplied",
+      "allStatuses": "All statuses",
+      "allProducts": "All products",
+      "table": "Suppliers",
+      "empty": "No suppliers found.",
+      "columns": {
+        "name": "Name",
+        "contact": "Contact",
+        "leadTime": "Lead time",
+        "orderRange": "Order min. – max.",
+        "products": "Products",
+        "status": "Status",
+        "createdAt": "Created",
+        "actions": "Actions"
+      },
+      "more": "+{{count}}",
+      "view": "View {{name}}",
+      "edit": "Edit {{name}}"
+    },
+    "analytics": {
+      "search": "Search analytics",
+      "searchPlaceholder": "Name, email or phone",
+      "empty": "No suppliers match your search.",
+      "leadTimeTitle": "Lead time per supplier",
+      "leadTimeSeries": "Lead time (days)",
+      "orderRangeTitle": "Order quantities per supplier",
+      "min": "Minimum",
+      "max": "Maximum"
+    },
+    "performance": {
+      "search": "Search follow-up",
+      "searchPlaceholder": "Name, email or phone",
+      "summaryTitle": "Summary per supplier",
+      "summaryTable": "Supplier summary",
+      "empty": "No suppliers match your search.",
+      "columns": {
+        "name": "Name",
+        "leadTime": "Lead time",
+        "minOrder": "Min. order",
+        "maxOrder": "Max. order",
+        "status": "Status",
+        "createdAt": "Created"
+      },
+      "interactionsTitle": "Supplier interactions",
+      "interactionsDescription": "Notes kept in this browser.",
+      "supplier": "Supplier",
+      "type": "Type",
+      "note": "Note",
+      "notePlaceholder": "Summary of the exchange",
+      "add": "Add interaction",
+      "types": {
+        "call": "Call",
+        "email": "Email",
+        "meeting": "Meeting"
+      },
+      "interactionsTable": "Recorded interactions",
+      "noInteractions": "No interactions recorded.",
+      "unknown": "Unknown supplier",
+      "columns2": {
+        "date": "Date",
+        "supplier": "Supplier",
+        "type": "Type",
+        "note": "Note",
+        "actions": "Actions"
+      },
+      "remove": "Delete the interaction of {{date}}",
+      "toast": {
+        "storageTitle": "Could not save",
+        "storage": "Browser storage is unavailable: interactions will not be kept after closing.",
+        "missingTitle": "Missing information",
+        "missing": "Choose a supplier and enter a note.",
+        "addedTitle": "Interaction added",
+        "added": "The note is saved.",
+        "removedTitle": "Interaction deleted",
+        "removed": "The interaction was deleted."
+      }
+    }
   }
 }

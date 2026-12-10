@@ -1,7 +1,7 @@
 import { useMemo } from "react"
-import { Input } from "@/components/ui/input"
+import { useTranslation } from "react-i18next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Search } from "lucide-react"
+import { SearchBar } from "@/components/ui/search-bar"
 import { BarChart } from "@/components/charts/BarChart"
 import type { SupplierLike } from "@/types/suppliers"
 
@@ -12,6 +12,7 @@ interface SupplierAnalyticsProps {
 }
 
 export function SupplierAnalytics({ suppliers, search, onSearch }: SupplierAnalyticsProps) {
+  const { t } = useTranslation()
   const filtered = useMemo(() => {
     const term = search.toLowerCase()
     return suppliers.filter(
@@ -31,33 +32,22 @@ export function SupplierAnalytics({ suppliers, search, onSearch }: SupplierAnaly
 
   return (
     <div className="space-y-6">
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Rechercher des fournisseurs d'analyses..."
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-          className="pl-10"
-        />
-      </div>
+      <SearchBar label={t("suppliers.analytics.search")} placeholder={t("suppliers.analytics.searchPlaceholder")}
+        value={search} onValueChange={onSearch} className="w-full md:w-80" />
 
       {filtered.length === 0 ? (
-        <Card>
-          <CardContent className="py-10 text-center text-muted-foreground">
-            Aucun fournisseur ne correspond à votre recherche.
-          </CardContent>
-        </Card>
+        <p className="ops-surface px-4 py-10 text-center text-muted-foreground">{t("suppliers.analytics.empty")}</p>
       ) : (
-        <>
+        <div className="grid gap-6 xl:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Délai de livraison par fournisseur</CardTitle>
+              <CardTitle>{t("suppliers.analytics.leadTimeTitle")}</CardTitle>
             </CardHeader>
             <CardContent>
               <BarChart
                 data={leadTimeData}
                 xAxisKey="name"
-                bars={[{ key: "leadTime", name: "Lead Time (days)", color: "var(--primary)" }]}
+                bars={[{ key: "leadTime", name: t("suppliers.analytics.leadTimeSeries"), color: "var(--md-primary)" }]}
                 height={320}
               />
             </CardContent>
@@ -65,21 +55,21 @@ export function SupplierAnalytics({ suppliers, search, onSearch }: SupplierAnaly
 
           <Card>
             <CardHeader>
-              <CardTitle>Plage de quantités commandées</CardTitle>
+              <CardTitle>{t("suppliers.analytics.orderRangeTitle")}</CardTitle>
             </CardHeader>
             <CardContent>
               <BarChart
                 data={orderRangeData}
                 xAxisKey="name"
                 bars={[
-                  { key: "minOrderQuantity", name: "Minimum", color: "var(--secondary)" },
-                  { key: "maxOrderQuantity", name: "Maximum", color: "var(--primary)" },
+                  { key: "minOrderQuantity", name: t("suppliers.analytics.min"), color: "var(--md-outline)" },
+                  { key: "maxOrderQuantity", name: t("suppliers.analytics.max"), color: "var(--md-primary)" },
                 ]}
                 height={320}
               />
             </CardContent>
           </Card>
-        </>
+        </div>
       )}
     </div>
   )
