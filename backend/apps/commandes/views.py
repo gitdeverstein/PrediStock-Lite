@@ -3,13 +3,14 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from django.db.models import Sum, Count, Q
+from django.db.models import Sum, Count
 from django.db import transaction
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
 from django_filters.rest_framework import DjangoFilterBackend
 
 from apps.core.views import GenericCRUDViewSet
+from apps.core import access
 from apps.accounts.permissions import IsDocumentOwnerOrAdministrator, is_administrator
 from apps.core.utils import StandardResponse
 from .models import BonCommande, ContenuDans, DonneeVente, ProduitDonneeVente, Remboursement
@@ -28,6 +29,9 @@ class BCViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_class = BCfilter
 
+    def get_queryset(self):
+        return access.visible_purchases(self.request.user).select_related('fournisseur', 'utilisateur')
+
     def perform_create(self, serializer):
         serializer.save(utilisateur=self.request.user)
 
@@ -40,6 +44,9 @@ class ContenuDansViewSet(GenericCRUDViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_class = ContenuDansFilter
 
+    def get_queryset(self):
+        return access.visible_purchase_lines(self.request.user).select_related('produit', 'bon_commande')
+
 
 class DonneeVenteViewSet(viewsets.ModelViewSet):
     queryset = DonneeVente.objects.select_related('utilisateur').all().order_by('-date_vente')
@@ -47,6 +54,9 @@ class DonneeVenteViewSet(viewsets.ModelViewSet):
     permission_classes = [IsDocumentOwnerOrAdministrator]
     filter_backends = [DjangoFilterBackend]
     filterset_class = DonneeVenteFilter
+
+    def get_queryset(self):
+        return access.visible_sales(self.request.user).select_related('utilisateur').order_by('-date_vente')
 
     def perform_create(self, serializer):
         serializer.save(utilisateur=self.request.user)
@@ -92,6 +102,9 @@ class ProduitDonneeVenteViewSet(GenericCRUDViewSet):
     serializer_class = ProduitDonneeVenteSerializer
     permission_classes = [IsDocumentOwnerOrAdministrator]
 
+    def get_queryset(self):
+        return access.visible_sale_lines(self.request.user)
+
 
 class RemboursementViewSet(viewsets.ModelViewSet):
     queryset = Remboursement.objects.all()
@@ -101,13 +114,7 @@ class RemboursementViewSet(viewsets.ModelViewSet):
     filterset_class = RemboursementFilter
 
     def get_queryset(self):
-        qs = super().get_queryset()
-        if is_administrator(self.request.user):
-            return qs
-        return qs.filter(
-            Q(source_type=Remboursement.TypeSource.VENTE, source_id__in=DonneeVente.objects.filter(utilisateur=self.request.user).values('pk')) |
-            Q(source_type=Remboursement.TypeSource.ACHAT, source_id__in=BonCommande.objects.filter(utilisateur=self.request.user).values('pk'))
-        )
+        return access.visible_refunds(self.request.user)
 
     def _check_source(self, serializer):
         obj = serializer.instance
@@ -150,11 +157,11 @@ class PurchaseSalesAnalyticsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        purchase_agg = BonCommande.objects.aggregate(
+        purchase_agg = access.visible_purchases(request.user).aggregate(
             total=Sum('montant_total'),
             count=Count('id')
         )
-        sales_agg = DonneeVente.objects.aggregate(
+        sales_agg = access.visible_sales(request.user).aggregate(
             total=Sum('montant_total'),
             count=Count('id')
         )

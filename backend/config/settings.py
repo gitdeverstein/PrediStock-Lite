@@ -245,6 +245,24 @@ REST_FRAMEWORK = {
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')  # ← doit être 'media', pas la racine
 MEDIA_URL = '/media/'
 
+# ─── Lecture des ventes, achats et remboursements (apps.core.access) ─────
+# shared (défaut) : tout utilisateur connecté lit les documents de l'entreprise ;
+# owner : chacun ne lit que ses documents, l'administrateur voit tout.
+# Dans les deux cas, seuls le propriétaire et l'administrateur modifient ou suppriment.
+DOCUMENT_READ_POLICIES = ('shared', 'owner')
+
+
+def _document_read_policy(value):
+    policy = (value or 'shared').strip().lower()
+    if policy not in DOCUMENT_READ_POLICIES:
+        raise ImproperlyConfigured(
+            f"DOCUMENT_READ_POLICY doit valoir 'shared' ou 'owner' (reçu : {value!r})."
+        )
+    return policy
+
+
+DOCUMENT_READ_POLICY = _document_read_policy(os.getenv('DOCUMENT_READ_POLICY'))
+
 # ─── Sauvegarde hors du PC (apps.core.backup) ─────────────
 # Active sans réglage : le serveur web sauvegarde lui-même toutes les BACKUP_INTERVAL_MINUTES.
 # Destination, par ordre de priorité :

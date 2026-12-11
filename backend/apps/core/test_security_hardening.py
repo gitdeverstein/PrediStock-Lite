@@ -35,6 +35,7 @@ class SecurityHardeningTests(TestCase):
         self.client.force_authenticate(self.admin)
         self.assertEqual(self.client.get(f'/api/forecasting/data-import/{item.pk}/').status_code, 200)
 
+    @override_settings(DOCUMENT_READ_POLICY='owner')
     def test_refund_owner_and_source_reassignment(self):
         sale = DonneeVente.objects.create(utilisateur=self.owner, numero_vente='SEC-OWN')
         other_sale = DonneeVente.objects.create(utilisateur=self.other, numero_vente='SEC-OTHER')
@@ -51,6 +52,21 @@ class SecurityHardeningTests(TestCase):
         self.assertEqual(self.client.patch(f'/api/commandes/remboursements/{refund.pk}/', {'montant': 12}, format='json').status_code, 200)
         self.client.force_authenticate(self.admin)
         self.assertEqual(self.client.get(f'/api/commandes/remboursements/{orphan.pk}/').status_code, 200)
+
+    @override_settings(DOCUMENT_READ_POLICY='shared')
+    def test_shared_refunds_are_readable_but_only_owner_writes(self):
+        sale = DonneeVente.objects.create(utilisateur=self.owner, numero_vente='SEC-SHARED')
+        other_sale = DonneeVente.objects.create(utilisateur=self.other, numero_vente='SEC-SHARED-OTHER')
+        refund = Remboursement.objects.create(source_type='Vente', source_id=sale.pk, montant=10)
+        orphan = Remboursement.objects.create(source_type='Retour', montant=1)
+        self.client.force_authenticate(self.other)
+        self.assertEqual(self.client.get(f'/api/commandes/remboursements/{refund.pk}/').status_code, 200)
+        self.assertEqual(self.client.get(f'/api/commandes/remboursements/{orphan.pk}/').status_code, 200)
+        self.assertEqual(self.client.patch(f'/api/commandes/remboursements/{refund.pk}/', {'montant': 99}, format='json').status_code, 403)
+        self.assertEqual(self.client.post('/api/commandes/remboursements/', {'source_type': 'Vente', 'source_id': sale.pk, 'montant': 1}, format='json').status_code, 403)
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.patch(f'/api/commandes/remboursements/{refund.pk}/', {'source_id': other_sale.pk}, format='json').status_code, 403)
+        self.assertEqual(self.client.patch(f'/api/commandes/remboursements/{refund.pk}/', {'montant': 12}, format='json').status_code, 200)
 
     def test_password_validation(self):
         weak = self.client.post('/api/accounts/register/', {'email': 'weak@example.invalid', 'password': '1', 'temporaryPassword': False}, format='json')

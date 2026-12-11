@@ -400,20 +400,7 @@ class NLPEngine:
             """
             return sql, params
 
-        if intent == "TOP_SALES":
-            return """
-                SELECT
-                    p.name                 AS "Produit",
-                    SUM(pdv.quantite) AS "Quantité vendue",
-                    SUM(pdv.quantite * pdv.prix_unitaire - pdv.remise_applique) AS "Montant des lignes"
-                FROM catalogue_product p
-                JOIN commandes_produitdonneevente pdv ON pdv.produit_id = p.id
-                JOIN commandes_donneevente dv ON dv.id = pdv.donnee_vente_id
-                WHERE dv.status = 'Livré'
-                GROUP BY p.id, p.name
-                ORDER BY SUM(pdv.quantite) DESC, p.id
-                LIMIT 10
-            """, params
+        # TOP_SALES : calculé en ORM par apps.forecasting.chat.top_sales (règles de lecture centrales).
 
         if intent == "RECOMMANDATION":
             return """

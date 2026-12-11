@@ -65,8 +65,12 @@ class ArchitectureTests(TestCase):
 
     def test_all_sql_intents_match_current_schema(self):
         from django.db import connection
+        from apps.forecasting.chat import top_sales
         for intent in NLPEngine.INTENTS:
             with self.subTest(intent=intent):
+                if intent == 'TOP_SALES':  # ORM, via les règles de lecture (apps.core.access)
+                    top_sales(self.user if hasattr(self, 'user') else User.objects.create_user(username='schema-top'))
+                    continue
                 sql, params = NLPEngine.build_sql(intent, '')
                 with connection.cursor() as cursor:
                     cursor.execute(sql, params); cursor.fetchmany(1)
