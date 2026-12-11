@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import predistockLogo from "@/image/predistock.png"
 import { useAuth } from "@/contexts/auth-context"
 import { ADMIN_ROLE } from "@/components/RequireAdmin"
-import { Users, LayoutDashboard, Home, ShieldCheck, Package, TrendingUp, Database, Brain, Bell, Settings, FileText, BarChart3, Package2, AlertTriangle, ChevronDown, Warehouse, ShoppingCart, DollarSign, RotateCcw, LineChart, ArrowLeftRight, type LucideIcon } from "lucide-react";
+import { Users, LayoutDashboard, Home, ShieldCheck, Package, TrendingUp, Database, Brain, Bell, Settings, FileText, BarChart3, Package2, ChevronDown, Warehouse, ShoppingCart, DollarSign, RotateCcw, LineChart, ArrowLeftRight, type LucideIcon } from "lucide-react";
 
 import {
   Sidebar,
@@ -36,7 +36,6 @@ const mainItems: NavItem[] = [
   { label: "stock", url: "/stock", icon: BarChart3 },
   { label: "movements", url: "/product-manager", icon: Warehouse },
   { label: "forecasting", url: "/forecasting", icon: TrendingUp },
-  { label: "alerts", url: "/alerts", icon: AlertTriangle },
 ]
 
 const achatVenteItems: NavItem[] = [

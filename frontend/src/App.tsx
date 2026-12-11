@@ -19,7 +19,6 @@ const AdminUsers = lazy(() => import("@/pages/AdminUsers"));
 const Products = lazy(() => import("@/pages/Products"));
 const Stock = lazy(() => import("@/pages/Stock"));
 const Forecasting = lazy(() => import("@/pages/Forecasting"));
-const Alerts = lazy(() => import("@/pages/Alerts"));
 const DataManagement = lazy(() => import("@/pages/DataManagement"));
 const AIModels = lazy(() => import("@/pages/AIModels"));
 const Reports = lazy(() => import("@/pages/Reports"));
@@ -83,7 +82,8 @@ const AppRoutes = () => {
             <Route path="/products" element={<Products />} />
             <Route path="/stock" element={<Stock />} />
             <Route path="/forecasting" element={<Forecasting />} />
-            <Route path="/alerts" element={<Alerts />} />
+            {/* Les alertes de stock sont calculées dans Stock › Alertes ; l'ancienne page restait vide. */}
+            <Route path="/alerts" element={<Navigate to="/stock?vue=alertes" replace />} />
             <Route path="/data" element={<DataManagement />} />
             <Route path="/models" element={<AIModels />} />
             <Route path="/reports" element={<Reports />} />

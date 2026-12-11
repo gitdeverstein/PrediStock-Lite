@@ -141,13 +141,12 @@
     "items": {
       "dashboard": "Tableau de bord",
       "dashboardMain": "Principal",
-      "dashboardAdmin": "Administrateur",
+      "dashboardAdmin": "Journal d'activités",
       "products": "Produits",
       "suppliers": "Fournisseurs",
       "stock": "Stock",
       "movements": "Entrées et sorties",
       "forecasting": "Prévisions",
-      "alerts": "Alertes",
       "buySell": "Achats & Ventes",
       "purchases": "Achats",
       "sales": "Ventes",
@@ -1648,66 +1647,6 @@
       "priceRequired": "Le prix est requis.",
       "skuRequired": "La référence est requise."
     }
-  },
-  "alertsPage": {
-    "title": "Alertes",
-    "description": "Ruptures, stocks bas et prédictions à traiter.",
-    "metrics": {
-      "label": "Synthèse des alertes",
-      "active": "Actives",
-      "activeNote": "À traiter",
-      "critical": "Critiques",
-      "criticalNote": "Priorité haute ou critique",
-      "resolved": "Résolues",
-      "resolvedNote": "Historique",
-      "predictions": "Prédictions IA",
-      "predictionsNote": "Issues des prévisions"
-    },
-    "filters": {
-      "status": "Filtrer par statut",
-      "all": "Toutes",
-      "active": "Actives",
-      "resolved": "Résolues",
-      "priority": "Priorité",
-      "priorityAll": "Toutes les priorités"
-    },
-    "search": "Rechercher une alerte",
-    "searchPlaceholder": "Produit ou référence",
-    "table": "Alertes",
-    "empty": "Aucune alerte ne correspond.",
-    "loading": "Chargement des alertes…",
-    "loadError": "Impossible de charger les alertes.",
-    "retry": "Réessayer",
-    "columns": {
-      "type": "Type",
-      "product": "Produit",
-      "message": "Message",
-      "priority": "Priorité",
-      "date": "Date",
-      "status": "Statut",
-      "actions": "Actions"
-    },
-    "types": {
-      "stockout": "Rupture",
-      "low_stock": "Stock faible",
-      "overstock": "Surstock",
-      "prediction": "Prédiction"
-    },
-    "priority": {
-      "high": "Haute",
-      "medium": "Moyenne",
-      "low": "Secondaire",
-      "unknown": "Non précisée"
-    },
-    "status": {
-      "active": "Active",
-      "resolved": "Résolue"
-    },
-    "resolve": "Résoudre",
-    "resolveLabel": "Résoudre l'alerte {{product}}",
-    "noAction": "—",
-    "resolved": "Alerte résolue.",
-    "resolveFailed": "L'alerte n'a pas pu être résolue."
   },
   "notificationsPage": {
     "title": "Notifications",

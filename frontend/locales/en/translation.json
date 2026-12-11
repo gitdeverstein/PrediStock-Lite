@@ -141,13 +141,12 @@
     "items": {
       "dashboard": "Dashboard",
       "dashboardMain": "Overview",
-      "dashboardAdmin": "Administrator",
+      "dashboardAdmin": "Activity log",
       "products": "Products",
       "suppliers": "Suppliers",
       "stock": "Stock",
       "movements": "Stock in & out",
       "forecasting": "Forecasts",
-      "alerts": "Alerts",
       "buySell": "Purchasing & sales",
       "purchases": "Purchases",
       "sales": "Sales",
@@ -1648,66 +1647,6 @@
       "priceRequired": "Price is required.",
       "skuRequired": "Reference is required."
     }
-  },
-  "alertsPage": {
-    "title": "Alerts",
-    "description": "Stockouts, low stock and predictions to handle.",
-    "metrics": {
-      "label": "Alert summary",
-      "active": "Active",
-      "activeNote": "To handle",
-      "critical": "Critical",
-      "criticalNote": "High or critical priority",
-      "resolved": "Resolved",
-      "resolvedNote": "History",
-      "predictions": "AI predictions",
-      "predictionsNote": "From forecasts"
-    },
-    "filters": {
-      "status": "Filter by status",
-      "all": "All",
-      "active": "Active",
-      "resolved": "Resolved",
-      "priority": "Priority",
-      "priorityAll": "All priorities"
-    },
-    "search": "Search alerts",
-    "searchPlaceholder": "Product or reference",
-    "table": "Alerts",
-    "empty": "No matching alert.",
-    "loading": "Loading alerts…",
-    "loadError": "Could not load alerts.",
-    "retry": "Retry",
-    "columns": {
-      "type": "Type",
-      "product": "Product",
-      "message": "Message",
-      "priority": "Priority",
-      "date": "Date",
-      "status": "Status",
-      "actions": "Actions"
-    },
-    "types": {
-      "stockout": "Stockout",
-      "low_stock": "Low stock",
-      "overstock": "Overstock",
-      "prediction": "Prediction"
-    },
-    "priority": {
-      "high": "High",
-      "medium": "Medium",
-      "low": "Secondary",
-      "unknown": "Unspecified"
-    },
-    "status": {
-      "active": "Active",
-      "resolved": "Resolved"
-    },
-    "resolve": "Resolve",
-    "resolveLabel": "Resolve alert {{product}}",
-    "noAction": "—",
-    "resolved": "Alert resolved.",
-    "resolveFailed": "The alert could not be resolved."
   },
   "notificationsPage": {
     "title": "Notifications",

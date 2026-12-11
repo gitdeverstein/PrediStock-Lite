@@ -40,7 +40,6 @@ const PILOT_FILES = [
   "src/components/ImportSupplierForm.tsx",
   "src/components/ImportModal.tsx",
   "src/components/FileImportDialog.tsx",
-  "src/pages/Alerts.tsx",
   "src/pages/Notifications.tsx",
   "src/pages/NotFound.tsx",
   "src/pages/ProductDetails.tsx",
@@ -127,10 +126,6 @@ test("template keys resolve for every value they can take", () => {
     ...["admin", "stockManager", "analyst", "user", "guest"].map((key) => `adminUsers.roles.${key}`),
     ...["info", "media", "pricing"].map((key) => `productForm.steps.${key}`),
     ...["valid", "errors", "total"].map((key) => `supplierImport.stats.${key}`),
-    ...["stockout", "low_stock", "overstock", "prediction"].map((key) => `alertsPage.types.${key}`),
-    ...["high", "medium", "low", "unknown"].map((key) => `alertsPage.priority.${key}`),
-    ...["all", "active", "resolved"].map((key) => `alertsPage.filters.${key}`),
-    ...["active", "resolved"].map((key) => `alertsPage.status.${key}`),
     ...["critical", "high", "basic"].map((key) => `notificationsPage.priority.${key}`),
     ...["stock", "alert", "order"].map((key) => `notificationsPage.types.${key}`),
     ...["active", "training", "inactive", "unknown"].map((key) => `aiModels.states.${key}`),
@@ -233,4 +228,10 @@ test("one import dialog serves products and stock movements", () => {
   assert.match(read("src/pages/Products.tsx"), /<ImportModal target="produit"/)
   assert.match(read("src/pages/Stock.tsx"), /<ImportModal\s+target="generer"/)
   assert.match(read("src/App.tsx"), /path="\/product" element=\{<Navigate to="\/products" replace \/>\}/)
+})
+
+test("the empty alerts page is gone: its address leads to Stock › Alertes", () => {
+  assert.ok(!fs.existsSync(path.join(root, "src/pages/Alerts.tsx")))
+  assert.match(read("src/App.tsx"), /path="\/alerts" element=\{<Navigate to="\/stock\?vue=alertes" replace \/>\}/)
+  assert.doesNotMatch(read("src/components/AppSidebar.tsx"), /url: "\/alerts"/)
 })
