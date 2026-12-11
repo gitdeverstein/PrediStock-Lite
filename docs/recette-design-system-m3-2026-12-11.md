@@ -40,8 +40,9 @@ Outils : NVDA avec Chrome ou Firefox sous Windows, et VoiceOver sur iPhone si po
 Page Rapports, en fr puis en en.
 
 - [ ] Générer un rapport de chaque type (stocks, inventaire, utilisateurs, mouvements) dans les trois formats.
-- [ ] **Nom des fichiers** : un rapport Excel s'enregistre bien en `.xlsx` et pas en `.pdf`. Le nom de secours côté frontend se termine en `.pdf` ; le bon nom doit venir de l'en-tête `Content-Disposition` du serveur.
-- [ ] **Contenu** : les données correspondent à l'écran (quantités, montants en Ar, dates). Les accents s'affichent correctement dans Excel, y compris pour le CSV.
+- [ ] **Format Excel : défaut connu, côté backend.** `apps/reports/views.py` ne traite que `csv` à part ; tout autre format, `excel` compris, produit un PDF (`rapport.pdf`), alors que l'historique enregistre `EXCEL`. Constater, puis décider : produire un vrai `.xlsx` côté backend, ou retirer le choix Excel de la page.
+- [ ] **CSV** : le fichier reçoit probablement deux marques UTF-8 (BOM écrite dans le texte, puis encodage `utf-8-sig`). À l'ouverture dans Excel, vérifier que la première cellule ne commence pas par un caractère parasite.
+- [ ] **Contenu** : les données correspondent à l'écran (quantités, montants en Ar, dates). Les accents s'affichent correctement dans Excel.
 - [ ] Le rapport généré apparaît dans la liste de la page sans recharger.
 - [ ] Les noms de fichiers et les libellés produits par le backend restent en français même en interface anglaise (choix assumé).
 
