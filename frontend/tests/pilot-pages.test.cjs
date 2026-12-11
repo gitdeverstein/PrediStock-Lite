@@ -39,7 +39,6 @@ const PILOT_FILES = [
   "src/components/SupplierForm.tsx",
   "src/components/ImportSupplierForm.tsx",
   "src/components/ImportModal.tsx",
-  "src/components/ImportModalGenerer.tsx",
   "src/components/FileImportDialog.tsx",
   "src/pages/Alerts.tsx",
   "src/pages/Notifications.tsx",
@@ -227,4 +226,11 @@ test("detail dialogs carry an accessible description in both locales", () => {
   for (const key of ["purchases", "sales", "refunds"]) {
     for (const lang of ["fr", "en"]) assert.ok(locales[lang][key].detail.description, `${lang}.${key}.detail.description`)
   }
+})
+
+test("one import dialog serves products and stock movements", () => {
+  assert.ok(!fs.existsSync(path.join(root, "src/components/ImportModalGenerer.tsx")))
+  assert.match(read("src/pages/Products.tsx"), /<ImportModal target="produit"/)
+  assert.match(read("src/pages/Stock.tsx"), /<ImportModal\s+target="generer"/)
+  assert.match(read("src/App.tsx"), /path="\/product" element=\{<Navigate to="\/products" replace \/>\}/)
 })

@@ -1491,9 +1491,9 @@
     "movements": {
       "title": "Importer des mouvements de stock",
       "description": "Enregistrez des entrées et sorties de stock à partir d'un fichier.",
-      "success": "Import terminé : les mouvements ont été enregistrés.",
-      "startFailed": "Le traitement du fichier n'a pas pu démarrer."
+      "success": "Import terminé : les mouvements ont été enregistrés."
     },
+    "startFailed": "Le traitement du fichier n'a pas pu démarrer.",
     "successTitle": "Import terminé"
   },
   "supplierForm": {

@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import { Layout } from "@/components/Layout";
 import { RequireAdmin } from "@/components/RequireAdmin";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -92,7 +92,8 @@ const AppRoutes = () => {
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/product/:id" element={<ProductDetails />} />
-            <Route path="/product" element={<Products />} />
+            {/* Ancienne adresse du catalogue, sans lien dans le menu : gardée pour les favoris. */}
+            <Route path="/product" element={<Navigate to="/products" replace />} />
             <Route path="/product-manager" element={<ProductManagerPage />} />
 
             <Route path="/buy-sell/achats" element={<AchatPage />} />

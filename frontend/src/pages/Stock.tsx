@@ -21,7 +21,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { fetchAllPages, normalizeProduct } from "@/lib/pagination"
 import { OperationsHeading, OperationsMetric, StockAlertsMetric } from "@/components/operations/OperationsUI"
 import { useSearchParams } from "react-router-dom"
-import ImportModalGenerer from "@/components/ImportModalGenerer"
+import ImportModal from "@/components/ImportModal"
 import API from '@/lib/api-client'
 
 
@@ -511,10 +511,11 @@ export default function Stock() {
       </Tabs>
 
       {showImportModal && (
-        <ImportModalGenerer
+        <ImportModal
+          target="generer"
           isOpen={showImportModal}
           onClose={() => setShowImportModal(false)}
-          onImport={() => { setShowImportModal(false); void refetch(); void getListePDV(); void fetchStockMouvements() }}
+          onSuccess={() => { void refetch(); void getListePDV(); void fetchStockMouvements() }}
         />
       )}
     </div>

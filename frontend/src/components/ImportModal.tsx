@@ -1,34 +1,28 @@
-import { API_ORIGIN } from "@/lib/api-client";
+import { API_BASE_URL, apiFetch } from "@/lib/api-client";
 import { jobFetch } from "@/services/jobService";
-import { apiFetch } from "@/lib/api-client";
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from '@/components/ui/use-toast'
 import { FileImportDialog } from '@/components/FileImportDialog'
 
-interface ProcessedProduct {
-  id: string
-  name: string
-  category: string
-  price: number
-  stock: number
-  status: string
-  image: string
-  sold: number
-  revenue: number
-}
+/** Table cible côté backend : `produit` (catalogue, page Produits) ou `generer` (mouvements, page Stock). */
+export type ImportTarget = 'produit' | 'generer'
 
 interface ImportModalProps {
+  target: ImportTarget
   isOpen: boolean
   onClose: () => void
-  onImport: (data: ProcessedProduct[]) => void
+  /** Appelé après le dépôt du fichier et le démarrage du traitement. */
   onSuccess?: () => void
 }
 
-const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuccess }) => {
+const ImportModal: React.FC<ImportModalProps> = ({ target, isOpen, onClose, onSuccess }) => {
   const [file, setFile] = useState<File | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const { t } = useTranslation()
+  const copy = target === 'produit'
+    ? { title: t('imports.products.title'), description: t('imports.products.description'), success: t('imports.products.success') }
+    : { title: t('imports.movements.title'), description: t('imports.movements.description'), success: t('imports.movements.success') }
 
   const handleClose = () => {
     setFile(null)
@@ -43,38 +37,25 @@ const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuccess })
       const formData = new FormData()
       formData.append('file_uploaded', file)
       formData.append('name', `${file.name}_${Date.now()}`)
-      formData.append('target_table', 'produit')
+      formData.append('target_table', target)
       formData.append('update_table', 'false')
 
-      const token = localStorage.getItem('token')
-      
-      const response = await apiFetch(`${API_ORIGIN}/api/forecasting/data-import/`, {
-        method: 'POST',
-        body: formData,
-        headers: { 'Authorization': `Bearer ${token}` }
-      })
-
+      const response = await apiFetch(`${API_BASE_URL}/forecasting/data-import/`, { method: 'POST', body: formData })
       if (!response.ok) {
         const errorData = await response.json()
-        const message = errorData.file_uploaded?.[0] || errorData.detail || t('ui.fileImport.genericError')
-        throw new Error(message)
+        throw new Error(errorData.file_uploaded?.[0] || errorData.detail || t('ui.fileImport.genericError'))
       }
 
       const result = await response.json()
-
-      const etlResponse = await jobFetch(`${API_ORIGIN}/api/forecasting/execution-pipeline/run-etl/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+      const execution = await jobFetch(`${API_BASE_URL}/forecasting/execution-pipeline/run-etl/`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ data_id: result.id })
       })
-      await etlResponse.json()
+      if (!execution.ok) throw new Error(t('imports.startFailed'))
 
-      toast({ title: t('imports.successTitle'), description: t('imports.products.success') })
+      toast({ title: t('imports.successTitle'), description: copy.success })
       handleClose()
-      onSuccess?.()  // ← ici, à l'intérieur du composant
+      onSuccess?.()
     } catch (error) {
       console.error('Erreur lors de l\'import:', error)
       toast({
@@ -90,8 +71,8 @@ const ImportModal: React.FC<ImportModalProps> = ({ isOpen, onClose, onSuccess })
   return (
     <FileImportDialog
       open={isOpen}
-      title={t('imports.products.title')}
-      description={t('imports.products.description')}
+      title={copy.title}
+      description={copy.description}
       file={file}
       loading={isLoading}
       onFileChange={setFile}

@@ -1491,9 +1491,9 @@
     "movements": {
       "title": "Import stock movements",
       "description": "Record stock entries and exits from a file.",
-      "success": "Import complete: the movements have been recorded.",
-      "startFailed": "File processing could not start."
+      "success": "Import complete: the movements have been recorded."
     },
+    "startFailed": "File processing could not start.",
     "successTitle": "Import complete"
   },
   "supplierForm": {

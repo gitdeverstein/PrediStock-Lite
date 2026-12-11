@@ -542,7 +542,7 @@ export default function Products() {
       )}
       <CategoriesDialog open={showCategories} onOpenChange={setShowCategories} onCreate={handleAddCategory} onEdit={handleEditCategory} />
       {showCategoryForm && <CategoryForm key={editingCategory?.id || "new"} onClose={handleCloseCategoryForm} onSubmit={handleSubmitCategory} initialData={editingCategory} />}
-      {showImportModal && <ImportModal isOpen={showImportModal} onClose={() => setShowImportModal(false)} onImport={() => setShowImportModal(false)} onSuccess={() => refetch()} />}
+      {showImportModal && <ImportModal target="produit" isOpen={showImportModal} onClose={() => setShowImportModal(false)} onSuccess={() => void refetch()} />}
 
       <Dialog open={showUploadModal} onOpenChange={setShowUploadModal}>
         <DialogContent>
