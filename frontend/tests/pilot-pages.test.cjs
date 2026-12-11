@@ -242,3 +242,14 @@ test("the company name saved in Settings shows under the brand at once", () => {
   assert.match(sidebar, /\{brandSubtitle\}/)
   assert.match(read("src/pages/Settings.tsx"), /queryClient\.setQueryData\(SYSTEM_SETTINGS_KEY, data\)/)
 })
+
+test("notifications: mark all as read, and the bell follows the page", () => {
+  const page = read("src/pages/Notifications.tsx")
+  assert.match(page, /\$\{NOTIFICATIONS_URL\}tout_marquer_lu\//)
+  assert.match(page, /announceUnreadNotifications\(unreadCount\)/)
+  assert.match(read("src/components/Header.tsx"), /onUnreadNotifications\(/)
+  for (const lang of ["fr", "en"]) {
+    assert.equal(locales[lang].nav.items.dashboardAdmin, locales[lang].activityPage.title, `${lang}: menu label matches the page title`)
+    assert.notEqual(locales[lang].activityPage.journal, locales[lang].activityPage.title, `${lang}: section heading differs from the page title`)
+  }
+})

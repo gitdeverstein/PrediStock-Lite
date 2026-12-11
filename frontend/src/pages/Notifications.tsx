@@ -2,7 +2,7 @@ import { API_ORIGIN } from "@/lib/api-client";
 import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useCallback, useRef } from "react"
 import { useTranslation } from "react-i18next"
-import { Check, RefreshCcw, Trash2 } from "lucide-react"
+import { Check, CheckCheck, RefreshCcw, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import "@/operations.css"
 import { Button } from "@/components/ui/button"
@@ -11,6 +11,7 @@ import { SegmentFilter } from "@/components/achat-vente/LedgerUI"
 import { formatDateTime } from "@/components/achat-vente/format"
 import DeleteConfirmationModal from "@/components/DeleteConfirmationModal"
 import { Notification } from "@/types/notification"
+import { announceUnreadNotifications } from "@/lib/notification-events"
 
 // Les notifications sont une ressource du routeur DRF `notifications` : `/api/notifications/` n'en est que la racine.
 const NOTIFICATIONS_URL = `${API_ORIGIN}/api/notifications/notifications/`
@@ -44,6 +45,7 @@ export default function Notifications() {
   const [isLoading, setIsLoading] = useState(true)
   const [isError, setIsError] = useState(false)
   const [toDelete, setToDelete] = useState<Notification | null>(null)
+  const [markingAll, setMarkingAll] = useState(false)
   const isMounted = useRef(true)
   const isFirstLoad = useRef(true)
   const prevCriticalIds = useRef<Set<string>>(new Set())
@@ -159,6 +161,24 @@ export default function Notifications() {
     }
   }
 
+  const handleMarkAllAsRead = async () => {
+    setMarkingAll(true)
+    try {
+      const response = await apiFetch(`${NOTIFICATIONS_URL}tout_marquer_lu/`, { method: "POST" })
+      if (response.ok) {
+        setNotifications(prev => prev.map(n => ({ ...n, status: "lu" })))
+        toast.success(t("notificationsPage.markedAllRead"))
+      } else {
+        toast.error(t("notificationsPage.failed"))
+      }
+    } catch (err) {
+      console.error("Error marking all notifications as read", err)
+      toast.error(t("notificationsPage.failed"))
+    } finally {
+      setMarkingAll(false)
+    }
+  }
+
   useEffect(() => {
     fetchNotifications()
     const interval = setInterval(fetchNotifications, 30000) // Poll every 30 seconds
@@ -167,6 +187,9 @@ export default function Notifications() {
 
   const filteredNotifications = filter === "all" ? notifications : notifications.filter(n => n.status === "non lu")
   const unreadCount = notifications.filter(n => n.status === "non lu").length
+  useEffect(() => {
+    if (!isLoading && !isError) announceUnreadNotifications(unreadCount)
+  }, [unreadCount, isLoading, isError])
   const filterOptions = [
     { value: "all" as const, label: t("notificationsPage.filters.all") },
     { value: "unread" as const, label: `${t("notificationsPage.filters.unread")} (${unreadCount})` },
@@ -174,7 +197,11 @@ export default function Notifications() {
 
   return (
     <div className="ops-page space-y-6">
-      <OperationsHeading title={t("notificationsPage.title")} description={t("notificationsPage.description")} />
+      <OperationsHeading title={t("notificationsPage.title")} description={t("notificationsPage.description")} actions={
+        <Button variant="outlined" onClick={() => { void handleMarkAllAsRead() }} disabled={markingAll || unreadCount === 0}>
+          <CheckCheck aria-hidden="true" />{t("notificationsPage.markAllRead")}
+        </Button>
+      } />
 
       <SegmentFilter value={filter} onChange={setFilter} label={t("notificationsPage.filters.label")} options={filterOptions} />
 

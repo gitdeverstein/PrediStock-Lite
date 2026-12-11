@@ -1689,6 +1689,8 @@
     "delete": "Supprimer",
     "deleteLabel": "Supprimer « {{title}} »",
     "markedRead": "Notification marquée comme lue.",
+    "markAllRead": "Tout marquer comme lu",
+    "markedAllRead": "Toutes les notifications sont marquées comme lues.",
     "deleted": "Notification supprimée.",
     "failed": "Une erreur est survenue.",
     "criticalToast": "Alerte critique : {{title}}"
@@ -1783,7 +1785,7 @@
     "cancel": "Annuler"
   },
   "activityPage": {
-    "title": "Surveillance des activités",
+    "title": "Journal d'activités",
     "description": "Suivez les actions réalisées dans l'application.",
     "refresh": "Actualiser",
     "exportAll": "Exporter le journal",
@@ -1804,7 +1806,7 @@
     },
     "search": "Rechercher une activité",
     "searchPlaceholder": "Action, détails ou auteur…",
-    "journal": "Journal d'activités",
+    "journal": "Activités enregistrées",
     "found_one": "{{count}} activité trouvée",
     "found_other": "{{count}} activités trouvées",
     "table": "Journal des activités",

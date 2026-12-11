@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next"
 import { useAuth } from "@/contexts/auth-context"
 import { useTheme } from "@/hooks/useTheme"
 import { availablePreferences, parseThemePreference } from "@/lib/theme"
+import { onUnreadNotifications } from "@/lib/notification-events"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
@@ -76,7 +77,8 @@ export function Header({ children }: { children?: ReactNode }) {
       finally { if (!stopped) timer = setTimeout(refresh, 30000); }
     };
     void refresh();
-    return () => { stopped = true; controller.abort(); clearTimeout(timer); };
+    const unsubscribe = onUnreadNotifications((count) => { if (!stopped) setUnreadCount(count); });
+    return () => { stopped = true; controller.abort(); clearTimeout(timer); unsubscribe(); };
   }, [user]);
   return (
     <header className="ops-topbar sticky top-0 z-30 w-full border-b">
