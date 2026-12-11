@@ -313,6 +313,10 @@ CHAT_LLM_MODEL = _chat_llm_model(os.getenv('CHAT_LLM_MODEL'))
 CHAT_LLM_TIMEOUT = _chat_llm_timeout(os.getenv('CHAT_LLM_TIMEOUT'))
 CHAT_LLM_DAILY_LIMIT = _chat_llm_daily_limit(os.getenv('CHAT_LLM_DAILY_LIMIT'))
 
+# Clé de chiffrement (Fernet) de la clé API saisie dans le site. Variable dédiée, jamais dérivée de SECRET_KEY.
+# Sans elle, la saisie d'une clé dans le site est refusée ; les variables d'environnement actuelles continuent de marcher.
+LLM_CONFIG_ENCRYPTION_KEY = os.getenv('LLM_CONFIG_ENCRYPTION_KEY', '').strip()
+
 # ─── Sauvegarde hors du PC (apps.core.backup) ─────────────
 # Active sans réglage : le serveur web sauvegarde lui-même toutes les BACKUP_INTERVAL_MINUTES.
 # Destination, par ordre de priorité :
