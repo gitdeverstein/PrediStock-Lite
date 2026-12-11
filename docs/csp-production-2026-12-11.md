@@ -49,9 +49,11 @@ Test en mode **bloquant** (`Content-Security-Policy`), `dist` servi par `vite pr
 
 Vérifié ensuite, toujours en mode bloquant : photo produit servie par l'API (chargée), téléchargement d'un PDF (`%PDF-1`) et d'un CSV (une seule BOM), graphiques de Prévisions, Analyse et du tableau de bord rendus avec données, chat (précision de produit, tableau défilant au clavier). Aucune autre violation que le `eval` de Zod.
 
+Contrôle croisé **Chromium, Firefox et WebKit** (CSP bloquante, 1440 px clair en français et 390 px sombre en anglais, 11 pages, chat avec tableau et précision de produit) : aucun débordement horizontal, aucun contrôle sans nom, un seul `h1` par page, thème et police Plus Jakarta Sans corrects. Seule violation, dans les trois : le `eval` de Zod (Firefox l'affiche en plus comme erreur JavaScript dans sa console, sans effet).
+
 ## Ce qui n'a pas été vérifié
 
 - Un vrai serveur de production, un vrai domaine HTTPS et une vraie origine d'API (le test utilisait `localhost`).
 - L'import Excel avec un vrai fichier (le lecteur est chargé à la demande depuis `'self'`, non exercé sous CSP) ; les PDF de l'historique s'ouvrent sur l'origine de l'API (hors de cette politique).
-- Safari et Firefox.
+- Safari réel (iPhone, macOS) : WebKit de Playwright et Firefox ont été vérifiés (voir plus bas), pas Safari lui-même.
 - Si un proxy ou une extension ajoute déjà un en-tête CSP, les deux s'appliquent (le plus strict l'emporte).

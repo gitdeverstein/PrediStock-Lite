@@ -63,4 +63,5 @@ Au démarrage direct en anglais, `i18n.resolvedLanguage` restait à `fr` (paquet
 - **Défaut trouvé et corrigé** (`3832563`) : « stock du riz » renvoyait les 29 produits quand le produit s'appelle « Riz Makalioka premium sac de cinquante kilogrammes ». Le nom n'était retenu que si la moitié de ses mots figurait dans le message. Un produit est maintenant retenu si le message cite exactement un mot qui le distingue (3 lettres ou plus, hors vocabulaire courant, présent dans au plus 3 noms) ; deux produits en « riz » déclenchent une question de précision. Tests : 3 nouveaux (ils échouent sur l'ancien code), 465 tests backend OK.
 - **Précision de produit dans le navigateur** : deux boutons, le clic répond avec la ligne du produit choisi.
 - **Clavier** : la zone du tableau reçoit le focus et défile aux flèches (0 → 57 px).
-- **Toujours non vérifié** : lecteur d'écran, Safari, Firefox, appareil tactile, réponse réelle de Gemini, serveur de production.
+- **Navigateurs** : Chromium, Firefox et WebKit (moteur de Safari, version Playwright) donnent le même résultat sur 11 pages et le chat (tableau, précision de produit), en clair et en sombre, à 1440 et 390 px.
+- **Toujours non vérifié** : lecteur d'écran, Safari réel, appareil tactile réel, réponse réelle de Gemini, serveur de production.
