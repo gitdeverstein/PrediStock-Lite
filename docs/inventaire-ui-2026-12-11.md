@@ -168,3 +168,14 @@ Chaque lot est un commit séparé. Retour arrière : `git revert <commit>`.
 - L'effet d'un bouton est détecté automatiquement. Un téléchargement local ou un champ qui devient modifiable passe pour « sans effet » : chaque cas de ce type a été revérifié dans le code (exports, profil).
 - La recherche d'exports TypeScript inutilisés à l'intérieur des fichiers vivants n'a pas été faite de façon exhaustive.
 - Les actions destructrices, l'entraînement des modèles et l'OCR n'ont pas été cliqués.
+
+## 6. Avancement (11 décembre 2026)
+
+| Lot | Commit | Contenu |
+|---|---|---|
+| 1 | `3e1ab11` | 9 composants `ui/*` et 21 dépendances inutilisées retirés. |
+| 3 | `f94c625` | Notifications et cloche réparées ; « — » pour une durée inconnue ; libellé Prévisions ; descriptions des fenêtres de détail. Le bloc Paramètres attend la question 3. |
+| 2 | `4752319` | Une seule fenêtre d'import (produits, mouvements) ; `/product` redirige vers `/products`. |
+| 4 | `bf76761` | Q1 : `/alerts` redirige vers Stock › Alertes (page, menu et `alertService` retirés, backend inchangé). Q2 : assistant gardé. Q4 : menu « Journal d'activités ». Q5 : `ActivityReport.jsx` et `@react-pdf/renderer` supprimés. |
+
+Toujours en attente : question 3 (nom de l'entreprise et du système) et question 6 (routes backend non appelées ; sans réponse, elles restent).
