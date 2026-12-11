@@ -188,13 +188,13 @@
     --md-brand-ink: hsl(164 42% 74%);
     --md-brand-ink-container: hsl(174 28% 19%);
 
-    --md-nav-surface: hsl(180 16% 6%);
+    --md-nav-surface: hsl(176 34% 11%);
     --md-nav-on-surface: hsl(166 16% 88%);
-    --md-nav-active: hsl(176 22% 15%);
+    --md-nav-active: hsl(176 36% 21%);
     --md-nav-on-active: hsl(167 30% 96%);
-    --md-nav-outline: hsl(176 12% 17%);
+    --md-nav-outline: hsl(176 24% 24%);
     --md-nav-focus: hsl(166 60% 65%);
-    --md-nav-label: hsl(165 10% 64%);
+    --md-nav-label: hsl(176 20% 72%);
 
     --md-error: hsl(0 80% 72%);
     --md-on-error: hsl(0 70% 14%);
@@ -227,13 +227,13 @@
     --md-focus-ring: hsl(214 85% 70%);
     --md-brand-ink: hsl(214 70% 80%);
     --md-brand-ink-container: hsl(217 35% 20%);
-    --md-nav-surface: hsl(220 20% 7%);
+    --md-nav-surface: hsl(220 34% 11%);
     --md-nav-on-surface: hsl(216 16% 88%);
-    --md-nav-active: hsl(218 24% 16%);
+    --md-nav-active: hsl(220 36% 21%);
     --md-nav-on-active: hsl(216 30% 96%);
-    --md-nav-outline: hsl(218 14% 18%);
+    --md-nav-outline: hsl(220 24% 24%);
     --md-nav-focus: hsl(214 85% 72%);
-    --md-nav-label: hsl(216 12% 65%);
+    --md-nav-label: hsl(220 20% 72%);
   }
   [data-theme="dark"].green {
     --md-primary: hsl(150 45% 60%);
@@ -243,13 +243,13 @@
     --md-focus-ring: hsl(150 50% 60%);
     --md-brand-ink: hsl(148 40% 74%);
     --md-brand-ink-container: hsl(152 28% 18%);
-    --md-nav-surface: hsl(155 16% 6%);
+    --md-nav-surface: hsl(155 34% 11%);
     --md-nav-on-surface: hsl(150 16% 88%);
-    --md-nav-active: hsl(154 22% 15%);
+    --md-nav-active: hsl(155 36% 21%);
     --md-nav-on-active: hsl(150 30% 96%);
-    --md-nav-outline: hsl(154 12% 17%);
+    --md-nav-outline: hsl(155 24% 24%);
     --md-nav-focus: hsl(148 55% 65%);
-    --md-nav-label: hsl(150 10% 64%);
+    --md-nav-label: hsl(155 20% 72%);
   }
   [data-theme="dark"].purple {
     --md-primary: hsl(262 75% 78%);
@@ -259,13 +259,13 @@
     --md-focus-ring: hsl(262 75% 76%);
     --md-brand-ink: hsl(262 60% 84%);
     --md-brand-ink-container: hsl(263 28% 22%);
-    --md-nav-surface: hsl(262 18% 8%);
+    --md-nav-surface: hsl(262 34% 11%);
     --md-nav-on-surface: hsl(262 16% 89%);
-    --md-nav-active: hsl(262 22% 17%);
+    --md-nav-active: hsl(262 36% 21%);
     --md-nav-on-active: hsl(262 30% 96%);
-    --md-nav-outline: hsl(262 12% 19%);
+    --md-nav-outline: hsl(262 24% 24%);
     --md-nav-focus: hsl(262 75% 78%);
-    --md-nav-label: hsl(262 10% 66%);
+    --md-nav-label: hsl(262 20% 72%);
   }
   [data-theme="dark"].orange {
     --md-primary: hsl(28 85% 66%);
@@ -275,12 +275,12 @@
     --md-focus-ring: hsl(28 85% 64%);
     --md-brand-ink: hsl(30 75% 78%);
     --md-brand-ink-container: hsl(25 32% 19%);
-    --md-nav-surface: hsl(22 16% 7%);
+    --md-nav-surface: hsl(22 34% 11%);
     --md-nav-on-surface: hsl(25 16% 89%);
-    --md-nav-active: hsl(22 20% 16%);
+    --md-nav-active: hsl(22 36% 21%);
     --md-nav-on-active: hsl(25 30% 96%);
-    --md-nav-outline: hsl(22 12% 18%);
+    --md-nav-outline: hsl(22 24% 24%);
     --md-nav-focus: hsl(28 85% 66%);
-    --md-nav-label: hsl(25 10% 65%);
+    --md-nav-label: hsl(22 20% 72%);
   }
 }
