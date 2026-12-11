@@ -44,7 +44,7 @@ def levenshtein(a, b, limit=3):
     return previous[-1]
 
 
-def _close(word, candidate):
+def close(word, candidate):
     if word == candidate:
         return True
     if len(candidate) < 4 or len(word) < 4:
@@ -77,8 +77,10 @@ class Match:
     used: frozenset = field(default_factory=frozenset)
 
 
-def match_names(text, entries):
-    """Noms reconnus dans le texte, du plus sûr au moins sûr. `text` est la forme de base du message."""
+def match_names(text, entries, close_map=None):
+    """Noms reconnus dans le texte, du plus sûr au moins sûr. `text` est la forme de base du message.
+    `close_map` (mot du message → mots de noms proches), s'il est fourni, évite de recalculer les distances."""
+    is_close = (lambda w, name_word: name_word in close_map.get(w, ())) if close_map is not None else close
     padded = f' {text} '
     words = text.split()
     word_set = set(words)
@@ -90,12 +92,16 @@ def match_names(text, entries):
                 matches.append(Match(entry, 2.0 + len(entry.form) / 100, True, used))
                 consumed |= used
     full_pks = {(m.entry.kind, m.entry.pk) for m in matches}
+    free = [w for w in words if w not in consumed]
+    first_close = {}  # mot de nom → premier mot libre du message qui lui est proche (calculé une fois)
     for entry in entries:
         if (entry.kind, entry.pk) in full_pks:
             continue
         hit, exact = set(), 0
         for name_word in entry.words:
-            found = next((w for w in words if w not in consumed and _close(w, name_word)), None)
+            if name_word not in first_close:
+                first_close[name_word] = next((w for w in free if is_close(w, name_word)), None)
+            found = first_close[name_word]
             if found:
                 hit.add(found)
                 exact += found == name_word

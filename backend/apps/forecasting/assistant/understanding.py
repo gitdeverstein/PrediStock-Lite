@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from . import context, intents
 from .entities import (
     best,
+    close,
     extract_count,
     extract_movement,
     extract_order,
@@ -25,11 +26,56 @@ COMPETING_RATIO = 0.9
 KIND_BONUS = {'product': 'STOCK', 'supplier': 'SUPPLIER', 'category': 'PRODUCTS'}
 
 
+def _bigrams(word):
+    return {word[i:i + 2] for i in range(len(word) - 1)}
+
+
 class NameIndex:
-    """Noms de produits, fournisseurs et catégories, sous forme comparable."""
+    """Noms de produits, fournisseurs et catégories, sous forme comparable, avec une présélection :
+    seuls les noms dont un mot est identique ou proche d'un mot du message sont comparés en détail.
+
+    Un mot à au plus MAX_TYPOS fautes d'un mot du message en partage au moins (paires distinctes − 2 × MAX_TYPOS)
+    paires de lettres consécutives : ce seuil ne peut écarter aucun nom que la comparaison détaillée retiendrait.
+    """
+    MAX_TYPOS = 2
 
     def __init__(self, entries):
         self.entries = list(entries)
+        self.by_word = {}      # mot d'un nom → positions des noms qui le contiennent
+        self.by_bigram = {}    # paire de lettres → mots de noms qui la contiennent
+        for position, entry in enumerate(self.entries):
+            for word in set(entry.words):
+                self.by_word.setdefault(word, []).append(position)
+        for word in self.by_word:
+            for gram in _bigrams(word):
+                self.by_bigram.setdefault(gram, set()).add(word)
+        self._positions = {(entry.kind, entry.pk): entry for entry in self.entries}
+
+    def close_words(self, word):
+        """Mots de noms identiques à `word` ou assez proches pour une faute de frappe."""
+        found = {word} if word in self.by_word else set()
+        if len(word) < 4:
+            return found
+        grams = _bigrams(word)
+        needed = max(1, len(grams) - 2 * self.MAX_TYPOS)
+        shared = {}
+        for gram in grams:
+            for candidate in self.by_bigram.get(gram, ()):
+                shared[candidate] = shared.get(candidate, 0) + 1
+        found.update(candidate for candidate, count in shared.items()
+                     if count >= needed and abs(len(candidate) - len(word)) <= self.MAX_TYPOS and close(word, candidate))
+        return found
+
+    def candidates(self, text):
+        """(noms susceptibles d'être cités dans `text`, dans l'ordre de l'index ; mot du message → mots de noms proches).
+
+        La distance d'édition n'est calculée qu'une fois par mot distinct du vocabulaire présélectionné."""
+        positions, close_map = set(), {}
+        for word in set(text.split()):
+            close_map[word] = self.close_words(word)
+            for name_word in close_map[word]:
+                positions.update(self.by_word[name_word])
+        return [self.entries[position] for position in sorted(positions)], close_map
 
     @classmethod
     def from_names(cls, names):
@@ -48,7 +94,8 @@ class NameIndex:
         return cls(entries)
 
     def name_of(self, kind, pk):
-        return next((e.name for e in self.entries if e.kind == kind and e.pk == pk), None)
+        entry = self._positions.get((kind, pk))
+        return entry.name if entry else None
 
 
 @dataclass
@@ -71,7 +118,8 @@ class Understanding:
 def analyse(message, index):
     """Lecture d'un message seul : (classement des intentions, entités, ids, ambiguïtés, texte normalisé)."""
     text = normalize(message)
-    matches = match_names(basic(message), index.entries)
+    base = basic(message)
+    matches = match_names(base, *index.candidates(base))
     entities, ids, ambiguous = {}, {}, {}
     for kind in ('product', 'supplier', 'category'):
         top, ties = best(matches, kind)
