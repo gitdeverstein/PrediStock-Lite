@@ -9,6 +9,7 @@ Cette note liste ce que les tests automatiques et les parcours scriptés n'ont p
 Pour situer la recette, voici ce qui est couvert :
 
 - `npm run validate` : 64 tests (contrats, clés de traduction fr/en, pages pilotes, thème), vérification des types et build.
+- ESLint : 0 erreur, 0 avertissement.
 - 354 tests backend.
 - Parcours navigateur sur le vrai backend : 22 pages × fr/en × 1440/390 px × clair/sombre. Aucun débordement, aucun contrôle sans nom accessible, aucune erreur JavaScript.
 - Création et modification : catégorie, fournisseur, produit.
@@ -86,4 +87,3 @@ Ce parcours n'a pas pu être scripté, car les lignes d'inventaire ne sont cré�
 
 - Les symboles d'unités sont des données de la base : en anglais on lit par exemple « Gigabyte (Go) ». Passer à GB/TB demanderait une migration backend.
 - Les messages renvoyés par le backend restent en français.
-- Un avertissement ESLint subsiste dans `contexts/AuthContext.tsx`. Le corriger demande de modifier un contexte, hors périmètre de la migration.
