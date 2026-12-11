@@ -1,0 +1,48 @@
+# Rapport final : moteur de chat local (2026-12-11)
+
+Lots 0 et (a) à (f), branche `feat/design-system-m3`. Dernier commit : `95bb9a4`.
+
+## Ce qui existe
+
+- **Le chat répond sans clé API.** Un moteur local (`backend/apps/forecasting/assistant/`) comprend 20 intentions en français et en anglais. Il interroge la base en lecture seule et répond par un texte, un tableau, des suggestions et un lien.
+- **L'accès aux données est centralisé** dans `apps/core/access.py` : le chat ne montre jamais plus que l'API au même utilisateur. `DOCUMENT_READ_POLICY` vaut `shared` par défaut et peut passer à `owner`.
+- **Débit limité** : 30 requêtes par minute (throttle `chat`).
+- **L'IA est un dernier recours, désactivée par défaut** (`CHAT_LLM_ENABLED=False`). Elle reçoit la question (500 caractères au plus) et la liste des intentions, jamais de données. Le moteur local valide puis exécute sa proposition. Plafond : 20 appels par jour.
+- **Aucune dépendance ajoutée.**
+- **Frontend (lot f)** : tableau accessible, boutons de suggestion et de précision (actifs sur le dernier message seulement), lien vers la page concernée, source et date.
+
+## Résultats mesurés
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Intentions sur des questions jamais vues (avant réglage) | 17,5 à 35 % (ancien moteur) | 72,5 à 77,5 % |
+| Corpus de 235 questions | n/a | 99,6 % d'intentions, 100 % d'entités |
+| Temps, 5 029 produits | n/a | médiane 5 ms, pire 43 ms |
+| Temps, 10 029 produits | n/a | médiane 9,4 ms, pire 107 ms |
+
+- Requêtes SQL par réponse : de 0 à 3.
+- Premier appel à froid : 1,9 à 3,2 s (chargement du code).
+- Tests backend : 462 OK (lot e). Tests frontend : 91 OK (lot f). ESLint : 0 erreur, 1 avertissement (`BackupCard.tsx`, hors chat).
+
+## Ce qui n'est pas atteint ou pas couvert
+
+- **L'objectif de 90 % n'est pas atteint** sur les tournures inédites (72,5 à 77,5 %). Le corpus de 235 questions mesure la non-régression, pas la généralisation, car les règles ont été écrites en le lisant. Erreur connue : « chez qui on achète le coca-cola ? ».
+- Mouvements de stock et prévisions restent partagés même en mode `owner` (décision documentée).
+- Le plafond IA est compté par processus ; il n'est partagé que si `CACHES` l'est.
+- Si l'IA est activée, le texte tapé par l'utilisateur part chez le fournisseur (Gemini).
+
+## Non vérifié
+
+- Le format réel de la réponse Gemini (aucun appel réseau réel).
+- Les réponses sur alertes, ventes livrées et remboursements non réglés : vues vides sur la copie de la base, chiffres confirmés seulement par des tests sur données fictives.
+- Les précisions de produits ambigus dans le navigateur (aucun cas dans la copie).
+- Un lecteur d'écran réel, Safari, un appareil tactile, le défilement au clavier de la zone du tableau.
+
+## Défaut corrigé en route (lot f)
+
+Au démarrage direct en anglais, `i18n.resolvedLanguage` restait à `fr` (paquet anglais ajouté après l'initialisation, depuis `8b41642`) : nombres et dates s'affichaient au format français et le chat recevait `language: "fr"`. Corrigé dans `frontend/src/utils/i18n.ts`.
+
+## Pour la suite
+
+- Passer de 75 % vers 90 % : lire le journal anonyme `predistock.chat.unknown` après quelques semaines d'usage réel, puis enrichir le vocabulaire.
+- À faire par l'utilisateur : push et PR, lancer OneDrive et redémarrer `runserver`, dérouler `docs/recette-design-system-m3-2026-12-11.md`.
