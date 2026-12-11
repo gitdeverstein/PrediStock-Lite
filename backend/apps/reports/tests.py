@@ -7,7 +7,7 @@ from rest_framework.test import APIClient, APIRequestFactory
 from apps.accounts.models import User
 from apps.catalogue.models import Product
 from apps.stock.catalogue_views import ProduitDvViewSet
-from apps.core.models import GeneratedReport, PDFHistorique
+from apps.core.models import GeneratedReport, PDFHistorique, SystemSettings
 from apps.core.pdf import build_advanced_pdf
 
 
@@ -80,3 +80,28 @@ class SharedPdfBuilderTests(TestCase):
         response = ProduitDvViewSet()._generer_pdf_mouvement([movement], 'OUT', request)
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.data['data']['filename'].startswith('Rapport_sorties_'))
+
+class PdfBrandingTests(TestCase):
+    """Le nom de l'entreprise et le nom du système (Paramètres) figurent sur les rapports PDF."""
+    def setUp(self):
+        self.user = User.objects.create_user(username='brand', email='brand@example.invalid', role='Utilisateur')
+        self.client = APIClient()
+        self.client.force_authenticate(self.user)
+        Product.objects.create(name='Produit marque', sku='BRD', price=10, current_stock=5)
+
+    def pdf_text(self, response):
+        import fitz
+        with fitz.open(stream=body(response), filetype='pdf') as document:
+            return ''.join(page.get_text() for page in document)
+
+    def test_dynamic_pdf_shows_company_and_system_names(self):
+        SystemSettings.objects.update_or_create(pk=1, defaults={'company_name': 'Société <Démo> & Cie', 'system_name': 'Démo Analytics'})
+        response = self.client.post('/api/core/pdf/dynamic/', {'table': 'Produits'}, format='json')
+        self.assertEqual(response.status_code, 200)
+        text = self.pdf_text(response)
+        self.assertIn('Société <Démo> & Cie', text)
+        self.assertIn('Démo Analytics', text)
+
+    def test_defaults_apply_without_saved_settings(self):
+        response = self.client.post('/api/core/pdf/dynamic/', {'table': 'Produits'}, format='json')
+        self.assertIn('PrediStock Analytics', self.pdf_text(response))

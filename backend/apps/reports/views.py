@@ -11,7 +11,7 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 
-from apps.core.models import PDFHistorique, GeneratedReport
+from apps.core.models import PDFHistorique, GeneratedReport, SystemSettings
 from apps.core.pdf import build_advanced_pdf
 from apps.core.utils import StandardResponse
 from apps.core.views import GenericCRUDViewSet
@@ -68,7 +68,7 @@ class PDFGeneratorViewSet(viewsets.ViewSet):
             "couleur": colors.lightgreen,
             "colWidths": [1.8*inch, 0.8*inch, 0.9*inch, 0.5*inch, 1.5*inch, inch],
         }
-        buffer = build_advanced_pdf(data, infos, style_index=1)
+        buffer = build_advanced_pdf(data, {**infos, **SystemSettings.pdf_branding()}, style_index=1)
         PDFHistorique.objects.create(
             utilisateur=request.user,
             titre=f"mouvements_{date.today()}.pdf"
@@ -224,7 +224,7 @@ class PDFGeneratorViewSet(viewsets.ViewSet):
             response['Content-Disposition'] = f'attachment; filename="{table_type or "rapport"}.csv"'
             return response
 
-        buffer = build_advanced_pdf(data, infos, style_index=1)
+        buffer = build_advanced_pdf(data, {**infos, **SystemSettings.pdf_branding()}, style_index=1)
         if report_instance:
             report_instance.file.save(f"rapport_{date.today()}.pdf", ContentFile(buffer.getvalue()), save=True)
 

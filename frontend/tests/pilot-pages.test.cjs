@@ -235,3 +235,10 @@ test("the empty alerts page is gone: its address leads to Stock › Alertes", ()
   assert.match(read("src/App.tsx"), /path="\/alerts" element=\{<Navigate to="\/stock\?vue=alertes" replace \/>\}/)
   assert.doesNotMatch(read("src/components/AppSidebar.tsx"), /url: "\/alerts"/)
 })
+
+test("the company name saved in Settings shows under the brand at once", () => {
+  const sidebar = read("src/components/AppSidebar.tsx")
+  assert.match(sidebar, /useSystemSettings\(\)/)
+  assert.match(sidebar, /\{brandSubtitle\}/)
+  assert.match(read("src/pages/Settings.tsx"), /queryClient\.setQueryData\(SYSTEM_SETTINGS_KEY, data\)/)
+})

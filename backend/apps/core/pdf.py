@@ -1,6 +1,7 @@
 """Construction de PDF tabulaires (ReportLab). Aucun accès aux modèles : base technique partagée."""
 from datetime import date
 from io import BytesIO
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
@@ -57,7 +58,8 @@ def build_advanced_pdf(data, infos=None, style_index=0):
     ]
 
     header_data = [
-        [Paragraph("Predistock", styles['StyleTete'])],
+        # Nom saisi dans Paramètres : échappé, car `Paragraph` interprète le balisage.
+        [Paragraph(escape(infos.get('entreprise') or 'PrediStock'), styles['StyleTete'])],
         [Paragraph(date.today().strftime('%Y-%m-%d'), styles['StyleTete'])],
         [Paragraph(infos.get('sous_titre', ''), styles['StyleTete'])],
         [Paragraph(f"Auteur : {infos.get('auteur', 'Predistock')}", styles['StyleTete'])],
@@ -78,13 +80,15 @@ def build_advanced_pdf(data, infos=None, style_index=0):
     table.setStyle(TABLE_STYLES[style_index])
     elements.append(table)
 
+    systeme = infos.get('systeme') or ''
+
     def _footer(canvas_obj, doc_obj):
         canvas_obj.saveState()
         canvas_obj.setFont("Helvetica", 9)
         canvas_obj.setFillColor(colors.grey)
         canvas_obj.drawCentredString(
             doc.leftMargin + doc.width / 2, 0.5 * inch,
-            f"--Page {doc_obj.page}--"
+            f"{systeme} -- Page {doc_obj.page}" if systeme else f"--Page {doc_obj.page}--"
         )
         canvas_obj.restoreState()
 

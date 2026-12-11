@@ -178,4 +178,6 @@ Chaque lot est un commit séparé. Retour arrière : `git revert <commit>`.
 | 2 | `4752319` | Une seule fenêtre d'import (produits, mouvements) ; `/product` redirige vers `/products`. |
 | 4 | `bf76761` | Q1 : `/alerts` redirige vers Stock › Alertes (page, menu et `alertService` retirés, backend inchangé). Q2 : assistant gardé. Q4 : menu « Journal d'activités ». Q5 : `ActivityReport.jsx` et `@react-pdf/renderer` supprimés. |
 
-Toujours en attente : question 3 (nom de l'entreprise et du système) et question 6 (routes backend non appelées ; sans réponse, elles restent).
+| Q3 | (ce commit) | Le nom de l'entreprise s'affiche sous « PrediStock » dans le menu latéral (mise à jour immédiate après enregistrement) ; les rapports PDF portent le nom de l'entreprise en en-tête et le nom du système en pied de page. |
+
+Q6 : routes backend conservées (décision du 11 décembre 2026).

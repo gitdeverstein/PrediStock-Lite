@@ -60,3 +60,9 @@ class BackgroundJob(models.Model):
 class SystemSettings(models.Model):
     company_name = models.CharField(max_length=160, default='PrediStock')
     system_name = models.CharField(max_length=160, default='PrediStock Analytics')
+
+    @classmethod
+    def pdf_branding(cls):
+        """Clés `entreprise` et `systeme` attendues par `apps.core.pdf.build_advanced_pdf`."""
+        current = cls.objects.filter(pk=1).first() or cls()
+        return {'entreprise': current.company_name, 'systeme': current.system_name}

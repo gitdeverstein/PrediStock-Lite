@@ -4,6 +4,8 @@ import { useEffect, useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { LoaderCircle } from "lucide-react"
 import { useSettings } from "@/hooks/useSettings"
+import { useQueryClient } from "@tanstack/react-query"
+import { SYSTEM_SETTINGS_KEY, type SystemSettings } from "@/hooks/useSystemSettings"
 import { ACCENT_COLORS } from "@/lib/settings-store"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -18,6 +20,7 @@ const LANGUAGES = [{ code: "fr", name: "Français" }, { code: "en", name: "Engli
 
 export default function Settings() {
   const { t } = useTranslation()
+  const queryClient = useQueryClient()
   const id = useId()
   const { settings, updateSettings } = useSettings()
 
@@ -53,11 +56,13 @@ export default function Settings() {
     if (!generalLoaded || savingGeneral) return
     setSavingGeneral(true)
     try {
-      const { data } = await api.patch<{ company_name: string; system_name: string }>(
+      const { data } = await api.patch<SystemSettings>(
         '/core/settings/', { company_name: companyName, system_name: systemName }
       )
       setCompanyName(data.company_name)
       setSystemName(data.system_name)
+      // Le menu latéral lit ces valeurs : il se met à jour sans rechargement.
+      queryClient.setQueryData(SYSTEM_SETTINGS_KEY, data)
       toast.success(t("settingsPage.general.saved"))
     } catch {
       toast.error(t("settingsPage.general.denied"))

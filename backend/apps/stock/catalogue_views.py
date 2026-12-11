@@ -16,6 +16,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from apps.catalogue.models import Product, ProduitDv
 from apps.catalogue.serializers import ProduitDvSerializer
+from apps.core.models import SystemSettings
 from apps.core.pdf import build_advanced_pdf
 from apps.core.utils import StandardResponse
 from apps.core.views import GenericCRUDViewSet
@@ -105,7 +106,7 @@ class ProduitDvViewSet(GenericCRUDViewSet):
             "couleur": colors.lightgoldenrodyellow if type_mouvement == "OUT" else colors.lightgreen,
             "colWidths": [2*inch, inch, inch, 2*inch, 1.5*inch],
         }
-        buffer = build_advanced_pdf(data=data, infos=infos)
+        buffer = build_advanced_pdf(data=data, infos={**infos, **SystemSettings.pdf_branding()})
         filename = f"Rapport_{titre_type}_{date.today()}.pdf"
         filepath = os.path.join(settings.MEDIA_ROOT, 'rapports', filename)
         os.makedirs(os.path.dirname(filepath), exist_ok=True)

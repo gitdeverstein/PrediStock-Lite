@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/sidebar"
 import { useSidebar } from "@/components/ui/sidebar-context"
 import { cn } from "@/lib/utils"
+import { DEFAULT_COMPANY_NAME, useSystemSettings } from "@/hooks/useSystemSettings"
 
 /** `label` is a key under `nav.items` in the translation files. */
 interface NavItem {
@@ -67,6 +68,8 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 export function AppSidebar() {
   const { t } = useTranslation()
   const { state, isMobile, setOpen, setOpenMobile } = useSidebar()
+  const companyName = useSystemSettings().data?.company_name?.trim()
+  const brandSubtitle = companyName && companyName !== DEFAULT_COMPANY_NAME ? companyName : t("shell.brandTagline")
   const { user } = useAuth()
   const isAdmin = user?.role === ADMIN_ROLE
   const location = useLocation()
@@ -155,9 +158,9 @@ export function AppSidebar() {
             />
           </div>
           {!collapsed && (
-            <div>
+            <div className="min-w-0">
               <p className="text-base font-bold tracking-tight text-sidebar-foreground">PrediStock</p>
-              <p className="text-xs text-sidebar-foreground/75">{t("shell.brandTagline")}</p>
+              <p className="truncate text-xs text-sidebar-foreground/75" title={brandSubtitle}>{brandSubtitle}</p>
             </div>
           )}
         </div>
