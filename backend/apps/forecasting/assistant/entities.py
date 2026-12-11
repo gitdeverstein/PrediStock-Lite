@@ -182,4 +182,22 @@ def extract_count(text):
 
 
 def extract_order(text):
-    return 'asc' if re.search(r'\bmoins vendus?\b|\bvendent le moins\b|\bles moins\b|\bleast (?:sold|selling)\b|\bworst sellers?\b', text) else None
+    return 'asc' if re.search(r'\bmoins vendus?\b|\bvendr?\w* le moins\b|\bsells? (?:the )?least\b|\bles moins\b|\bleast (?:sold|selling)\b|\bworst sellers?\b', text) else None
+
+
+def extract_movement(text):
+    """« entrées » → in, « sorties » → out (mouvements de stock)."""
+    if re.search(r'\bentrees?\b|\bentres?\b|\brecus?\b|\breceptions?\b|\bincoming\b|\bentries\b|\breceived\b', text):
+        return 'in'
+    if re.search(r'\bsorties?\b|\bsortis?\b|\boutgoing\b|\bshipped\b', text):
+        return 'out'
+    return None
+
+
+def extract_state(text):
+    """État demandé : commandes en attente, remboursements non réglés."""
+    if re.search(r'\bnon regles?\b|\bpas regles?\b|\bimpayes?\b|\bunsettled\b|\bunpaid\b', text):
+        return 'unsettled'
+    if re.search(r'\ben attente\b|\bpending\b|\bnon livre', text):
+        return 'pending'
+    return None

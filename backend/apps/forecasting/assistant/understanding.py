@@ -1,20 +1,27 @@
 """Compréhension d'une question : intention, entités, confiance. Aucune requête en base ici :
 les noms connus arrivent par un `NameIndex` (construit depuis la base par l'appelant, ou depuis le corpus)."""
+import re
 from dataclasses import dataclass, field
 
 from . import context, intents
 from .entities import (
     best,
     extract_count,
+    extract_movement,
     extract_order,
     extract_periods,
+    extract_state,
     make_entry,
     match_names,
 )
-from .normalize import basic, normalize
+from .normalize import basic, detect_language, normalize
 
 # Intention par défaut quand le message ne cite qu'un nom (« riz makalioka ? »).
 DEFAULT_FOR_KIND = (('product', 'STOCK'), ('supplier', 'SUPPLIER'), ('category', 'PRODUCTS'))
+# Intentions qui portent sur des faits passés.
+PAST_INTENTS = {'MOVEMENTS', 'SALES', 'PURCHASES', 'REFUNDS', 'TOP_SALES', 'COMPARE', 'SUPPLIER_PERF'}
+# Une intention concurrente à au moins ce rapport du score retenu fait demander une précision.
+COMPETING_RATIO = 0.9
 KIND_BONUS = {'product': 'STOCK', 'supplier': 'SUPPLIER', 'category': 'PRODUCTS'}
 
 
@@ -53,6 +60,9 @@ class Understanding:
     ids: dict = field(default_factory=dict)            # product/supplier/category → pk
     ambiguous: dict = field(default_factory=dict)      # kind → [noms à égalité]
     follow_up: bool = False
+    text: str = ''                                     # message normalisé
+    language: str = 'fr'
+    competing: list = field(default_factory=list)      # intentions presque à égalité avec la retenue
 
     def as_dict(self):
         return {'intent': self.intent, 'entities': self.entities}
@@ -79,6 +89,9 @@ def analyse(message, index):
         entities['n'] = count
     if order:
         entities['order'] = order
+    for key, value in (('movement', extract_movement(text)), ('state', extract_state(text))):
+        if value:
+            entities[key] = value
     return intents.score(text), entities, ids, ambiguous, text
 
 
@@ -92,8 +105,9 @@ def _pick(ranked, entities):
     return next((intent for kind, intent in DEFAULT_FOR_KIND if kind in entities), None), None
 
 
-def understand(message, history=(), index=None, product_id=None):
-    """Intention et entités d'un message, en tenant compte des questions précédentes de l'utilisateur."""
+def understand(message, history=(), index=None, product_id=None, language='fr'):
+    """Intention et entités d'un message, en tenant compte des questions précédentes de l'utilisateur.
+    `language` : langue de l'interface, retenue quand le message ne permet pas de trancher."""
     index = index or NameIndex([])
     ranked, entities, ids, ambiguous, text = analyse(message, index)
     intent, explicit = _pick(ranked, entities)
@@ -116,9 +130,15 @@ def understand(message, history=(), index=None, product_id=None):
         if intent is None:
             intent = next((i for kind, i in DEFAULT_FOR_KIND if kind in entities), None)
     if intent == 'CATEGORY' and 'category' in entities and 'product' not in entities:
-        intent = 'PRODUCTS'  # « produits de la catégorie épicerie »
+        intent, explicit = 'PRODUCTS', None  # « produits de la catégorie épicerie » : pas de concurrence à signaler
+    if intent in PAST_INTENTS and entities.get('period') == 'next_7_days' and not re.search(r'\bdans\b|\bprochain|\bnext\b', text):
+        entities['period'] = 'this_week'  # « sorties de la semaine » : la semaine en cours, pas les 7 jours à venir
     if intent == 'COMPARE':
         context.complete_comparison(entities)
     alternatives = [(name, value) for name, value in ranked if name != intent][:3]
+    top = dict(ranked).get(intent, 0)
+    competing = [] if follow_up or not explicit else [
+        name for name, value in alternatives if value >= intents.EXPLICIT and value >= COMPETING_RATIO * top]
     return Understanding(intent, intents.confidence(ranked) if explicit else (0.5 if intent else 0.0),
-                         alternatives, entities, ids, ambiguous, follow_up)
+                         alternatives, entities, ids, ambiguous, follow_up, text,
+                         detect_language(message) or language, competing)

@@ -77,9 +77,13 @@ class ArchitectureTests(TestCase):
         from apps.forecasting.assistant import Understanding
         for intent, query in chat_queries.QUERIES.items():
             with self.subTest(intent=intent):
-                query(Understanding(intent), self.user)
-                query(Understanding(intent, entities={'product': 'Riz audit', 'period': 'this_month', 'n': 3},
-                                    ids={'product': self.product.pk}), self.user)
+                today = timezone.localdate()
+                query(Understanding(intent), self.user, today)
+                for state in ('pending', 'unsettled'):
+                    query(Understanding(intent, text='delai', entities={
+                        'product': 'Riz audit', 'period': 'this_month', 'period2': 'last_month', 'n': 3,
+                        'order': 'asc', 'movement': 'out', 'state': state}, ids={'product': self.product.pk}), self.user, today)
+                query(Understanding(intent, ids={'category': 1, 'supplier': 1}), self.user, today)
 
     def test_projection_is_cumulative(self):
         self.assertEqual(engine.project_stock(100, [0, 0, 0], [10, 10, 10]), [90, 80, 70])

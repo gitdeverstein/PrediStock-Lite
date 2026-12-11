@@ -23,16 +23,19 @@ INTENT_PATTERNS = {
     ],
     'CATEGORY': [(r'\bcategorie\b', 2)],
     'SUPPLIER': [(r'\bfournisseur\b', 2), (r'\bcoordonnees\b|\bcontact\b', 2), (r'\binfos?\b|\binformations?\b', 0.5)],
-    'PREDICTION': [(r'\bprevision\b', 2), (r'\ba venir\b|\bprochains jours\b', 1)],
-    'TOP_SALES': [(r'\btopventes\b', 3), (r'\btop\b', 2.5), (r'\bmoins vendus?\b|\bvendent le moins\b|\bleast (?:sold|selling)\b|\bworst sellers?\b', 3)],
+    'PREDICTION': [(r'\bprevision\b', 2), (r'\ba venir\b|\bprochains jours\b', 1),
+                   (r'\b(?:quel|combien) sera\b|\bsera le stock\b|\bwill (?:the )?stock be\b|\bwill be left\b', 2.5)],
+    'TOP_SALES': [(r'\btopventes\b', 3), (r'\btop\b', 2.5), (r'\bmoins vendus?\b|\bvendr?\w* le moins\b|\bleast (?:sold|selling)\b|\bsells? (?:the )?least\b|\bworst sellers?\b', 3)],
     'RECOMMANDATION': [
         (r'\brecommandation\b', 3), (r'\bcommander\b', 2), (r'\bconseils?\b', 2), (r'\breapprovisionnement\b', 2),
     ],
-    'STOCK_VALUE': [(r'\bvaleur\b|\bvaut\b|\bworth\b|\bvalue\b', 3)],
-    'MOVEMENTS': [(r'\bmouvements?\b|\bmovements?\b|\bhistorique\b|\bentrees?\b|\bsorties?\b', 3)],
+    'STOCK_VALUE': [(r'\bvaleur\b|\bvaut\b|\bworth\b|\bvalue\b|\bvalorisation\b|\bmontant (?:total )?du stock\b', 3)],
+    'MOVEMENTS': [((r'\bmouvements?\b|\bmovements?\b|\bhistorique\b|\bentrees?\b|\bsorties?\b'
+                    r'|\b(?:est|sont|a ete|ont ete) (?:entres?|sortis?|recus?)\b|\breceived\b|\bshipped\b'), 3)],
     'DORMANT': [
         ((r'\bsans mouvements?\b|\bne bougent pas\b|\bdormants?\b|\bimmobilises?\b|\bhaven t moved\b'
-          r'|\bnot moved\b|\brien vendu\b|\bpas vendus?\b|\bpas bouge\b|\bjamais vendus?\b|\bnever sold\b'), 4),
+          r'|\bnot moved\b|\brien vendu\b|\bpas vendus?\b|\bpas bouge\b|\bjamais vendus?\b|\bnever sold\b'
+          r'|\bimmobiles?\b|\bno sales? for\b|\bnot sold\b|\bsans (?:aucune )?ventes?\b|\baucune vente depuis\b'), 4),
     ],
     'COMPARE': [(r'\bcompar\w*\b|\bpar rapport\b|\bvs\b|\bversus\b|\bevolution\b|\bplus qu au\b', 4)],
     'SALES': [(r'\bventes?\b|\bvendu\b|\bvend\b|\bsales\b|\bsold\b', 1.5), (r'\bchiffreaffaires\b', 3), (r'\bchiffre\b|\bencaisse\w*\b', 2)],
@@ -48,12 +51,12 @@ INTENT_PATTERNS = {
     ],
     'SHORTAGE_RISK': [
         (r'\bvais je manquer\b|\bvas? manquer\b|\brisquen?t? de manquer\b|\bmanquer de\b', 4),
-        (r'\brisques? (?:de )?rupture\b|\bva rupture\b|\bvont rupture\b|\bwill we rupture\b', 4),
-        (r'\bsuffira\b|\bsuffire\b|\bsuffisant\b|\benough\b|\bassez de\b', 4),
+        (r'\brisques? (?:de )?rupture\b|\bva rupture\b|\bvont rupture\b|\bwill (?:we|it|they) rupture\b|\bat risk\b|\brisks? (?:of )?rupture\b', 4),
+        (r'\bsuffira\b|\bsuffire\b|\bsuffisant\b|\benough\b|\bassez de\b|\btiendra\b|\btenir jusqu\b|\blast until\b', 4),
     ],
     'HELP': [
         ((r'\bque sais tu faire\b|\baide\b|\bhelp\b|\bwhat can you do\b|\bbonjour\b|\bbonsoir\b|\bsalut\b|\bhello\b'
-          r'|\bquelles questions\b|\bque peux tu\b|\bcomment ca marche\b'), 3),
+          r'|\bquelles questions\b|\bque peux tu\b|\bcomment ca marche\b|\bcomment (?:t )?utiliser\b|\bhow (?:do i|to) use\b'), 3),
     ],
 }
 _COMPILED = {intent: [(re.compile(p), w) for p, w in patterns] for intent, patterns in INTENT_PATTERNS.items()}

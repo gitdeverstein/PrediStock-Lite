@@ -13,12 +13,12 @@ _TIME_UNITS = r'(?:jours?|semaines?|mois|ans?|days?|weeks?|months?|years?)'
 
 # Expressions équivalentes → terme canonique. Les termes canoniques sont des mots simples repris par les intentions.
 SYNONYMS = [
-    (r'rupture de stock|en rupture|out of stock|plus de stock|en manque|epuises?|ran out|run out|tomber en rupture', 'rupture'),
-    ((r'sous le seuil|(?:en |au )?dessous du seuil|inferieur au seuil|sous seuil|stock (?:bas|faible|minimum|min)|bas stock'
+    (r'rupture de stock|en rupture|out of stock|plus de stock|en manque|epuises?|ran out|run out|running out|runs out|tomber en rupture', 'rupture'),
+    ((r'sous le seuil|(?:en |au )?dessous du seuil|(?:passent |passe )?sous le minimum|(?:en |au )?dessous du minimum|inferieur au seuil|sous seuil|stock (?:bas|faible|minimum|min)|bas stock'
      r'|low stock|below (?:their |the )?minimum|below threshold'), 'sousseuil'),
-    (r'meilleures? ventes?|(?:les )?plus vendus?|best sellers?|top ventes|se vendent le mieux|top selling|best selling|vendent le plus', 'topventes'),
+    (r'meilleures? ventes?|(?:les )?plus vendus?|best sellers?|top ventes|se vendr?ent le (?:mieux|plus)|se vend le (?:mieux|plus)|top selling|best selling|vendent le plus|sells? (?:the )?(?:best|most)', 'topventes'),
     (r'chiffre d affaires|\bca\b|revenue|turnover', 'chiffreaffaires'),
-    (r'qui fournit|qui livre|who supplies|supplied by|who delivers', 'fournisseur'),
+    (r'qui fournit|qui livre|who supplies|supplied by|who delivers|chez qui|aupres de qui|where do we buy', 'fournisseur'),
     (r'lead times?|delais? de livraison', 'delai'),
     (r'prevus?|prevues?|previsions?|previ|forecasts?|predictions?', 'prevision'),
     (r'qte|qtt|quantites?|quantity|qty', 'quantite'),
@@ -55,3 +55,24 @@ def normalize(text):
 
 def tokens(text):
     return text.split()
+
+
+_EN = {'the', 'what', 'which', 'how', 'is', 'are', 'do', 'does', 'we', 'our', 'of', 'for', 'show', 'list', 'will',
+       'much', 'many', 'last', 'this', 'next', 'sales', 'products', 'product', 'level', 'items', 'supplier', 'suppliers',
+       'can', 'you', 'who', 'supplies', 'categories', 'help', 'have', 'out', 'run', 'value', 'worth', 'refunds',
+       'alerts', 'purchases', 'movements', 'forecast', 'week', 'month', 'year', 'today', 'yesterday', 'best', 'sellers'}
+_FR = {'le', 'la', 'les', 'de', 'des', 'du', 'quel', 'quels', 'quelle', 'quelles', 'combien', 'est', 'sont', 'pour',
+       'et', 'nous', 'avons', 'moi', 'ce', 'cette', 'mois', 'semaine', 'produits', 'ventes', 'je', 'tu', 'qui', 'sur',
+       'en', 'au', 'aux', 'l', 'd', 'un', 'une', 'prevu', 'faible', 'minimum', 'aide', 'bonjour', 'valeur', 'stocks'}
+
+
+def detect_language(text):
+    """'en' ou 'fr' quand les mots courants du message le disent, sinon None (langue de l'interface)."""
+    words = basic(text).split()
+    english = sum(word in _EN for word in words)
+    french = sum(word in _FR for word in words)
+    if english > french:
+        return 'en'
+    if french > english:
+        return 'fr'
+    return None

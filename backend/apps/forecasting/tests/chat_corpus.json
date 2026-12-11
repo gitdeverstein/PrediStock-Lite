@@ -1486,6 +1486,305 @@
    "lang": "fr",
    "intent": "HELP",
    "entities": {}
+  },
+  {
+   "q": "reste-t-il du sucre roux ?",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Sucre roux 1 kg"
+   }
+  },
+  {
+   "q": "quantité en stock pour la farine de blé",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Farine de blé 25 kg"
+   }
+  },
+  {
+   "q": "how many bottles of eau vive are left",
+   "lang": "en",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Eau Vive 1,5 L"
+   }
+  },
+  {
+   "q": "nombre de produits actifs",
+   "lang": "fr",
+   "intent": "COUNT",
+   "entities": {}
+  },
+  {
+   "q": "articles épuisés en ce moment",
+   "lang": "fr",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "which items are out of stock right now",
+   "lang": "en",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "quels produits passent sous le minimum ?",
+   "lang": "fr",
+   "intent": "THRESHOLD",
+   "entities": {}
+  },
+  {
+   "q": "voir tous les produits",
+   "lang": "fr",
+   "intent": "PRODUCTS",
+   "entities": {}
+  },
+  {
+   "q": "articles de la catégorie hygiène",
+   "lang": "fr",
+   "intent": "PRODUCTS",
+   "entities": {
+    "category": "Hygiène"
+   }
+  },
+  {
+   "q": "à quelle famille appartient le lait en poudre ?",
+   "lang": "fr",
+   "intent": "CATEGORY",
+   "entities": {
+    "product": "Lait en poudre 400 g"
+   }
+  },
+  {
+   "q": "chez qui on achète le coca-cola ?",
+   "lang": "fr",
+   "intent": "SUPPLIER",
+   "entities": {
+    "product": "Coca-Cola 1,5 L"
+   }
+  },
+  {
+   "q": "prévision de stock pour l'eau vive la semaine prochaine",
+   "lang": "fr",
+   "intent": "PREDICTION",
+   "entities": {
+    "product": "Eau Vive 1,5 L",
+    "period": "next_week"
+   }
+  },
+  {
+   "q": "quel sera le stock de savon de marseille demain ?",
+   "lang": "fr",
+   "intent": "PREDICTION",
+   "entities": {
+    "product": "Savon de Marseille",
+    "period": "tomorrow"
+   }
+  },
+  {
+   "q": "top 5 cette année",
+   "lang": "fr",
+   "intent": "TOP_SALES",
+   "entities": {
+    "n": 5,
+    "period": "this_year"
+   }
+  },
+  {
+   "q": "quel produit se vend le mieux ?",
+   "lang": "fr",
+   "intent": "TOP_SALES",
+   "entities": {}
+  },
+  {
+   "q": "which product sells the least",
+   "lang": "en",
+   "intent": "TOP_SALES",
+   "entities": {
+    "order": "asc"
+   }
+  },
+  {
+   "q": "faut-il recommander du riz makalioka ?",
+   "lang": "fr",
+   "intent": "RECOMMANDATION",
+   "entities": {
+    "product": "Riz Makalioka 50 kg"
+   }
+  },
+  {
+   "q": "montant total du stock",
+   "lang": "fr",
+   "intent": "STOCK_VALUE",
+   "entities": {}
+  },
+  {
+   "q": "valeur de stock des boissons",
+   "lang": "fr",
+   "intent": "STOCK_VALUE",
+   "entities": {
+    "category": "Boissons"
+   }
+  },
+  {
+   "q": "qu'est-ce qui est entré en stock hier ?",
+   "lang": "fr",
+   "intent": "MOVEMENTS",
+   "entities": {
+    "period": "yesterday"
+   }
+  },
+  {
+   "q": "mouvements du lait en poudre ce mois-ci",
+   "lang": "fr",
+   "intent": "MOVEMENTS",
+   "entities": {
+    "product": "Lait en poudre 400 g",
+    "period": "this_month"
+   }
+  },
+  {
+   "q": "articles immobiles depuis 90 jours",
+   "lang": "fr",
+   "intent": "DORMANT",
+   "entities": {
+    "n": 90
+   }
+  },
+  {
+   "q": "products with no sales for 30 days",
+   "lang": "en",
+   "intent": "DORMANT",
+   "entities": {
+    "n": 30
+   }
+  },
+  {
+   "q": "ventes de janvier comparées à décembre",
+   "lang": "fr",
+   "intent": "COMPARE",
+   "entities": {
+    "period": "month:1",
+    "period2": "month:12"
+   }
+  },
+  {
+   "q": "on a vendu combien aujourd'hui ?",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "period": "today"
+   }
+  },
+  {
+   "q": "total sales this month",
+   "lang": "en",
+   "intent": "SALES",
+   "entities": {
+    "period": "this_month"
+   }
+  },
+  {
+   "q": "ventes de coca-cola la semaine dernière",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "product": "Coca-Cola 1,5 L",
+    "period": "last_week"
+   }
+  },
+  {
+   "q": "dépenses d'achat du mois dernier",
+   "lang": "fr",
+   "intent": "PURCHASES",
+   "entities": {
+    "period": "last_month"
+   }
+  },
+  {
+   "q": "bons de commande chez Huilerie de Tamatave",
+   "lang": "fr",
+   "intent": "PURCHASES",
+   "entities": {
+    "supplier": "Huilerie de Tamatave"
+   }
+  },
+  {
+   "q": "y a-t-il des alertes ?",
+   "lang": "fr",
+   "intent": "ALERTS",
+   "entities": {}
+  },
+  {
+   "q": "alertes sur le riz makalioka",
+   "lang": "fr",
+   "intent": "ALERTS",
+   "entities": {
+    "product": "Riz Makalioka 50 kg"
+   }
+  },
+  {
+   "q": "retours clients ce mois-ci",
+   "lang": "fr",
+   "intent": "REFUNDS",
+   "entities": {
+    "period": "this_month"
+   }
+  },
+  {
+   "q": "refunds still unpaid",
+   "lang": "en",
+   "intent": "REFUNDS",
+   "entities": {}
+  },
+  {
+   "q": "quel est le délai de livraison moyen par fournisseur ?",
+   "lang": "fr",
+   "intent": "SUPPLIER_PERF",
+   "entities": {}
+  },
+  {
+   "q": "which supplier delivers fastest",
+   "lang": "en",
+   "intent": "SUPPLIER_PERF",
+   "entities": {}
+  },
+  {
+   "q": "risque de manquer de lait en poudre ce mois-ci ?",
+   "lang": "fr",
+   "intent": "SHORTAGE_RISK",
+   "entities": {
+    "product": "Lait en poudre 400 g",
+    "period": "this_month"
+   }
+  },
+  {
+   "q": "le savon de marseille tiendra-t-il jusqu'à la fin du mois ?",
+   "lang": "fr",
+   "intent": "SHORTAGE_RISK",
+   "entities": {
+    "product": "Savon de Marseille"
+   }
+  },
+  {
+   "q": "comment t'utiliser ?",
+   "lang": "fr",
+   "intent": "HELP",
+   "entities": {}
+  },
+  {
+   "q": "hello",
+   "lang": "en",
+   "intent": "HELP",
+   "entities": {}
+  },
+  {
+   "q": "merci, et que peux-tu me dire d'autre ?",
+   "lang": "fr",
+   "intent": "HELP",
+   "entities": {}
   }
  ]
 }

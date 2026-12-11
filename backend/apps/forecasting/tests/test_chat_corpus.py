@@ -7,6 +7,9 @@ Nouveau moteur (apps.forecasting.assistant), lot (b) : 100 % / 100 % sur les 155
 ont été écrits en les lisant. Mesure à l'aveugle sur 40 questions inédites, avant tout réglage : intention 77,5 %,
 entités 93,3 % (ancien moteur : 35,0 % / 13,3 %). Ces 40 questions ont ensuite servi au réglage et sont ajoutées
 au corpus (questions 156 à 195) comme cas de non-régression.
+Lot (c) : seconde mesure à l'aveugle sur 40 nouvelles questions, avant réglage : intention 72,5 %, entités 97,0 %
+(ancien moteur : 17,5 % / 9,1 %) ; après élargissement du vocabulaire : 97,5 % / 100 %. Ajoutées en questions 196 à 235.
+Sur des tournures jamais vues, la précision réelle se situe donc autour de 72-78 % : le corpus mesure la non-régression.
 """
 import re
 

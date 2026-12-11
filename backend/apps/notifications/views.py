@@ -4,6 +4,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import Alerte, Notification
+from .selectors import visible_alerts
 from .serializers import AlerteSerializer, NotificationSerializer
 from apps.accounts.permissions import IsApplicationAdministrator
 from apps.core.utils import StandardResponse
@@ -20,7 +21,7 @@ class AlerteViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        qs = Alerte.objects.filter(compteur__gt=-1)
+        qs = visible_alerts(self.request.user)
         allowed = {f.name for f in Alerte._meta.get_fields()}
         for param, value in self.request.query_params.items():
             if param in allowed:

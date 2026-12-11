@@ -44,7 +44,7 @@ ALLOWED_DEPENDENCIES = {
     'notifications': {'accounts'},
     'stock': {'accounts', 'catalogue', 'notifications'},
     'commandes': {'accounts', 'catalogue', 'stock'},
-    'forecasting': {'accounts', 'catalogue', 'stock'},
+    'forecasting': {'accounts', 'catalogue', 'stock', 'notifications'},  # chat : alertes via notifications.selectors
     'reports': {'catalogue', 'stock'},
 }
 
