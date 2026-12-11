@@ -108,3 +108,29 @@ class TimingTests(TestCase):
     @override_settings(DEBUG=False)
     def test_no_timings_in_production(self):
         self.assertNotIn('timings_ms', self.ask())
+
+
+class PartialNameTests(SimpleTestCase):
+    """Un nom long est retrouvé par un mot qui le distingue ; le reste du temps, il faut le citer assez complètement."""
+
+    def understood(self, message, products):
+        return understand(message, index=NameIndex.from_names({'products': products}))
+
+    def test_one_distinctive_word_finds_a_long_name(self):
+        products = ['Riz Makalioka premium sac de cinquante kilogrammes', 'Sucre roux 1 kg', 'Huile de palme 1 L']
+        for message in ('stock du riz', 'stock riz makalioka', 'riz'):
+            with self.subTest(message=message):
+                self.assertEqual(self.understood(message, products).entities.get('product'), products[0])
+
+    def test_two_products_sharing_the_word_ask_which_one(self):
+        products = ['Riz Makalioka premium sac de cinquante kilogrammes', 'Riz parfumé de luxe en sachet individuel',
+                    'Sucre roux 1 kg']
+        found = self.understood('stock du riz', products)
+        self.assertEqual(sorted(found.ambiguous.get('product', [])), sorted(products[:2]))
+
+    def test_common_or_frequent_words_do_not_designate_a_product(self):
+        crowded = [f'Boisson gazeuse parfum {n} en bouteille de verre' for n in ('citron', 'orange', 'fraise', 'menthe')]
+        self.assertNotIn('product', self.understood('stock boisson', crowded).entities)   # mot dans plus de 3 noms
+        self.assertNotIn('product', self.understood('liste des produits', ['Produit exemple avec un nom très long']).entities)
+        self.assertNotIn('product', self.understood('stock sur les étagères', ['Les gaufrettes au chocolat noir 200 g']).entities)
+

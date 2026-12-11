@@ -21,6 +21,12 @@ VOCABULARY = {
     'fournisseurs', 'vente', 'ventes', 'achat', 'achats', 'prix', 'product', 'products', 'item', 'items',
     'commande', 'commandes', 'alerte', 'alertes', 'reference', 'references',
 }
+# Nom long cité par un seul mot qui le distingue (« riz » pour « Riz Makalioka premium sac de … ») : retenu, avec un
+# score fixe inférieur à toute vraie couverture, de sorte que deux produits en « riz » restent à égalité (précision).
+PARTIAL_SCORE = 0.45
+DISTINCTIVE_MAX_NAMES = 3   # un mot partagé par plus de noms ne distingue plus rien
+DISTINCTIVE_MIN_LENGTH = 3
+FUNCTION_WORDS = {'les', 'des', 'aux', 'sur', 'par', 'une', 'sans', 'avec', 'que', 'qui', 'pour', 'dans', 'the', 'and', 'for', 'with'}
 MONTHS = {
     'janvier': 1, 'fevrier': 2, 'mars': 3, 'avril': 4, 'mai': 5, 'juin': 6, 'juillet': 7, 'aout': 8,
     'septembre': 9, 'octobre': 10, 'novembre': 11, 'decembre': 12,
@@ -94,10 +100,14 @@ def match_names(text, entries, close_map=None):
     full_pks = {(m.entry.kind, m.entry.pk) for m in matches}
     free = [w for w in words if w not in consumed]
     first_close = {}  # mot de nom → premier mot libre du message qui lui est proche (calculé une fois)
+    frequency = {}    # mot de nom → nombre de noms qui le contiennent (exact : toujours tous présents dans `entries`)
+    for entry in entries:
+        for name_word in set(entry.words):
+            frequency[name_word] = frequency.get(name_word, 0) + 1
     for entry in entries:
         if (entry.kind, entry.pk) in full_pks:
             continue
-        hit, exact = set(), 0
+        hit, exact, distinctive = set(), 0, False
         for name_word in entry.words:
             if name_word not in first_close:
                 first_close[name_word] = next((w for w in free if is_close(w, name_word)), None)
@@ -105,13 +115,19 @@ def match_names(text, entries, close_map=None):
             if found:
                 hit.add(found)
                 exact += found == name_word
+                distinctive = distinctive or (
+                    found == name_word and name_word not in VOCABULARY and name_word not in FUNCTION_WORDS and name_word.isalpha()
+                    and len(name_word) >= DISTINCTIVE_MIN_LENGTH and frequency[name_word] <= DISTINCTIVE_MAX_NAMES)
+        partial = False
         if not hit or len(hit) * 2 < len(entry.words):
-            continue
+            if not (entry.kind == 'product' and distinctive):
+                continue
+            partial = True
         if not exact and len(hit) < len(entry.words):
             continue  # une seule faute de frappe sur un nom partiel : trop fragile (« vite » ≠ « Eau Vive »)
         if hit <= VOCABULARY:
             continue  # seuls des mots courants : le nom doit être cité en entier (« Produit 01 »)
-        score = len(hit) / len(entry.words)
+        score = PARTIAL_SCORE if partial else len(hit) / len(entry.words)
         score += 0.1 * sum(n in word_set for n in entry.numbers)  # « 1 L » plutôt que « 2 L »
         matches.append(Match(entry, score, False, frozenset(hit)))
     return sorted(matches, key=lambda m: m.score, reverse=True)
