@@ -13,14 +13,15 @@ _TIME_UNITS = r'(?:jours?|semaines?|mois|ans?|days?|weeks?|months?|years?)'
 
 # Expressions équivalentes → terme canonique. Les termes canoniques sont des mots simples repris par les intentions.
 SYNONYMS = [
-    (r'rupture de stock|en rupture|out of stock|plus de stock|en manque|epuises?|ran out|run out|running out|runs out|tomber en rupture', 'rupture'),
-    ((r'sous le seuil|(?:en |au )?dessous du seuil|(?:passent |passe )?sous le minimum|(?:en |au )?dessous du minimum|inferieur au seuil|sous seuil|stock (?:bas|faible|minimum|min)|bas stock'
-     r'|low stock|below (?:their |the )?minimum|below threshold'), 'sousseuil'),
-    (r'meilleures? ventes?|(?:les )?plus vendus?|best sellers?|top ventes|se vendr?ent le (?:mieux|plus)|se vend le (?:mieux|plus)|top selling|best selling|vendent le plus|sells? (?:the )?(?:best|most)', 'topventes'),
+    (r'proch(?:e|es) de la rupture|presque (?:en )?rupture|almost out(?: of stock)?|close to (?:running )?out|near(?:ly)? out of stock', 'sousseuil'),
+    (r'rupture de stock|en rupture|rupures?|ruptue|non disponibles?|sold out|a sec|qui manquent|manquent actuellement|ne sont plus disponibles?|n est plus disponible|plus disponibles?|indisponibles?|unavailable|no longer available|out of stock|plus de stock|en manque|epuises?|ran out|run out|running out|runs out|tomber en rupture', 'rupture'),
+    ((r'sous le seuil|(?:en |au )?dessous du seuil|(?:passent |passe )?sous le minimum|(?:en |au )?dessous du minimum|inferieur au seuil|sous seuil|stock (?:trop )?(?:bas|faible|minimum|min)|bas stock|reorder level|niveau de reapprovisionnement'
+     r'|low stock|below (?:their |the )?minimum|below threshold|niveau minimal|niveau minimum|(?:minimal|minimum) level'), 'sousseuil'),
+    (r'meilleures? ventes?|(?:les )?plus vendu[es]?s?|partent? le plus vite|part le plus vite|best sellers?|top ventes|plus populaires?|most popular|palmares|rapportent? le plus|most profitable|se vendr?ent le (?:mieux|plus)|se vend le (?:mieux|plus)|top selling|best selling|vendent le plus|sells? (?:the )?(?:best|most)', 'topventes'),
     (r'chiffre d affaires|\bca\b|revenue|turnover', 'chiffreaffaires'),
-    (r'qui fournit|qui livre|who supplies|supplied by|who delivers|chez qui|aupres de qui|where do we buy', 'fournisseur'),
-    (r'lead times?|delais? de livraison', 'delai'),
-    (r'prevus?|prevues?|previsions?|previ|forecasts?|predictions?', 'prevision'),
+    (r'qui (?:nous )?(?:fournit|livre|vend)|d ou (?:vient|viennent|provient)|where does \w+(?: \w+)? come from|who supplies|supplied by|who delivers|chez qui|aupres de qui|where do we buy', 'fournisseur'),
+    (r'lead times?|delais? de livraison|delivery times?|temps de livraison', 'delai'),
+    (r'prevus?|prevues?|previsions?|previ|forecasts?|predictions?|estimations?|estimates?|previsionnels?|previsionnelles?', 'prevision'),
     (r'qte|qtt|quantites?|quantity|qty', 'quantite'),
     (r'dispo|disponibles?|available', 'disponible'),
     (r'stok|stocks', 'stock'),
@@ -47,7 +48,7 @@ def basic(text):
 
 def normalize(text):
     """Texte prêt pour la détection : forme de base, nombres en chiffres, synonymes métier."""
-    text = _ONE.sub('1', _NUMBER.sub(lambda m: str(NUMBER_WORDS[m.group(1)]), basic(text)))
+    text = _ONE.sub('1', _NUMBER.sub(lambda m: str(NUMBER_WORDS[m.group(1)]), basic((text or '').casefold().replace('ça', 'cela'))))
     for pattern, canonical in _SYNONYMS:
         text = pattern.sub(canonical, text)
     return text

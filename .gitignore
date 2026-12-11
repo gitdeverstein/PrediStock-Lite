@@ -2,6 +2,8 @@
 backend/db.sqlite3
 # Sauvegardes locales de secours (quand aucun dossier OneDrive n'est détecté)
 backend/sauvegardes/
+# Journal des questions non comprises du chat (texte saisi par les utilisateurs)
+backend/logs/
 # Fichiers envoyés et générés (data_imports/, pdf_uploads/, rapports/, recommandation/)
 backend/media/
 # Sortie de collectstatic

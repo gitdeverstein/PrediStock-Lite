@@ -353,3 +353,24 @@ Q_CLUSTER = {
     'catch_up': True,
     'label': 'Django Q',
 }
+
+# Questions que le chat local n'a pas comprises (anonymes : langue, issue de l'IA, 200 premiers caractères).
+# Ce journal sert à enrichir le vocabulaire du moteur (apps/forecasting/assistant). Pas écrit pendant les tests.
+if 'test' not in os.sys.argv[1:2]:
+    (BASE_DIR / 'logs').mkdir(exist_ok=True)
+    LOGGING = {
+        'version': 1,
+        'disable_existing_loggers': False,
+        'formatters': {'plain': {'format': '%(asctime)s %(message)s'}},
+        'handlers': {
+            'chat_unknown': {
+                'class': 'logging.handlers.RotatingFileHandler',
+                'filename': str(BASE_DIR / 'logs' / 'chat-inconnu.log'),
+                'maxBytes': 1_000_000, 'backupCount': 3, 'encoding': 'utf-8', 'delay': True,
+                'formatter': 'plain',
+            },
+        },
+        'loggers': {
+            'predistock.chat.unknown': {'handlers': ['chat_unknown'], 'level': 'INFO', 'propagate': False},
+        },
+    }
