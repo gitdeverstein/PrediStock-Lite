@@ -60,13 +60,7 @@ Ce parcours n'a pas pu être scripté, car les lignes d'inventaire ne sont cré�
 
 À poser dans la configuration du **serveur web de production**, pas dans `index.html`, sinon `npm run dev` ne fonctionne plus.
 
-- [ ] Point de départ :
-
-  ```
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-ATT17thcR4eMxY34KFxt0WNDDOEEnCvDwmHn67NzWVs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' <URL de l'API>; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
-  ```
-
-- [ ] L'empreinte correspond au script anti-flash du thème dans `index.html`. Elle est à recalculer si ce script change.
+- [ ] Point de départ : la politique **testée** est dans `docs/csp-production-2026-12-11.md` (l'ancienne version de cette note avait une empreinte fausse et bloquait la police en `data:`). La poser d'abord en `Content-Security-Policy-Report-Only`.
 - [ ] `<URL de l'API>` = valeur de `VITE_API_URL` au moment du build.
 - [ ] Vérifier `style-src` : les composants posent des styles en ligne. Retirer `'unsafe-inline'` demanderait un audit séparé.
 - [ ] Ouvrir l'application avec cet en-tête et parcourir les pages principales : la console ne doit afficher aucune violation CSP.
