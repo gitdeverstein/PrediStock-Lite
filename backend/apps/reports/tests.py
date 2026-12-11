@@ -38,6 +38,13 @@ class ReportEndpointTests(TestCase):
         self.assertIn('Email', response.content.decode('utf-8-sig'))
         self.assertEqual(GeneratedReport.objects.get().format, 'CSV')
 
+    def test_dynamic_csv_has_a_single_utf8_bom(self):
+        """Excel needs one BOM; a second one ends up as a stray character in the first cell."""
+        response = self.client.post('/api/core/pdf/dynamic/', {'table': 'Utilisateurs', 'format': 'csv'}, format='json')
+        self.assertTrue(response.content.startswith(b'\xef\xbb\xbf'))
+        self.assertFalse(response.content[3:].startswith(b'\xef\xbb\xbf'))
+        self.assertEqual(GeneratedReport.objects.get().file.read(), response.content)
+
     def test_stock_movements_pdf_is_recorded_in_history(self):
         response = self.client.post('/api/core/pdf/mouvements_stock/')
         self.assertEqual(response.status_code, 200)

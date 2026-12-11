@@ -207,11 +207,10 @@ class PDFGeneratorViewSet(viewsets.ViewSet):
 
         if export_format == 'csv':
             import csv
-            import codecs
             from io import StringIO
 
+            # The BOM Excel needs comes from the 'utf-8-sig' encoding below: writing one here too doubled it.
             csv_buffer = StringIO()
-            csv_buffer.write(codecs.BOM_UTF8.decode('utf-8'))
             writer = csv.writer(csv_buffer, delimiter=';', quotechar='"', quoting=csv.QUOTE_MINIMAL)
             for row in data:
                 clean_row = [str(cell).replace('\n', ' ').strip() if cell is not None else '' for cell in row]

@@ -10,7 +10,7 @@ Pour situer la recette, voici ce qui est couvert :
 
 - `npm run validate` : 64 tests (contrats, clés de traduction fr/en, pages pilotes, thème), vérification des types et build.
 - ESLint : 0 erreur, 0 avertissement.
-- 354 tests backend.
+- 355 tests backend.
 - Parcours navigateur sur le vrai backend : 22 pages × fr/en × 1440/390 px × clair/sombre. Aucun débordement, aucun contrôle sans nom accessible, aucune erreur JavaScript.
 - Création et modification : catégorie, fournisseur, produit.
 - Achat livré puis payé. Vente créée puis annulée. Vente au-delà du stock refusée.
@@ -41,7 +41,7 @@ Page Rapports, en fr puis en en.
 
 - [ ] Générer un rapport de chaque type (stocks, inventaire, utilisateurs, mouvements) en PDF et en CSV, les deux seuls formats proposés.
 - [ ] **Excel retiré de la fenêtre de génération** (décision du 2026-12-11) : le backend (`apps/reports/views.py`) ne produit que du PDF et du CSV, et renvoyait un PDF quand on demandait Excel. Les rapports générés avant restent marqués « EXCEL » dans l'historique alors que ce sont des PDF. Le choix reviendra si le backend apprend à produire un `.xlsx`.
-- [ ] **CSV, défaut confirmé côté backend** : le fichier commence par deux marques UTF-8 (`EF BB BF EF BB BF`), car la BOM est écrite dans le texte puis ajoutée une seconde fois par l'encodage `utf-8-sig`. À l'ouverture dans Excel, regarder si la première cellule commence par un caractère parasite. Correction côté backend : garder une seule des deux.
+- [ ] **CSV** : le double BOM est corrigé côté backend (une seule marque UTF-8 désormais, test `test_dynamic_csv_has_a_single_utf8_bom`). À l'ouverture dans Excel, vérifier que la première cellule commence bien par « Produit » (ou l'en-tête attendu), sans caractère parasite.
 - [ ] **Contenu** : les données correspondent à l'écran (quantités, montants en Ar, dates). Les accents s'affichent correctement dans Excel.
 - [ ] Le rapport généré apparaît dans la liste de la page sans recharger.
 - [ ] Les noms de fichiers et les libellés produits par le backend restent en français même en interface anglaise (choix assumé).
