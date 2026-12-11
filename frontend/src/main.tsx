@@ -3,6 +3,9 @@ import App from './App.tsx'
 // Self-hosted variable font (weights 200–800, normal style only): no CDN, works offline.
 import '@fontsource-variable/plus-jakarta-sans/wght.css'
 import './index.css'
-import "./utils/i18n.ts"
+import { i18nReady } from "./utils/i18n.ts"
 
-createRoot(document.getElementById("root")!).render(<App />);
+// Waits for the starting language (immediate in French, one small request in English).
+void i18nReady.then(() => {
+  createRoot(document.getElementById("root")!).render(<App />);
+});

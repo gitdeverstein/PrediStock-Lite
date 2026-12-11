@@ -11,7 +11,6 @@ import { toast } from "@/components/ui/use-toast"
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
-import * as XLSX from 'xlsx'
 
 interface ImportSupplierFormProps {
   onClose: () => void
@@ -183,6 +182,13 @@ export function ImportSupplierForm({ onClose, onSuccess }: ImportSupplierFormPro
   }
 
   const parseXLSX = async (file: File): Promise<Record<string, unknown>[]> => {
+    // The Excel reader is heavy (~350 kB): fetched only when an Excel file is read.
+    let XLSX: typeof import('xlsx')
+    try {
+      XLSX = await import('xlsx')
+    } catch {
+      throw new Error(t('supplierImport.validation.excelFailed'))
+    }
     return new Promise((resolve, reject) => {
       const reader = new FileReader()
       reader.onload = (e) => {
