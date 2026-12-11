@@ -47,11 +47,11 @@ Test en mode **bloquant** (`Content-Security-Policy`), `dist` servi par `vite pr
 - **une seule violation signalée : `script-src` bloque `eval`.** Elle vient de la détection de capacité de Zod (`try { Function("") } catch { … }`) : l'erreur est attrapée et Zod passe en mode sans compilation. Inoffensif, **n'impose pas `'unsafe-eval'`**. En `Report-Only`, ce rapport apparaîtra une fois par chargement : à ignorer ;
 - aucune erreur JavaScript, le script anti-flash s'exécute.
 
+Vérifié ensuite, toujours en mode bloquant : photo produit servie par l'API (chargée), téléchargement d'un PDF (`%PDF-1`) et d'un CSV (une seule BOM), graphiques de Prévisions, Analyse et du tableau de bord rendus avec données, chat (précision de produit, tableau défilant au clavier). Aucune autre violation que le `eval` de Zod.
+
 ## Ce qui n'a pas été vérifié
 
 - Un vrai serveur de production, un vrai domaine HTTPS et une vraie origine d'API (le test utilisait `localhost`).
-- Les **photos produit** (la copie de la base n'en contient pas) : elles dépendent de `API_ORIGIN` dans `img-src`.
-- Le téléchargement réel d'un PDF ou d'un CSV et l'import Excel avec fichier : les téléchargements passent par `fetch` (couvert par `connect-src`) puis un lien `blob:` ; les PDF de l'historique s'ouvrent sur l'origine de l'API (hors de cette politique).
-- Le rendu des graphiques (Prévisions, Analyse) : les pages ont été chargées sans violation, mais le rendu n'a pas été examiné.
+- L'import Excel avec un vrai fichier (le lecteur est chargé à la demande depuis `'self'`, non exercé sous CSP) ; les PDF de l'historique s'ouvrent sur l'origine de l'API (hors de cette politique).
 - Safari et Firefox.
 - Si un proxy ou une extension ajoute déjà un en-tête CSP, les deux s'appliquent (le plus strict l'emporte).

@@ -56,3 +56,11 @@ Au démarrage direct en anglais, `i18n.resolvedLanguage` restait à `fr` (paquet
 - **Non traité** : les noms de produits en anglais (« rice », « oil ») ne retrouvent pas des produits nommés en français ; c'est propre aux données de chaque entreprise.
 - **Corpus de non-régression** : 235 → 353 questions (les questions des trois jeux désormais réussies), 99,7 % d'intentions, 100 % d'entités. 462 tests backend OK.
 - **Journal des questions non comprises** : jusqu'ici `predistock.chat.unknown` n'était écrit nulle part. Il l'est maintenant dans `backend/logs/chat-inconnu.log` (1 Mo par fichier, 3 sauvegardes, ignoré par Git, jamais pendant les tests). Il contient la langue, l'issue de l'IA et les 200 premiers caractères de la question, sans identifiant d'utilisateur : le texte tapé peut quand même contenir un nom ou un montant. À lire après quelques semaines d'usage réel : c'est la seule mesure qui compte pour la suite.
+
+## Vérifications complémentaires (2026-12-11)
+
+- **Réponses contre la base** (copie, ORM) : ventes (0 livrée sur 11, statuts « En attente » et « Annulé » détaillés), achats (141 000 + 24 000 + 114 600 = 279 600 Ar), remboursement réglé de 2 500 Ar (0 non réglé), aucune alerte : les chiffres du chat concordent avec la base.
+- **Défaut trouvé et corrigé** (`3832563`) : « stock du riz » renvoyait les 29 produits quand le produit s'appelle « Riz Makalioka premium sac de cinquante kilogrammes ». Le nom n'était retenu que si la moitié de ses mots figurait dans le message. Un produit est maintenant retenu si le message cite exactement un mot qui le distingue (3 lettres ou plus, hors vocabulaire courant, présent dans au plus 3 noms) ; deux produits en « riz » déclenchent une question de précision. Tests : 3 nouveaux (ils échouent sur l'ancien code), 465 tests backend OK.
+- **Précision de produit dans le navigateur** : deux boutons, le clic répond avec la ligne du produit choisi.
+- **Clavier** : la zone du tableau reçoit le focus et défile aux flèches (0 → 57 px).
+- **Toujours non vérifié** : lecteur d'écran, Safari, Firefox, appareil tactile, réponse réelle de Gemini, serveur de production.
