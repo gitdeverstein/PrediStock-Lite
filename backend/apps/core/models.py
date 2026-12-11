@@ -92,4 +92,4 @@ class BackupRun(models.Model):
         ordering = ['-started_at', '-id']
 
 
-from .llm.models import LLMConfig  # noqa: E402,F401  (enregistre le modèle auprès de Django)
+from .llm.models import LLMConfig, LLMUsage  # noqa: E402,F401  (enregistre le modèle auprès de Django)

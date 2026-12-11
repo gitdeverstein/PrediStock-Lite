@@ -5,13 +5,17 @@ liste détectée ; un modèle unique est choisi d'office et ne se change pas ; l
 clé (qui, quand, fournisseur, action).
 """
 import logging
+import time
+from dataclasses import dataclass
 
 from django.db import transaction
 from django.utils import timezone
 
 from . import crypto
+from .generate import generate
 from .models import LLMConfig
 from .providers import PROVIDERS, ProviderError, list_models, normalize_key, suggest_provider
+from .usage import record_usage
 
 audit_logger = logging.getLogger('predistock.llm.audit')
 
@@ -134,6 +138,10 @@ def public_state():
     return state
 
 
+def get_active_config():
+    return LLMConfig.load()
+
+
 def active_credentials():
     """(fournisseur, clé en clair, modèle choisi), ou None. Réservé aux appels serveur (`call_llm`)."""
     config = LLMConfig.load()
@@ -145,5 +153,75 @@ def active_credentials():
         return None
 
 
-__all__ = ['LLMConfigError', 'ProviderError', 'save_key', 'refresh_models', 'select_model', 'delete_key',
+# ── Point d'entrée unique de tout appel IA ────────────────────────────────
+MAX_TIMEOUT = 60.0
+MAX_OUTPUT_TOKENS = 8192
+
+
+class LLMCallError(Exception):
+    """Échec contrôlé d'un appel IA. `code` : not_configured, timeout, invalid_key, rate_limited, unreachable,
+    bad_response, incomplete, unsupported_provider. Jamais de clé ni de texte du fournisseur dans le message."""
+
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class LLMResult:
+    text: str
+    input_tokens: int
+    output_tokens: int
+    provider: str
+    model: str
+    source: str  # 'site' (configuration saisie dans le site) ou 'env' (variables d'environnement)
+
+
+def _resolve(require_vision, fallback, site_only):
+    """Configuration du site d'abord ; sinon `fallback` (variables d'environnement) fourni par l'appelant."""
+    config = LLMConfig.load()
+    if config is not None and config.selected_model:
+        chosen = next((m for m in config.detected_models if m.get('id') == config.selected_model), None)
+        if not require_vision or (chosen is not None and chosen.get('vision') is True):
+            try:
+                return config.provider, crypto.decrypt(config.encrypted_key), config.selected_model, 'site'
+            except crypto.DecryptionFailed:
+                pass
+    if fallback and not site_only:
+        return (*fallback, 'env')
+    return None
+
+
+def has_credentials(fallback=None, require_vision=False, site_only=False):
+    return _resolve(require_vision, fallback, site_only) is not None
+
+
+def call_llm(feature, prompt, *, image=None, json_output=False, max_output_tokens=None, temperature=None,
+             timeout=20.0, require_vision=False, fallback=None, site_only=False):
+    """Appel IA unique (chat, OCR…) : choisit la configuration, borne délai et sortie, mesure la consommation.
+
+    - `fallback` : (fournisseur, clé, modèle) issu des variables d'environnement, utilisé seulement sans configuration
+      du site exploitable ; `site_only=True` l'interdit (l'OCR explicite ne change jamais de service).
+    - `require_vision` : la configuration du site n'est utilisée que si son modèle lit les images (inconnu = non).
+    - Lève uniquement `LLMCallError`.
+    """
+    resolved = _resolve(require_vision, fallback, site_only)
+    if resolved is None:
+        raise LLMCallError('not_configured')
+    provider, key, model, source = resolved
+    started = time.monotonic()
+    try:
+        data = generate(provider, key, model, prompt, image=image, json_output=json_output,
+                        max_output_tokens=min(max_output_tokens, MAX_OUTPUT_TOKENS) if max_output_tokens else None,
+                        temperature=temperature, timeout=min(timeout, MAX_TIMEOUT))
+    except ProviderError as error:
+        record_usage(feature, provider, model, error=True, latency_ms=(time.monotonic() - started) * 1000)
+        raise LLMCallError(error.code) from None
+    record_usage(feature, provider, model, input_tokens=data['input_tokens'], output_tokens=data['output_tokens'],
+                 latency_ms=(time.monotonic() - started) * 1000)
+    return LLMResult(data['text'], data['input_tokens'], data['output_tokens'], provider, model, source)
+
+
+__all__ = ['LLMConfigError', 'LLMCallError', 'LLMResult', 'call_llm', 'has_credentials', 'get_active_config',
+           'ProviderError', 'save_key', 'refresh_models', 'select_model', 'delete_key',
            'public_state', 'active_credentials', 'suggest_provider']

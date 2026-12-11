@@ -12,18 +12,18 @@ import json
 import os
 from typing import Literal
 
-import requests
 from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from apps.core.llm.service import LLMCallError, call_llm, has_credentials
 
 from .entities import best, match_names
 from .intents import INTENTS
 from .normalize import basic, normalize
 from .understanding import Understanding
 
-ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
 MAX_QUESTION = 500
 PERIOD_PATTERN = (r'^(today|yesterday|tomorrow|(this|last|next)_week|(this|last)_month|this_year|since_monday'
                   r'|last_\d{1,3}_days|next_\d{1,3}_days|month:(1[0-2]|[1-9]))$')
@@ -92,22 +92,16 @@ def _within_daily_limit(user):
         return False
 
 
-def _call(question, key):
+def _env_credentials():
+    """Repli historique : variables d'environnement (Gemini), utilisé quand le site n'a pas de configuration."""
+    key = api_key()
+    return ('gemini', key, settings.CHAT_LLM_MODEL) if key else None
+
+
+def _call(question, fallback):
     """Texte JSON renvoyé par le modèle (exceptions possibles : traitées par `interpret`)."""
-    response = requests.post(
-        ENDPOINT.format(model=settings.CHAT_LLM_MODEL),
-        headers={'Content-Type': 'application/json', 'x-goog-api-key': key},
-        json={'contents': [{'role': 'user', 'parts': [{'text': build_prompt(question)}]}],
-              'generationConfig': {'responseMimeType': 'application/json', 'temperature': 0, 'maxOutputTokens': 300}},
-        timeout=settings.CHAT_LLM_TIMEOUT,
-        allow_redirects=False,
-    )
-    response.raise_for_status()
-    candidate = response.json()['candidates'][0]
-    if candidate.get('finishReason') != 'STOP':
-        raise ValueError('incomplete')
-    return ''.join(part['text'] for part in candidate['content']['parts']
-                   if not part.get('thought') and isinstance(part.get('text'), str))
+    return call_llm('chat', build_prompt(question), json_output=True, max_output_tokens=300, temperature=0,
+                    timeout=settings.CHAT_LLM_TIMEOUT, fallback=fallback).text
 
 
 def _resolve(interpretation, message, index):
@@ -134,18 +128,16 @@ def interpret(message, user, index, language='fr'):
     """(Understanding, raison). Understanding vaut None si l'IA n'a pas pu aider ; raison dit pourquoi."""
     if not settings.CHAT_LLM_ENABLED:
         return None, 'disabled'
-    key = api_key()
-    if not key:
+    fallback = _env_credentials()
+    if not has_credentials(fallback):
         return None, 'no_key'
     if not _within_daily_limit(user):
         return None, 'quota'
     try:
-        interpretation = Interpretation.model_validate(json.loads(_call(message, key)))
-    except requests.Timeout:
-        return None, 'timeout'
-    except (requests.RequestException, KeyError, IndexError, TypeError, AttributeError):
-        return None, 'error'
-    except (ValueError, ValidationError):  # JSON illisible, génération incomplète ou sortie hors schéma
+        interpretation = Interpretation.model_validate(json.loads(_call(message, fallback)))
+    except LLMCallError as error:
+        return None, ('timeout' if error.code == 'timeout' else 'invalid' if error.code == 'incomplete' else 'error')
+    except (ValueError, ValidationError):  # JSON illisible ou sortie hors schéma
         return None, 'invalid'
     understood = _resolve(interpretation, message, index)
     if understood is None:

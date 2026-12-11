@@ -130,10 +130,36 @@ def _ocr_with_gemini(img_bytes: bytes, media_type: str = "image/png") -> list:
     return results
 
 
+def _ocr_with_site_config(img_bytes: bytes, media_type: str):
+    """OCR via l'IA configurée dans le site (Paramètres > Intelligence artificielle).
+
+    Rend None si le site n'a rien de configuré ou si son modèle ne lit pas les images (inconnu compris) : l'appelant
+    passe alors aux variables d'environnement. Lève RuntimeError(code) si l'appel échoue. Mesuré par `call_llm`.
+    """
+    from apps.core.llm.service import LLMCallError, call_llm, has_credentials
+    if not has_credentials(require_vision=True, site_only=True):
+        return None
+    try:
+        result = call_llm("ocr", VISION_PROMPT, image=(img_bytes, media_type), json_output=True,
+                          require_vision=True, site_only=True, timeout=60.0)
+    except LLMCallError as error:
+        raise RuntimeError(error.code) from None
+    try:
+        items = json.loads(result.text)
+        if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+            raise ValueError("Tableau de lignes attendu.")
+    except ValueError:
+        raise RuntimeError("bad_response") from None
+    results = _parse_vision_json(result.text)
+    logger.info("IA du site (%s) — %d ligne(s) extraite(s).", result.provider, len(results))
+    return results
+
+
 def _ocr_page_vision(img_bytes: bytes, media_type: str = "image/png") -> list:
     """
     Un fournisseur explicite ne transmet jamais le document à un autre service.
-    Le mode auto conserve le comportement historique Mistral puis Anthropic.
+    Le mode auto essaie d'abord l'IA configurée dans le site si son modèle lit les images, puis conserve le
+    comportement historique Mistral puis Anthropic.
     """
     selected = os.getenv("OCR_PROVIDER", "auto").strip().lower() or "auto"
     providers = {"gemini": _ocr_with_gemini, "mistral": _ocr_with_mistral, "anthropic": _ocr_with_claude}
@@ -141,6 +167,15 @@ def _ocr_page_vision(img_bytes: bytes, media_type: str = "image/png") -> list:
         if selected not in providers:
             raise ValueError("OCR_PROVIDER doit être auto, gemini, mistral ou anthropic.")
         return providers[selected](img_bytes, media_type)
+
+    site_error = None
+    try:
+        site_results = _ocr_with_site_config(img_bytes, media_type)
+        if site_results is not None:
+            return site_results
+    except RuntimeError as e:
+        site_error = str(e)
+        logger.warning("IA du site indisponible pour l'OCR (%s) — bascule sur les variables d'environnement.", site_error)
 
     if os.environ.get("MISTRAL_API_KEY", "").strip():
         try:
@@ -157,9 +192,10 @@ def _ocr_page_vision(img_bytes: bytes, media_type: str = "image/png") -> list:
             logger.error(f"Claude Vision indisponible : {e}")
             raise
 
+    if site_error:
+        raise RuntimeError(f"L'IA configurée dans le site n'a pas répondu ({site_error}) et aucun autre service n'est configuré.")
     raise EnvironmentError(
         "Aucun backend Vision disponible. "
-        "Ajoute MISTRAL_API_KEY (gratuit : console.mistral.ai) "
-        "ou ANTHROPIC_API_KEY dans ton .env."
+        "Configure une IA dans Paramètres > Intelligence artificielle (modèle capable de lire des images), "
+        "ou ajoute MISTRAL_API_KEY (gratuit : console.mistral.ai) ou ANTHROPIC_API_KEY dans ton .env."
     )
-

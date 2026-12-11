@@ -60,9 +60,10 @@ class OcrProviderTests(SimpleTestCase):
     @patch.dict('os.environ', {
         'OCR_GEMINI_API_KEY': 'not-used', 'MISTRAL_API_KEY': 'fake', 'ANTHROPIC_API_KEY': 'fake',
     }, clear=True)
+    @patch('apps.stock.ocr.providers._ocr_with_site_config', return_value=None)  # pas d'IA configurée dans le site
     @patch('apps.stock.ocr.providers._ocr_with_claude', return_value=[])
     @patch('apps.stock.ocr.providers._ocr_with_mistral', side_effect=RuntimeError('HTTP 503'))
-    def test_auto_preserves_the_previous_provider_order(self, mistral, anthropic):
+    def test_auto_preserves_the_previous_provider_order(self, mistral, anthropic, site):
         self.assertEqual(_ocr_page_vision(b'fake-image'), [])
         mistral.assert_called_once_with(b'fake-image', 'image/png')
         anthropic.assert_called_once_with(b'fake-image', 'image/png')
