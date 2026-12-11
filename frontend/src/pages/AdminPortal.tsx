@@ -171,6 +171,8 @@ export default function AdminPortal() {
     }
     loginForm.setValue("password", "")
     setNotice({ tone: "error", text: failureText(result.reason) })
+    // The form was unmounted while the session was checked: focus on remount, or now if it stayed.
+    setFocusLoginPassword(true)
     loginForm.setFocus("password")
   }
 

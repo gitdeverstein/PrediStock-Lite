@@ -89,6 +89,24 @@ test('configured API URL is shared by the legacy account service', async () => {
     global.localStorage = originalStorage;
   }
 });
+test('error toasts show the server message, never the raw response envelope', async () => {
+  const toasts = [];
+  const service = load('src/services/api.ts', name => name.includes('api-client')
+    ? clientFixture().api : { ToastService: { success() {}, error(message) { toasts.push(message); } } });
+  const fail = async (status, body) => {
+    toasts.length = 0;
+    await assert.rejects(service.handleHttpErrors(new Response(JSON.stringify(body), { status })));
+    return toasts[0];
+  };
+  // Envelope without details: only the message.
+  assert.equal(await fail(401, { success: false, message: 'Email ou mot de passe incorrect.', data: null }),
+    'Non autorisé - Email ou mot de passe incorrect.');
+  // Envelope with field errors: message, then one line per field.
+  assert.equal(await fail(400, { success: false, message: 'Données invalides.', data: { email: ['Déjà utilisé.'] } }),
+    'Données invalides.\nemail: Déjà utilisé.');
+  // Raw DRF error: the detail is the message, not repeated as a field.
+  assert.equal(await fail(400, { detail: 'Requête refusée.' }), 'Requête refusée.');
+});
 test('chat text survives the actual HTTP response interceptor', async () => {
   const fixture = clientFixture();
   fixture.setBody({ success: true, data: { user_friendly_response: 'Stock réel : 100', source: 'PrediStock', as_of: '2026-11-03T12:00:00Z' } });

@@ -28,10 +28,13 @@ export const handleHttpErrors = async (
 
   if (!response.ok) {
     let errorMessage = data.message || data.detail || i18next.t('errors.generic');
-    const errorDetails = data.data || data.errors || data;
+    // Details are the envelope's data/errors; on a bare body, every key except the message ones.
+    const errorDetails = data.data ?? data.errors ?? data;
+    const META_KEYS = ["success", "message", "detail", "data", "errors"];
 
-    if (typeof errorDetails === "object" && !Array.isArray(errorDetails)) {
+    if (errorDetails && typeof errorDetails === "object" && !Array.isArray(errorDetails)) {
       const details = Object.entries(errorDetails)
+        .filter(([key, value]) => value != null && !(errorDetails === data && META_KEYS.includes(key)))
         .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(', ') : value}`)
         .join("\n");
       if (details) errorMessage = `${errorMessage}\n${details}`;
