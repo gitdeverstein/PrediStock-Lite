@@ -168,7 +168,7 @@
 .ops-auth, .ops-auth *, .ops-auth *::before, .ops-auth *::after { box-sizing: border-box; }
 .ops-auth-brand { display: flex; align-items: center; gap: 12px; }
 .ops-auth-brand img { display: block; flex: none; width: 40px; height: 40px; object-fit: contain; border-radius: 8px; }
-.ops-auth .ops-auth-card { background: var(--card, hsl(0 0% 100%)); }
+.ops-auth .ops-auth-card { background: var(--card, hsl(48 20% 94%)); }
 .ops-auth-card form { display: grid; gap: 18px; }
 .ops-auth-card form > * { margin-block: 0; }
 .ops-auth-card label { display: block; margin-bottom: 6px; }

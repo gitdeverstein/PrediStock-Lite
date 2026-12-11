@@ -16,23 +16,24 @@
     color-scheme: light;
 
     /* Surfaces, lowest to highest emphasis */
-    --md-surface: hsl(54 20% 97%);
-    --md-surface-container-lowest: hsl(0 0% 100%);
-    --md-surface-container-low: hsl(0 0% 100%);
-    --md-surface-container: hsl(170 13% 94%);
-    --md-surface-container-high: hsl(170 24% 92%);
-    --md-surface-container-highest: hsl(168 16% 88%);
+    /* Soft light theme: no pure white (it is tiring on the eyes). Page < cards in darkness, warm paper tint. */
+    --md-surface: hsl(48 14% 91%);
+    --md-surface-container-lowest: hsl(48 22% 95%);
+    --md-surface-container-low: hsl(48 20% 94%);
+    --md-surface-container: hsl(170 10% 89%);
+    --md-surface-container-high: hsl(170 14% 86%);
+    --md-surface-container-highest: hsl(168 12% 82%);
     --md-on-surface: hsl(190 24% 14%);
     --md-on-surface-variant: hsl(190 10% 36%);
 
     /* Lines */
-    --md-outline: hsl(168 8% 51%);
-    --md-outline-variant: hsl(166 11% 86%);
+    --md-outline: hsl(168 8% 44%);
+    --md-outline-variant: hsl(166 9% 79%);
 
     /* Primary (teal) */
     --md-primary: hsl(179 65% 24%);
     --md-on-primary: hsl(0 0% 100%);
-    --md-primary-container: hsl(170 24% 92%);
+    --md-primary-container: hsl(170 22% 87%);
     --md-on-primary-container: hsl(179 65% 19%);
     --md-focus-ring: hsl(178 68% 33%);
 
