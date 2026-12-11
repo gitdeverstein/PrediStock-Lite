@@ -253,3 +253,10 @@ test("notifications: mark all as read, and the bell follows the page", () => {
     assert.notEqual(locales[lang].activityPage.journal, locales[lang].activityPage.title, `${lang}: section heading differs from the page title`)
   }
 })
+
+test("account form takes the focus when it opens and gives it back when it closes", () => {
+  const page = read("src/pages/AdminUsers.tsx")
+  assert.match(page, /<Input ref=\{firstFieldRef\} id="au-first"/)
+  assert.match(page, /firstFieldRef\.current\?\.focus\(\)/)
+  assert.match(page, /trigger\.focus\(\)/)
+})

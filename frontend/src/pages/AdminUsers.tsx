@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { UserPlus, Copy, Pencil, UserX, UserCheck, CheckCircle2, AlertCircle } from "lucide-react"
 import { isAxiosError } from "axios"
@@ -50,6 +50,18 @@ export default function AdminUsers() {
   const [loadError, setLoadError] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<User["id"] | null>(null)
+  // Le formulaire s'affiche au-dessus du tableau : le focus y va à l'ouverture (il peut être hors écran
+  // depuis une ligne basse) et revient au bouton déclencheur à la fermeture.
+  const firstFieldRef = useRef<HTMLInputElement>(null)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
+  const [focusRequest, setFocusRequest] = useState(0)
+  const requestFormFocus = () => {
+    if (document.activeElement instanceof HTMLElement) returnFocusRef.current = document.activeElement
+    setFocusRequest(n => n + 1)
+  }
+  useEffect(() => {
+    if (focusRequest) firstFieldRef.current?.focus()
+  }, [focusRequest])
   const [confirmingId, setConfirmingId] = useState<User["id"] | null>(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [submitting, setSubmitting] = useState(false)
@@ -86,7 +98,9 @@ export default function AdminUsers() {
     setEditingId(null)
     setForm(EMPTY_FORM)
     setActionError(null)
-    setShowForm(open => !open || editingId !== null)
+    const opening = !showForm || editingId !== null
+    setShowForm(opening)
+    if (opening) requestFormFocus()
   }
 
   const openEdit = (account: User) => {
@@ -100,9 +114,15 @@ export default function AdminUsers() {
     })
     setActionError(null)
     setShowForm(true)
+    requestFormFocus()
   }
 
-  const closeForm = () => { setShowForm(false); setEditingId(null); setActionError(null) }
+  const closeForm = () => {
+    setShowForm(false); setEditingId(null); setActionError(null)
+    const trigger = returnFocusRef.current
+    returnFocusRef.current = null
+    if (trigger?.isConnected) requestAnimationFrame(() => trigger.focus())
+  }
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault()
@@ -196,7 +216,7 @@ export default function AdminUsers() {
           <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="au-first">{t("adminUsers.form.firstName")}</Label>
-              <Input id="au-first" required autoComplete="off" value={form.first_name} onChange={update("first_name")} />
+              <Input ref={firstFieldRef} id="au-first" required autoComplete="off" value={form.first_name} onChange={update("first_name")} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="au-last">{t("adminUsers.form.lastName")}</Label>
