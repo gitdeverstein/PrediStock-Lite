@@ -1,34 +1,13 @@
-import { createContext, useContext, useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import api, { advanceSession, onSessionExpired } from "@/lib/api-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { UserService } from "@/services/api";
 import { CreateUserData, User } from "@/types/types";
+import { AuthContext, type AuthContextType, type LoginData } from "@/contexts/auth-context";
 import { useToast } from "@/components/ui/use-toast";
 import i18next from "i18next";
 import type { AdminPortalResult } from "@/lib/admin-portal";
-
-interface LoginData {
-    email: string;
-    password: string;
-}
-
-interface AuthContextType {
-    createUser: (userData: CreateUserData) => Promise<boolean>;
-    updateUser: (userId: string, userData: CreateUserData) => Promise<boolean>;
-    updateProfile: (userData: Omit<Partial<User>, 'avatar'> & { avatar?: File | string | null }) => Promise<boolean>;
-    isLoading: boolean;
-    sessionStatus: "checking" | "authenticated" | "anonymous" | "unavailable";
-    retrySession: () => void;
-    verifyItem : (parameter:string, value:string) => Promise<boolean>;
-    verifyItems : (nom:string, prenom:string) => Promise<boolean>;
-    getUsers : () => Promise<User[]>;
-    user: User | null;
-    login: (loginData: LoginData) => Promise<boolean>;
-    /** Connexion par le portail administrateur caché : n'ouvre une session que pour un administrateur. */
-    adminLogin: (loginData: LoginData) => Promise<AdminPortalResult<{ user: User }>>;
-    logout: () => Promise<boolean>;
-}
 
 function cacheUser(user: User | null): void {
     try {
@@ -39,8 +18,6 @@ function cacheUser(user: User | null): void {
         // Storage can be unavailable; the session still lives in the HttpOnly cookie.
     }
 }
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
@@ -273,12 +250,4 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             {children}
         </AuthContext.Provider>
     );
-}
-
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (!context) {
-        throw new Error("useAuth must be used within an AuthProvider");
-    }
-    return context;
 }

@@ -2,7 +2,7 @@ import { useState } from "react"
 import { NavLink, useLocation } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 import predistockLogo from "@/image/predistock.png"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth-context"
 import { ADMIN_ROLE } from "@/components/RequireAdmin"
 import { Users, LayoutDashboard, Home, ShieldCheck, Package, TrendingUp, Database, Brain, Bell, Settings, FileText, BarChart3, Package2, AlertTriangle, ChevronDown, Warehouse, ShoppingCart, DollarSign, RotateCcw, LineChart, ArrowLeftRight, type LucideIcon } from "lucide-react";
 

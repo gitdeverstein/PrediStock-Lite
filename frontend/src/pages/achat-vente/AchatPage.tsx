@@ -4,7 +4,7 @@ import { OperationsHeading, OperationsMetric, PageControls } from "@/components/
 import { useId, useState } from "react"
 import { Trans, useTranslation } from "react-i18next"
 import type { SupplierFormData } from "@/types/types"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth-context"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { getBonCommandes, createBonCommande, updateBonCommande, deleteBonCommande, searchProduits, getFournisseurs, getRemboursements } from "@/services/achatVenteService"
 import { ShoppingCart, Plus, RefreshCw, Clock, Truck, XCircle, MoreVertical, Eye, Trash2, Printer, CreditCard, ShieldCheck, LoaderCircle } from "lucide-react"

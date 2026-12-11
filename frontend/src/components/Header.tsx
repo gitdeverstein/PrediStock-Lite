@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useState, useEffect, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth-context"
 import { useTheme } from "@/hooks/useTheme"
 import { availablePreferences, parseThemePreference } from "@/lib/theme"
 

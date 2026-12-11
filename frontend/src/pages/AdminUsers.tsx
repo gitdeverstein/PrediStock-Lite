@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/ui/native-select"
 import { OperationsHeading } from "@/components/operations/OperationsUI"
 import { toast } from "@/components/ui/use-toast"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth-context"
 import { UserService } from "@/services/api"
 import type { User } from "@/types/types"
 

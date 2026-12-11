@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '@/lib/api-client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/contexts/auth-context';
 import type { Job, Proposal } from '@/services/jobService';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

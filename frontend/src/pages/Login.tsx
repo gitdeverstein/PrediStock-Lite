@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label"
 import "@/operations.css"
 import { Eye, EyeOff, AlertCircle, Moon, Sun, PackageCheck, TrendingUp, ShieldCheck, LoaderCircle } from "lucide-react";
 import { LoginData } from "@/types/login"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth-context"
 import { useTheme } from "@/hooks/useTheme"
 import { LOGIN_PASSWORD_MIN_LENGTH, loginSchema, type LoginFormData } from "@/lib/validations/auth"
 import { useForm } from "react-hook-form"

@@ -12,7 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { OperationsHeading } from "@/components/operations/OperationsUI"
 import { formatDate } from "@/components/achat-vente/format"
 import { toast } from "sonner"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth-context"
 
 /** Rôles renvoyés par l'API → clé de libellé (les valeurs envoyées au serveur ne changent pas). */
 const ROLE_KEYS: Record<string, string> = {

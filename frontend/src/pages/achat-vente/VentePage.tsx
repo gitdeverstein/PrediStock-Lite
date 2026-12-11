@@ -1,7 +1,7 @@
 import { useId, useState } from "react"
 import { Trans, useTranslation } from "react-i18next"
 import { OperationsHeading, OperationsMetric, PageControls } from "@/components/operations/OperationsUI"
-import { useAuth } from "@/contexts/AuthContext"
+import { useAuth } from "@/contexts/auth-context"
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { getDonneeVentes, createDonneeVente, searchProduits, updateDonneeVente, deleteDonneeVente, getRemboursements } from "@/services/achatVenteService"
 import { Banknote, ShoppingBag, RefreshCw, Plus, Eye, Trash2, Printer, CreditCard, Ban, MoreVertical, TrendingUp, Clock, ShieldCheck, LoaderCircle, AlertTriangle } from "lucide-react";
