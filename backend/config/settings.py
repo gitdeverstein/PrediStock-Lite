@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 from pathlib import Path
 from dotenv import load_dotenv
 import os
+import re
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -262,6 +263,55 @@ def _document_read_policy(value):
 
 
 DOCUMENT_READ_POLICY = _document_read_policy(os.getenv('DOCUMENT_READ_POLICY'))
+
+# ─── Chat : recours facultatif à une IA (dernier recours) ─────
+# Désactivé par défaut. Appelé seulement quand le moteur local ne comprend pas la question, et seulement si une clé
+# existe (CHAT_LLM_API_KEY, sinon OCR_GEMINI_API_KEY ; jamais stockée ici ni journalisée). Le modèle reçoit la question
+# et la liste des intentions, jamais de données de la base ; il renvoie une intention et des entités que le moteur
+# local valide, résout puis exécute.
+CHAT_LLM_PROVIDERS = ('gemini',)
+CHAT_LLM_MAX_TIMEOUT = 8.0
+
+
+def _chat_llm_provider(value):
+    provider = (value or 'gemini').strip().lower()
+    if provider not in CHAT_LLM_PROVIDERS:
+        raise ImproperlyConfigured(f"CHAT_LLM_PROVIDER doit valoir 'gemini' (reçu : {value!r}).")
+    return provider
+
+
+def _chat_llm_model(value):
+    model = (value or '').strip() or 'gemini-3.5-flash-lite'
+    if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9._-]*', model):
+        raise ImproperlyConfigured(f"CHAT_LLM_MODEL doit être un identifiant de modèle (reçu : {value!r}).")
+    return model
+
+
+def _chat_llm_timeout(value):
+    try:
+        timeout = float((value or '6').strip())
+    except ValueError:
+        timeout = 0.0
+    if not 0 < timeout <= CHAT_LLM_MAX_TIMEOUT:
+        raise ImproperlyConfigured(f"CHAT_LLM_TIMEOUT doit être un nombre de secondes entre 0 et {CHAT_LLM_MAX_TIMEOUT:g} (reçu : {value!r}).")
+    return timeout
+
+
+def _chat_llm_daily_limit(value):
+    try:
+        limit = int((value or '20').strip())
+    except ValueError:
+        limit = -1
+    if limit < 0:
+        raise ImproperlyConfigured(f"CHAT_LLM_DAILY_LIMIT doit être un entier positif ou nul (reçu : {value!r}).")
+    return limit
+
+
+CHAT_LLM_ENABLED = os.getenv('CHAT_LLM_ENABLED', 'False').strip().lower() in ('true', '1', 'yes')
+CHAT_LLM_PROVIDER = _chat_llm_provider(os.getenv('CHAT_LLM_PROVIDER'))
+CHAT_LLM_MODEL = _chat_llm_model(os.getenv('CHAT_LLM_MODEL'))
+CHAT_LLM_TIMEOUT = _chat_llm_timeout(os.getenv('CHAT_LLM_TIMEOUT'))
+CHAT_LLM_DAILY_LIMIT = _chat_llm_daily_limit(os.getenv('CHAT_LLM_DAILY_LIMIT'))
 
 # ─── Sauvegarde hors du PC (apps.core.backup) ─────────────
 # Active sans réglage : le serveur web sauvegarde lui-même toutes les BACKUP_INTERVAL_MINUTES.

@@ -110,6 +110,7 @@ class Understanding:
     text: str = ''                                     # message normalisé
     language: str = 'fr'
     competing: list = field(default_factory=list)      # intentions presque à égalité avec la retenue
+    via_llm: bool = False                              # intention donnée par l'IA, puis validée et résolue localement
 
     def as_dict(self):
         return {'intent': self.intent, 'entities': self.entities}

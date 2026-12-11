@@ -61,7 +61,7 @@ class ChatView(APIView):
             index = timer.step('index', names.name_index)
             understood = timer.step('understand', understand, data['message'], data.get('history', []), index,
                                     data.get('product_id'), language)
-            reply = timer.step('answer', answer.reply, understood, data['message'], request.user)
+            reply = timer.step('answer', answer.reply, understood, data['message'], request.user, index)
             timer.report(reply, understood.intent)
             return Response({'success': True, 'data': reply})
         except DatabaseError:
