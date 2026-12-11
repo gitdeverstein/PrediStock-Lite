@@ -1,0 +1,61 @@
+"""Corpus de référence du chat : forme du corpus et précision minimale du moteur de compréhension.
+
+Score du moteur d'origine (nlp_engine), mesuré le 2026-12-11 avec `manage.py evaluer_chat --engine legacy` :
+intention 34,2 % (53/155), entités 22,5 %. Le seuil de 90 % est exigé à partir du lot (c) de la refonte.
+"""
+import re
+import unittest
+
+from django.test import SimpleTestCase
+
+from apps.forecasting.chat_evaluation import MIN_ACCURACY, evaluate, legacy_understand, load_corpus
+
+INTENTS = {
+    'COUNT', 'STOCK', 'RUPTURE', 'THRESHOLD', 'PRODUCTS', 'CATEGORY', 'SUPPLIER', 'PREDICTION', 'TOP_SALES',
+    'RECOMMANDATION', 'STOCK_VALUE', 'MOVEMENTS', 'DORMANT', 'COMPARE', 'SALES', 'PURCHASES', 'ALERTS',
+    'REFUNDS', 'SUPPLIER_PERF', 'SHORTAGE_RISK', 'HELP',
+}
+PERIOD = re.compile(r'^(today|yesterday|tomorrow|(this|last|next)_week|(this|last)_month|this_year|last_7_days'
+                    r'|next_\d+_days|since_monday|month:(1[0-2]|[1-9]))$')
+
+# Le moteur mesuré : remplacé par le nouveau moteur au lot (b) de la refonte.
+ENGINE = legacy_understand
+
+
+class CorpusShapeTests(SimpleTestCase):
+    def setUp(self):
+        self.corpus = load_corpus()
+
+    def test_corpus_is_large_bilingual_and_has_follow_ups(self):
+        questions = self.corpus['questions']
+        self.assertGreaterEqual(len(questions), 120)
+        self.assertGreaterEqual(sum(row['lang'] == 'en' for row in questions), 20)
+        self.assertGreaterEqual(sum('history' in row for row in questions), 5)
+        self.assertEqual({row['intent'] for row in questions}, INTENTS, 'every intent is exercised')
+
+    def test_expected_entities_are_well_formed(self):
+        known = {'product': set(self.corpus['products']), 'supplier': set(self.corpus['suppliers']),
+                 'category': set(self.corpus['categories'])}
+        for row in self.corpus['questions']:
+            for key, value in row['entities'].items():
+                with self.subTest(q=row['q'], key=key):
+                    if key in known:
+                        self.assertIn(value, known[key])
+                    elif key in ('period', 'period2'):
+                        self.assertRegex(value, PERIOD)
+                    elif key == 'n':
+                        self.assertIsInstance(value, int)
+                    elif key == 'order':
+                        self.assertEqual(value, 'asc')
+                    else:
+                        self.fail(f'unknown entity {key}')
+
+
+class UnderstandingAccuracyTests(SimpleTestCase):
+    @unittest.expectedFailure  # moteur d'origine sous le seuil ; à retirer au lot (c)
+    def test_intents_and_entities_reach_the_minimum_accuracy(self):
+        report = evaluate(ENGINE)
+        summary = (f"intention {report['intent_accuracy']:.1%}, entités {report['entity_accuracy']:.1%} ; "
+                   f"erreurs par intention : {report['misses_by_intent']}")
+        self.assertGreaterEqual(report['intent_accuracy'], MIN_ACCURACY, summary)
+        self.assertGreaterEqual(report['entity_accuracy'], MIN_ACCURACY, summary)

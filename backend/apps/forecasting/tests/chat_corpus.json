@@ -1,0 +1,1195 @@
+{
+ "products": [
+  "Riz Makalioka 50 kg",
+  "Sucre roux 1 kg",
+  "Huile de palme 1 L",
+  "Savon de Marseille",
+  "Coca-Cola 1,5 L",
+  "Farine de blé 25 kg",
+  "Lait en poudre 400 g",
+  "Eau Vive 1,5 L"
+ ],
+ "suppliers": [
+  "Société Malgache de Distribution",
+  "Boissons Star",
+  "Huilerie de Tamatave",
+  "Savonnerie d'Antsirabe"
+ ],
+ "categories": [
+  "Épicerie",
+  "Boissons",
+  "Hygiène"
+ ],
+ "questions": [
+  {
+   "q": "Quel est le stock de riz makalioka ?",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Riz Makalioka 50 kg"
+   }
+  },
+  {
+   "q": "stock sucre roux",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Sucre roux 1 kg"
+   }
+  },
+  {
+   "q": "combien il reste d'huile de palme 1 L ?",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Huile de palme 1 L"
+   }
+  },
+  {
+   "q": "il nous reste combien de savon de marseille",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Savon de Marseille"
+   }
+  },
+  {
+   "q": "niveau de stock du coca-cola 1,5 L",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Coca-Cola 1,5 L"
+   }
+  },
+  {
+   "q": "stok farine de blé",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Farine de blé 25 kg"
+   }
+  },
+  {
+   "q": "qté dispo lait en poudre",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Lait en poudre 400 g"
+   }
+  },
+  {
+   "q": "How much Eau Vive 1,5 L do we have?",
+   "lang": "en",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Eau Vive 1,5 L"
+   }
+  },
+  {
+   "q": "stock level for sugar roux",
+   "lang": "en",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Sucre roux 1 kg"
+   }
+  },
+  {
+   "q": "what's the stock of palm oil huile de palme 1 L",
+   "lang": "en",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Huile de palme 1 L"
+   }
+  },
+  {
+   "q": "Riz makaliokaa en stock ?",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Riz Makalioka 50 kg"
+   }
+  },
+  {
+   "q": "quantité disponible de Coca Cola",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Coca-Cola 1,5 L"
+   }
+  },
+  {
+   "q": "Combien de produits avons-nous ?",
+   "lang": "fr",
+   "intent": "COUNT",
+   "entities": {}
+  },
+  {
+   "q": "nombre total de produits",
+   "lang": "fr",
+   "intent": "COUNT",
+   "entities": {}
+  },
+  {
+   "q": "How many products are in the catalogue?",
+   "lang": "en",
+   "intent": "COUNT",
+   "entities": {}
+  },
+  {
+   "q": "combien d'articles au catalogue",
+   "lang": "fr",
+   "intent": "COUNT",
+   "entities": {}
+  },
+  {
+   "q": "total des références",
+   "lang": "fr",
+   "intent": "COUNT",
+   "entities": {}
+  },
+  {
+   "q": "Quels produits sont en rupture ?",
+   "lang": "fr",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "produits épuisés",
+   "lang": "fr",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "qu'est-ce qui est en manque ?",
+   "lang": "fr",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "liste des ruptures de stock",
+   "lang": "fr",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "What is out of stock?",
+   "lang": "en",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "out of stock items",
+   "lang": "en",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "on n'a plus de quoi ?",
+   "lang": "fr",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "ruptur de stok",
+   "lang": "fr",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "produits sous le seuil",
+   "lang": "fr",
+   "intent": "THRESHOLD",
+   "entities": {}
+  },
+  {
+   "q": "quels articles ont un stock bas ?",
+   "lang": "fr",
+   "intent": "THRESHOLD",
+   "entities": {}
+  },
+  {
+   "q": "stock faible",
+   "lang": "fr",
+   "intent": "THRESHOLD",
+   "entities": {}
+  },
+  {
+   "q": "Which products are below their minimum?",
+   "lang": "en",
+   "intent": "THRESHOLD",
+   "entities": {}
+  },
+  {
+   "q": "low stock products",
+   "lang": "en",
+   "intent": "THRESHOLD",
+   "entities": {}
+  },
+  {
+   "q": "en dessous du seuil minimum",
+   "lang": "fr",
+   "intent": "THRESHOLD",
+   "entities": {}
+  },
+  {
+   "q": "produits à réapprovisionner bientôt",
+   "lang": "fr",
+   "intent": "THRESHOLD",
+   "entities": {}
+  },
+  {
+   "q": "liste des produits",
+   "lang": "fr",
+   "intent": "PRODUCTS",
+   "entities": {}
+  },
+  {
+   "q": "montre-moi le catalogue",
+   "lang": "fr",
+   "intent": "PRODUCTS",
+   "entities": {}
+  },
+  {
+   "q": "Show me all products",
+   "lang": "en",
+   "intent": "PRODUCTS",
+   "entities": {}
+  },
+  {
+   "q": "affiche tous les articles",
+   "lang": "fr",
+   "intent": "PRODUCTS",
+   "entities": {}
+  },
+  {
+   "q": "produits de la catégorie épicerie",
+   "lang": "fr",
+   "intent": "PRODUCTS",
+   "entities": {
+    "category": "Épicerie"
+   }
+  },
+  {
+   "q": "list the beverages products boissons",
+   "lang": "en",
+   "intent": "PRODUCTS",
+   "entities": {
+    "category": "Boissons"
+   }
+  },
+  {
+   "q": "quelles sont les catégories ?",
+   "lang": "fr",
+   "intent": "CATEGORY",
+   "entities": {}
+  },
+  {
+   "q": "répartition par famille",
+   "lang": "fr",
+   "intent": "CATEGORY",
+   "entities": {}
+  },
+  {
+   "q": "product categories",
+   "lang": "en",
+   "intent": "CATEGORY",
+   "entities": {}
+  },
+  {
+   "q": "dans quelle catégorie est le savon de marseille ?",
+   "lang": "fr",
+   "intent": "CATEGORY",
+   "entities": {
+    "product": "Savon de Marseille"
+   }
+  },
+  {
+   "q": "catégorie du riz makalioka",
+   "lang": "fr",
+   "intent": "CATEGORY",
+   "entities": {
+    "product": "Riz Makalioka 50 kg"
+   }
+  },
+  {
+   "q": "liste des fournisseurs",
+   "lang": "fr",
+   "intent": "SUPPLIER",
+   "entities": {}
+  },
+  {
+   "q": "qui fournit le sucre roux ?",
+   "lang": "fr",
+   "intent": "SUPPLIER",
+   "entities": {
+    "product": "Sucre roux 1 kg"
+   }
+  },
+  {
+   "q": "infos sur Boissons Star",
+   "lang": "fr",
+   "intent": "SUPPLIER",
+   "entities": {
+    "supplier": "Boissons Star"
+   }
+  },
+  {
+   "q": "Who supplies Coca-Cola 1,5 L?",
+   "lang": "en",
+   "intent": "SUPPLIER",
+   "entities": {
+    "product": "Coca-Cola 1,5 L"
+   }
+  },
+  {
+   "q": "supplier list",
+   "lang": "en",
+   "intent": "SUPPLIER",
+   "entities": {}
+  },
+  {
+   "q": "coordonnées de la savonnerie d'antsirabe",
+   "lang": "fr",
+   "intent": "SUPPLIER",
+   "entities": {
+    "supplier": "Savonnerie d'Antsirabe"
+   }
+  },
+  {
+   "q": "fournisseur de l'huile de palme 1 L",
+   "lang": "fr",
+   "intent": "SUPPLIER",
+   "entities": {
+    "product": "Huile de palme 1 L"
+   }
+  },
+  {
+   "q": "prévision pour le riz makalioka",
+   "lang": "fr",
+   "intent": "PREDICTION",
+   "entities": {
+    "product": "Riz Makalioka 50 kg"
+   }
+  },
+  {
+   "q": "quelles sont les prévisions de la semaine ?",
+   "lang": "fr",
+   "intent": "PREDICTION",
+   "entities": {
+    "period": "next_7_days"
+   }
+  },
+  {
+   "q": "prévisions dans 10 jours",
+   "lang": "fr",
+   "intent": "PREDICTION",
+   "entities": {
+    "period": "next_10_days"
+   }
+  },
+  {
+   "q": "forecast for sugar sucre roux",
+   "lang": "en",
+   "intent": "PREDICTION",
+   "entities": {
+    "product": "Sucre roux 1 kg"
+   }
+  },
+  {
+   "q": "stock prévu demain",
+   "lang": "fr",
+   "intent": "PREDICTION",
+   "entities": {
+    "period": "tomorrow"
+   }
+  },
+  {
+   "q": "prevision farine",
+   "lang": "fr",
+   "intent": "PREDICTION",
+   "entities": {
+    "product": "Farine de blé 25 kg"
+   }
+  },
+  {
+   "q": "meilleures ventes",
+   "lang": "fr",
+   "intent": "TOP_SALES",
+   "entities": {}
+  },
+  {
+   "q": "top 5 des produits les plus vendus",
+   "lang": "fr",
+   "intent": "TOP_SALES",
+   "entities": {
+    "n": 5
+   }
+  },
+  {
+   "q": "quels sont les produits qui se vendent le mieux ?",
+   "lang": "fr",
+   "intent": "TOP_SALES",
+   "entities": {}
+  },
+  {
+   "q": "best sellers this month",
+   "lang": "en",
+   "intent": "TOP_SALES",
+   "entities": {
+    "period": "this_month"
+   }
+  },
+  {
+   "q": "top 3 ventes du mois dernier",
+   "lang": "fr",
+   "intent": "TOP_SALES",
+   "entities": {
+    "n": 3,
+    "period": "last_month"
+   }
+  },
+  {
+   "q": "les moins vendus",
+   "lang": "fr",
+   "intent": "TOP_SALES",
+   "entities": {
+    "order": "asc"
+   }
+  },
+  {
+   "q": "top produits",
+   "lang": "fr",
+   "intent": "TOP_SALES",
+   "entities": {}
+  },
+  {
+   "q": "produit le plus vendu en mars",
+   "lang": "fr",
+   "intent": "TOP_SALES",
+   "entities": {
+    "n": 1,
+    "period": "month:3"
+   }
+  },
+  {
+   "q": "recommandations",
+   "lang": "fr",
+   "intent": "RECOMMANDATION",
+   "entities": {}
+  },
+  {
+   "q": "que dois-je commander ?",
+   "lang": "fr",
+   "intent": "RECOMMANDATION",
+   "entities": {}
+  },
+  {
+   "q": "conseils de réapprovisionnement",
+   "lang": "fr",
+   "intent": "RECOMMANDATION",
+   "entities": {}
+  },
+  {
+   "q": "What should I reorder?",
+   "lang": "en",
+   "intent": "RECOMMANDATION",
+   "entities": {}
+  },
+  {
+   "q": "recommandations pour le riz makalioka",
+   "lang": "fr",
+   "intent": "RECOMMANDATION",
+   "entities": {
+    "product": "Riz Makalioka 50 kg"
+   }
+  },
+  {
+   "q": "suggestions d'achat",
+   "lang": "fr",
+   "intent": "RECOMMANDATION",
+   "entities": {}
+  },
+  {
+   "q": "quelle est la valeur du stock ?",
+   "lang": "fr",
+   "intent": "STOCK_VALUE",
+   "entities": {}
+  },
+  {
+   "q": "valeur totale de l'inventaire",
+   "lang": "fr",
+   "intent": "STOCK_VALUE",
+   "entities": {}
+  },
+  {
+   "q": "How much is our stock worth?",
+   "lang": "en",
+   "intent": "STOCK_VALUE",
+   "entities": {}
+  },
+  {
+   "q": "valeur du stock de la catégorie boissons",
+   "lang": "fr",
+   "intent": "STOCK_VALUE",
+   "entities": {
+    "category": "Boissons"
+   }
+  },
+  {
+   "q": "combien vaut le stock de riz makalioka ?",
+   "lang": "fr",
+   "intent": "STOCK_VALUE",
+   "entities": {
+    "product": "Riz Makalioka 50 kg"
+   }
+  },
+  {
+   "q": "stock value",
+   "lang": "en",
+   "intent": "STOCK_VALUE",
+   "entities": {}
+  },
+  {
+   "q": "derniers mouvements du sucre roux",
+   "lang": "fr",
+   "intent": "MOVEMENTS",
+   "entities": {
+    "product": "Sucre roux 1 kg"
+   }
+  },
+  {
+   "q": "historique des entrées et sorties de l'huile de palme 1 L",
+   "lang": "fr",
+   "intent": "MOVEMENTS",
+   "entities": {
+    "product": "Huile de palme 1 L"
+   }
+  },
+  {
+   "q": "mouvements de stock récents",
+   "lang": "fr",
+   "intent": "MOVEMENTS",
+   "entities": {}
+  },
+  {
+   "q": "recent movements for coca-cola 1,5 L",
+   "lang": "en",
+   "intent": "MOVEMENTS",
+   "entities": {
+    "product": "Coca-Cola 1,5 L"
+   }
+  },
+  {
+   "q": "sorties de farine de blé cette semaine",
+   "lang": "fr",
+   "intent": "MOVEMENTS",
+   "entities": {
+    "product": "Farine de blé 25 kg",
+    "period": "this_week"
+   }
+  },
+  {
+   "q": "entrées de stock depuis lundi",
+   "lang": "fr",
+   "intent": "MOVEMENTS",
+   "entities": {
+    "period": "since_monday"
+   }
+  },
+  {
+   "q": "produits sans mouvement depuis 30 jours",
+   "lang": "fr",
+   "intent": "DORMANT",
+   "entities": {
+    "n": 30
+   }
+  },
+  {
+   "q": "articles qui ne bougent pas",
+   "lang": "fr",
+   "intent": "DORMANT",
+   "entities": {}
+  },
+  {
+   "q": "produits dormants",
+   "lang": "fr",
+   "intent": "DORMANT",
+   "entities": {}
+  },
+  {
+   "q": "Which products haven't moved in 60 days?",
+   "lang": "en",
+   "intent": "DORMANT",
+   "entities": {
+    "n": 60
+   }
+  },
+  {
+   "q": "stock immobilisé depuis 2 mois",
+   "lang": "fr",
+   "intent": "DORMANT",
+   "entities": {
+    "n": 60
+   }
+  },
+  {
+   "q": "rien vendu depuis quinze jours",
+   "lang": "fr",
+   "intent": "DORMANT",
+   "entities": {
+    "n": 15
+   }
+  },
+  {
+   "q": "compare les ventes de ce mois et du mois dernier",
+   "lang": "fr",
+   "intent": "COMPARE",
+   "entities": {
+    "period": "this_month",
+    "period2": "last_month"
+   }
+  },
+  {
+   "q": "ventes de mars par rapport à février",
+   "lang": "fr",
+   "intent": "COMPARE",
+   "entities": {
+    "period": "month:3",
+    "period2": "month:2"
+   }
+  },
+  {
+   "q": "compare sales this week vs last week",
+   "lang": "en",
+   "intent": "COMPARE",
+   "entities": {
+    "period": "this_week",
+    "period2": "last_week"
+   }
+  },
+  {
+   "q": "évolution des ventes de riz makalioka ce mois-ci par rapport au mois dernier",
+   "lang": "fr",
+   "intent": "COMPARE",
+   "entities": {
+    "product": "Riz Makalioka 50 kg",
+    "period": "this_month",
+    "period2": "last_month"
+   }
+  },
+  {
+   "q": "est-ce qu'on vend plus qu'au mois dernier ?",
+   "lang": "fr",
+   "intent": "COMPARE",
+   "entities": {
+    "period": "this_month",
+    "period2": "last_month"
+   }
+  },
+  {
+   "q": "chiffre d'affaires du mois",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "period": "this_month"
+   }
+  },
+  {
+   "q": "combien avons-nous vendu cette semaine ?",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "period": "this_week"
+   }
+  },
+  {
+   "q": "ventes d'aujourd'hui",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "period": "today"
+   }
+  },
+  {
+   "q": "total des ventes le mois dernier",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "period": "last_month"
+   }
+  },
+  {
+   "q": "sales last 7 days",
+   "lang": "en",
+   "intent": "SALES",
+   "entities": {
+    "period": "last_7_days"
+   }
+  },
+  {
+   "q": "ventes de sucre roux en mars",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "product": "Sucre roux 1 kg",
+    "period": "month:3"
+   }
+  },
+  {
+   "q": "CA depuis lundi",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "period": "since_monday"
+   }
+  },
+  {
+   "q": "revenue this year",
+   "lang": "en",
+   "intent": "SALES",
+   "entities": {
+    "period": "this_year"
+   }
+  },
+  {
+   "q": "achats du mois",
+   "lang": "fr",
+   "intent": "PURCHASES",
+   "entities": {
+    "period": "this_month"
+   }
+  },
+  {
+   "q": "combien avons-nous acheté le mois dernier ?",
+   "lang": "fr",
+   "intent": "PURCHASES",
+   "entities": {
+    "period": "last_month"
+   }
+  },
+  {
+   "q": "commandes fournisseurs en attente",
+   "lang": "fr",
+   "intent": "PURCHASES",
+   "entities": {}
+  },
+  {
+   "q": "purchases this week",
+   "lang": "en",
+   "intent": "PURCHASES",
+   "entities": {
+    "period": "this_week"
+   }
+  },
+  {
+   "q": "achats chez Boissons Star",
+   "lang": "fr",
+   "intent": "PURCHASES",
+   "entities": {
+    "supplier": "Boissons Star"
+   }
+  },
+  {
+   "q": "bons de commande de cette semaine",
+   "lang": "fr",
+   "intent": "PURCHASES",
+   "entities": {
+    "period": "this_week"
+   }
+  },
+  {
+   "q": "alertes actives",
+   "lang": "fr",
+   "intent": "ALERTS",
+   "entities": {}
+  },
+  {
+   "q": "y a-t-il des alertes non résolues ?",
+   "lang": "fr",
+   "intent": "ALERTS",
+   "entities": {}
+  },
+  {
+   "q": "show active alerts",
+   "lang": "en",
+   "intent": "ALERTS",
+   "entities": {}
+  },
+  {
+   "q": "quelles alertes sont ouvertes ?",
+   "lang": "fr",
+   "intent": "ALERTS",
+   "entities": {}
+  },
+  {
+   "q": "notifications d'alerte en cours",
+   "lang": "fr",
+   "intent": "ALERTS",
+   "entities": {}
+  },
+  {
+   "q": "remboursements du mois",
+   "lang": "fr",
+   "intent": "REFUNDS",
+   "entities": {
+    "period": "this_month"
+   }
+  },
+  {
+   "q": "liste des retours",
+   "lang": "fr",
+   "intent": "REFUNDS",
+   "entities": {}
+  },
+  {
+   "q": "combien de remboursements non réglés ?",
+   "lang": "fr",
+   "intent": "REFUNDS",
+   "entities": {}
+  },
+  {
+   "q": "refunds last month",
+   "lang": "en",
+   "intent": "REFUNDS",
+   "entities": {
+    "period": "last_month"
+   }
+  },
+  {
+   "q": "retours sur le coca-cola 1,5 L",
+   "lang": "fr",
+   "intent": "REFUNDS",
+   "entities": {
+    "product": "Coca-Cola 1,5 L"
+   }
+  },
+  {
+   "q": "délai de livraison de Boissons Star",
+   "lang": "fr",
+   "intent": "SUPPLIER_PERF",
+   "entities": {
+    "supplier": "Boissons Star"
+   }
+  },
+  {
+   "q": "quel fournisseur livre le plus vite ?",
+   "lang": "fr",
+   "intent": "SUPPLIER_PERF",
+   "entities": {}
+  },
+  {
+   "q": "volume acheté par fournisseur",
+   "lang": "fr",
+   "intent": "SUPPLIER_PERF",
+   "entities": {}
+  },
+  {
+   "q": "supplier lead times",
+   "lang": "en",
+   "intent": "SUPPLIER_PERF",
+   "entities": {}
+  },
+  {
+   "q": "combien avons-nous commandé à l'huilerie de tamatave ?",
+   "lang": "fr",
+   "intent": "SUPPLIER_PERF",
+   "entities": {
+    "supplier": "Huilerie de Tamatave"
+   }
+  },
+  {
+   "q": "délais fournisseurs",
+   "lang": "fr",
+   "intent": "SUPPLIER_PERF",
+   "entities": {}
+  },
+  {
+   "q": "vais-je manquer de riz makalioka ?",
+   "lang": "fr",
+   "intent": "SHORTAGE_RISK",
+   "entities": {
+    "product": "Riz Makalioka 50 kg"
+   }
+  },
+  {
+   "q": "est-ce que le sucre roux va tomber en rupture ?",
+   "lang": "fr",
+   "intent": "SHORTAGE_RISK",
+   "entities": {
+    "product": "Sucre roux 1 kg"
+   }
+  },
+  {
+   "q": "Will we run out of Coca-Cola 1,5 L?",
+   "lang": "en",
+   "intent": "SHORTAGE_RISK",
+   "entities": {
+    "product": "Coca-Cola 1,5 L"
+   }
+  },
+  {
+   "q": "risque de rupture sur l'huile de palme 1 L",
+   "lang": "fr",
+   "intent": "SHORTAGE_RISK",
+   "entities": {
+    "product": "Huile de palme 1 L"
+   }
+  },
+  {
+   "q": "quels produits risquent de manquer la semaine prochaine ?",
+   "lang": "fr",
+   "intent": "SHORTAGE_RISK",
+   "entities": {
+    "period": "next_week"
+   }
+  },
+  {
+   "q": "le stock de farine de blé suffira-t-il ce mois-ci ?",
+   "lang": "fr",
+   "intent": "SHORTAGE_RISK",
+   "entities": {
+    "product": "Farine de blé 25 kg",
+    "period": "this_month"
+   }
+  },
+  {
+   "q": "que sais-tu faire ?",
+   "lang": "fr",
+   "intent": "HELP",
+   "entities": {}
+  },
+  {
+   "q": "aide",
+   "lang": "fr",
+   "intent": "HELP",
+   "entities": {}
+  },
+  {
+   "q": "What can you do?",
+   "lang": "en",
+   "intent": "HELP",
+   "entities": {}
+  },
+  {
+   "q": "bonjour",
+   "lang": "fr",
+   "intent": "HELP",
+   "entities": {}
+  },
+  {
+   "q": "quelles questions puis-je poser ?",
+   "lang": "fr",
+   "intent": "HELP",
+   "entities": {}
+  },
+  {
+   "q": "help",
+   "lang": "en",
+   "intent": "HELP",
+   "entities": {}
+  },
+  {
+   "q": "dispo riz makalioka ?",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Riz Makalioka 50 kg"
+   }
+  },
+  {
+   "q": "stock du sucre roux svp",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Sucre roux 1 kg"
+   }
+  },
+  {
+   "q": "qtt savon marseille",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Savon de Marseille"
+   }
+  },
+  {
+   "q": "prods en rupture",
+   "lang": "fr",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "artciles sous seuil",
+   "lang": "fr",
+   "intent": "THRESHOLD",
+   "entities": {}
+  },
+  {
+   "q": "fourn. du lait en poudre 400 g",
+   "lang": "fr",
+   "intent": "SUPPLIER",
+   "entities": {
+    "product": "Lait en poudre 400 g"
+   }
+  },
+  {
+   "q": "CA du mois dernier",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "period": "last_month"
+   }
+  },
+  {
+   "q": "ventes hier",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "period": "yesterday"
+   }
+  },
+  {
+   "q": "top 10 des ventes",
+   "lang": "fr",
+   "intent": "TOP_SALES",
+   "entities": {
+    "n": 10
+   }
+  },
+  {
+   "q": "prévi coca-cola 1,5 L",
+   "lang": "fr",
+   "intent": "PREDICTION",
+   "entities": {
+    "product": "Coca-Cola 1,5 L"
+   }
+  },
+  {
+   "q": "valeur stock épicerie",
+   "lang": "fr",
+   "intent": "STOCK_VALUE",
+   "entities": {
+    "category": "Épicerie"
+   }
+  },
+  {
+   "q": "alertes en cours",
+   "lang": "fr",
+   "intent": "ALERTS",
+   "entities": {}
+  },
+  {
+   "q": "et pour le sucre roux ?",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Sucre roux 1 kg"
+   },
+   "history": [
+    {
+     "role": "user",
+     "content": "Quel est le stock de riz makalioka ?"
+    }
+   ]
+  },
+  {
+   "q": "et son fournisseur ?",
+   "lang": "fr",
+   "intent": "SUPPLIER",
+   "entities": {
+    "product": "Huile de palme 1 L"
+   },
+   "history": [
+    {
+     "role": "user",
+     "content": "stock huile de palme 1 L"
+    }
+   ]
+  },
+  {
+   "q": "et le mois dernier ?",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "period": "last_month"
+   },
+   "history": [
+    {
+     "role": "user",
+     "content": "chiffre d'affaires du mois"
+    }
+   ]
+  },
+  {
+   "q": "et la prévision ?",
+   "lang": "fr",
+   "intent": "PREDICTION",
+   "entities": {
+    "product": "Farine de blé 25 kg"
+   },
+   "history": [
+    {
+     "role": "user",
+     "content": "stock farine de blé"
+    }
+   ]
+  },
+  {
+   "q": "et pour Boissons Star ?",
+   "lang": "fr",
+   "intent": "SUPPLIER_PERF",
+   "entities": {
+    "supplier": "Boissons Star"
+   },
+   "history": [
+    {
+     "role": "user",
+     "content": "délai de livraison de l'huilerie de tamatave"
+    }
+   ]
+  },
+  {
+   "q": "and for sugar? sucre roux",
+   "lang": "en",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Sucre roux 1 kg"
+   },
+   "history": [
+    {
+     "role": "user",
+     "content": "stock of Eau Vive 1,5 L"
+    }
+   ]
+  },
+  {
+   "q": "et ses ventes ?",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "product": "Savon de Marseille"
+   },
+   "history": [
+    {
+     "role": "user",
+     "content": "stock savon de marseille"
+    }
+   ]
+  },
+  {
+   "q": "et cette semaine ?",
+   "lang": "fr",
+   "intent": "TOP_SALES",
+   "entities": {
+    "n": 5,
+    "period": "this_week"
+   },
+   "history": [
+    {
+     "role": "user",
+     "content": "top 5 ventes du mois"
+    }
+   ]
+  }
+ ]
+}
