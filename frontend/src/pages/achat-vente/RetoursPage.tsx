@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { SearchBar } from "@/components/ui/search-bar"
 import { toast } from "sonner"
 import type { Remboursement, BonCommande, DonneeVente as IVente } from "@/types/achatVente"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { OperationsHeading, OperationsMetric, PageControls } from "@/components/operations/OperationsUI"
 import { DetailFacts, SegmentFilter } from "@/components/achat-vente/LedgerUI"
 import { formatAmount } from "@/components/achat-vente/format"
@@ -172,6 +172,7 @@ export default function RemboursementsPage() {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{t("refunds.detail.title")}</DialogTitle>
+            <DialogDescription>{t("refunds.detail.description")}</DialogDescription>
           </DialogHeader>
           <div className="min-w-0 space-y-6">
             {loadingDetail ? (

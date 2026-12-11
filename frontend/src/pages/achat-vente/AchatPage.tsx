@@ -383,6 +383,7 @@ export default function AchatPage() {
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{t("purchases.detail.title", { ref: selectedOrder?.numero_commande ?? "" })}</DialogTitle>
+            <DialogDescription>{t("purchases.detail.description")}</DialogDescription>
           </DialogHeader>
           <div className="min-w-0 space-y-6">
             <DetailFacts items={[

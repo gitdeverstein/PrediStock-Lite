@@ -733,7 +733,7 @@
       "error": "Impossible de charger les recommandations et les prévisions.",
       "empty": "Aucune recommandation pour l’instant.",
       "emptyHint": "Lancez les prévisions pour obtenir des quantités à commander, ou demandez-en à l’assistant.",
-      "generate": "Générer des recommandations",
+      "generate": "Lancer les prévisions et recommandations",
       "columns": {
         "product": "Produit",
         "stock": "Stock actuel",
@@ -908,6 +908,7 @@
     },
     "detail": {
       "title": "Bon d’achat {{ref}}",
+      "description": "Fournisseur, lignes commandées et montant total.",
       "supplier": "Fournisseur",
       "status": "Statut",
       "date": "Date de commande",
@@ -983,6 +984,7 @@
     },
     "detail": {
       "title": "Vente {{ref}}",
+      "description": "Client, articles vendus et montant total.",
       "customer": "Client",
       "type": "Type",
       "date": "Date",
@@ -1081,6 +1083,7 @@
     "loadError": "Impossible de charger les détails",
     "detail": {
       "title": "Transaction source",
+      "description": "Transaction d’origine du remboursement et ses lignes.",
       "reference": "Référence",
       "reason": "Raison",
       "unavailable": "Détails indisponibles pour cette transaction.",

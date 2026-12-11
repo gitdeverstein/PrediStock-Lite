@@ -733,7 +733,7 @@
       "error": "Unable to load recommendations and forecasts.",
       "empty": "No recommendation yet.",
       "emptyHint": "Run forecasts to get quantities to order, or ask the assistant.",
-      "generate": "Generate recommendations",
+      "generate": "Run forecasts and recommendations",
       "columns": {
         "product": "Product",
         "stock": "Current stock",
@@ -908,6 +908,7 @@
     },
     "detail": {
       "title": "Purchase order {{ref}}",
+      "description": "Supplier, ordered lines and total amount.",
       "supplier": "Supplier",
       "status": "Status",
       "date": "Order date",
@@ -983,6 +984,7 @@
     },
     "detail": {
       "title": "Sale {{ref}}",
+      "description": "Customer, items sold and total amount.",
       "customer": "Customer",
       "type": "Type",
       "date": "Date",
@@ -1081,6 +1083,7 @@
     "loadError": "Could not load the details",
     "detail": {
       "title": "Source transaction",
+      "description": "Original transaction of the refund and its lines.",
       "reference": "Reference",
       "reason": "Reason",
       "unavailable": "Details are not available for this transaction.",

@@ -123,6 +123,8 @@ export default function AIModels() {
     (current.metrics?.score_pondere ?? -Infinity) > (best?.metrics?.score_pondere ?? -Infinity) ? current : best, models[0])
   const stableModel = models.reduce<Model | undefined>((best, current) =>
     (current.metrics?.RMSE ?? Infinity) < (best?.metrics?.RMSE ?? Infinity) ? current : best, models[0])
+  // Sans exécution terminée, le backend renvoie 0 : la durée est inconnue, pas nulle.
+  const trainingTime = performance?.run_id && performance.trainingTime > 0 ? performance.trainingTime : undefined
   const seconds = (value: number | undefined) => value === undefined ? "—" : t("aiModels.metrics.seconds", { value: fixed(value, 1) })
 
   return (
@@ -143,7 +145,7 @@ export default function AIModels() {
         <OperationsMetric label={t("aiModels.metrics.meanScore")} value={performance?.meanScore != null ? fixed(performance.meanScore, 4) : "—"}
           note={t("aiModels.metrics.meanScoreNote")} icon={<BarChart3 />} />
         <OperationsMetric label={t("aiModels.metrics.predictions")} value={performance?.predictionsMade ?? 0} icon={<TrendingUp />} />
-        <OperationsMetric label={t("aiModels.metrics.duration")} value={seconds(performance?.trainingTime ?? 0)} icon={<Timer />} />
+        <OperationsMetric label={t("aiModels.metrics.duration")} value={seconds(trainingTime)} icon={<Timer />} />
       </div>
 
       <section aria-labelledby="models-status" className="ops-surface">
@@ -202,7 +204,7 @@ export default function AIModels() {
           <Facts items={[
             { label: t("aiModels.evaluation.aggregation"), value: performance?.aggregation || "—" },
             { label: t("aiModels.evaluation.meanScore"), value: performance?.meanScore != null ? fixed(performance.meanScore, 4) : "—" },
-            { label: t("aiModels.evaluation.duration"), value: seconds(performance?.trainingTime) },
+            { label: t("aiModels.evaluation.duration"), value: seconds(trainingTime) },
             { label: t("aiModels.evaluation.run"), value: <span className="font-mono text-xs">{performance?.run_id ?? t("aiModels.evaluation.none")}</span> },
           ]} />
         </section>

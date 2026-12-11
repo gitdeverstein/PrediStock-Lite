@@ -212,3 +212,19 @@ test("register validation messages are translation keys", () => {
   assert.equal(keys.length, 13)
   for (const key of keys) for (const locale of Object.values(locales)) assert.equal(typeof resolve(locale, key), "string", key)
 })
+
+test("notifications read the DRF resource, not the router root", () => {
+  // `/api/notifications/` is the DefaultRouter index ({ alertes, notifications }): the list was always empty and item PATCH/DELETE answered 404.
+  const page = read("src/pages/Notifications.tsx")
+  const header = read("src/components/Header.tsx")
+  assert.match(page, /\/api\/notifications\/notifications\//)
+  assert.doesNotMatch(page, /\/api\/notifications\/\$\{id\}/)
+  assert.doesNotMatch(page, /\$\{API_ORIGIN\}\/api\/notifications\/`/)
+  assert.match(header, /'\/notifications\/notifications\/'/)
+})
+
+test("detail dialogs carry an accessible description in both locales", () => {
+  for (const key of ["purchases", "sales", "refunds"]) {
+    for (const lang of ["fr", "en"]) assert.ok(locales[lang][key].detail.description, `${lang}.${key}.detail.description`)
+  }
+})

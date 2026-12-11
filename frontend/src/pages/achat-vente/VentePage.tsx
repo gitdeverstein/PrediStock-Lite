@@ -377,6 +377,7 @@ export default function VentePage() {
         <DialogContent className="max-w-3xl">
           <DialogHeader>
             <DialogTitle>{t("sales.detail.title", { ref: selectedSale ? reference(selectedSale) : "" })}</DialogTitle>
+            <DialogDescription>{t("sales.detail.description")}</DialogDescription>
           </DialogHeader>
           <div className="min-w-0 space-y-6">
             <DetailFacts items={[

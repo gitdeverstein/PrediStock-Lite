@@ -12,6 +12,9 @@ import { formatDateTime } from "@/components/achat-vente/format"
 import DeleteConfirmationModal from "@/components/DeleteConfirmationModal"
 import { Notification } from "@/types/notification"
 
+// Les notifications sont une ressource du routeur DRF `notifications` : `/api/notifications/` n'en est que la racine.
+const NOTIFICATIONS_URL = `${API_ORIGIN}/api/notifications/notifications/`
+
 const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground whitespace-nowrap"
 const TD = "px-3 py-3 align-middle"
 
@@ -57,7 +60,7 @@ export default function Notifications() {
 
   const fetchNotifications = useCallback(async () => {
     try {
-      const response = await apiFetch(`${API_ORIGIN}/api/notifications/`, {
+      const response = await apiFetch(NOTIFICATIONS_URL, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -114,7 +117,7 @@ export default function Notifications() {
 
   const handleMarkAsRead = async (id: string) => {
     try {
-      const response = await apiFetch(`${API_ORIGIN}/api/notifications/${id}/`, {
+      const response = await apiFetch(`${NOTIFICATIONS_URL}${id}/`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -126,6 +129,8 @@ export default function Notifications() {
       if (response.ok) {
         setNotifications(prev => prev.map(n => n.id === id ? { ...n, status: "lu" } : n))
         toast.success(t("notificationsPage.markedRead"))
+      } else {
+        toast.error(t("notificationsPage.failed"))
       }
     } catch (err) {
       console.error("Error marking notification as read", err)
@@ -135,7 +140,7 @@ export default function Notifications() {
 
   const handleDelete = async (id: string) => {
     try {
-      const response = await apiFetch(`${API_ORIGIN}/api/notifications/${id}/`, {
+      const response = await apiFetch(`${NOTIFICATIONS_URL}${id}/`, {
         method: "DELETE",
         headers: {
           "Authorization": `Bearer ${localStorage.getItem('token')}`
@@ -145,6 +150,8 @@ export default function Notifications() {
       if (response.ok) {
         setNotifications(prev => prev.filter(n => n.id !== id))
         toast.success(t("notificationsPage.deleted"))
+      } else {
+        toast.error(t("notificationsPage.failed"))
       }
     } catch (err) {
       console.error("Error deleting notification", err)

@@ -68,8 +68,10 @@ export function Header({ children }: { children?: ReactNode }) {
     const controller = new AbortController();
     const refresh = async () => {
       try {
-        const { data } = await api.get<{ count?: number; results?: unknown[] } | unknown[]>('/notifications/?status=non%20lu', { signal: controller.signal });
-        if (!stopped) setUnreadCount(Array.isArray(data) ? data.length : (data.count ?? data.results?.length ?? 0));
+        // Le backend n'expose pas de filtre par statut : les non lues sont comptées ici.
+        const { data } = await api.get<{ status?: string }[] | { results?: { status?: string }[] }>('/notifications/notifications/', { signal: controller.signal });
+        const list = Array.isArray(data) ? data : (data.results ?? []);
+        if (!stopped) setUnreadCount(list.filter((n) => n.status === 'non lu').length);
       } catch { /* Keep the previous count when the service is unavailable. */ }
       finally { if (!stopped) timer = setTimeout(refresh, 30000); }
     };
