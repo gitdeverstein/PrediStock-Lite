@@ -13,6 +13,9 @@ import {
 import { cn } from "@/lib/utils"
 import { unites_mesures } from "@/types/unites_mesures"
 import { categoryAPI, SupplierService } from "@/services/api"
+import { useFormDraft } from "@/hooks/useFormDraft"
+import { DraftNotice } from "@/components/DraftNotice"
+import { isRecord } from "@/lib/draft-guards"
 
 interface Category {
   id: number;
@@ -56,6 +59,35 @@ interface ProductFormProps {
 }
 
 const MAX_IMAGES = 4
+
+/** Champs texte du produit conservés en brouillon (les images, fichiers locaux, ne le sont pas). */
+interface ProductDraft {
+  name: string
+  description: string
+  stock_threshold: number | string
+  category: number | string
+  price: number | string
+  sku: string
+  current_stock: number | string
+  supplier: number | string | null
+  est_perissable: boolean
+  unite_mesure: string
+}
+
+const isText = (value: unknown): value is number | string => typeof value === "string" || (typeof value === "number" && Number.isFinite(value))
+
+function isProductDraft(value: unknown): value is ProductDraft {
+  return isRecord(value)
+    && typeof value.name === "string" && typeof value.description === "string" && typeof value.sku === "string"
+    && isText(value.stock_threshold) && isText(value.category) && isText(value.price) && isText(value.current_stock)
+    && (value.supplier === null || isText(value.supplier))
+    && typeof value.est_perissable === "boolean" && typeof value.unite_mesure === "string"
+}
+
+function isBlankProduct(draft: ProductDraft): boolean {
+  return !draft.name && !draft.description && !draft.stock_threshold && !draft.category && !draft.price && !draft.sku
+    && !Number(draft.current_stock) && !draft.supplier && !draft.est_perissable && draft.unite_mesure === "pc"
+}
 const STEPS = ["info", "media", "pricing"] as const
 type RequiredField = "name" | "stock_threshold" | "price" | "sku"
 const FIELD_STEP: Record<RequiredField, number> = { name: 1, stock_threshold: 1, price: 3, sku: 3 }
@@ -103,6 +135,25 @@ export function ProductForm({ onClose, onSubmit, initialData, isDialog = false }
     unite_mesure : initialData?.unite_mesure || "pc",
     product_img: initialData?.product_img || null,
   })
+  const draftValue: ProductDraft = {
+    name: formData.name, description: formData.description, stock_threshold: formData.stock_threshold,
+    category: formData.category, price: formData.price, sku: formData.sku, current_stock: formData.current_stock,
+    supplier: formData.supplier, est_perissable: formData.est_perissable, unite_mesure: formData.unite_mesure,
+  }
+  const draft = useFormDraft<ProductDraft>("produit", draftValue, {
+    active: true,
+    editing: Boolean(initialData),
+    isEmpty: isBlankProduct,
+    isValid: isProductDraft,
+    restore: value => setFormData(prev => ({ ...prev, ...value })),
+  })
+  const cancel = () => { draft.clear(); onClose() }
+  const resetDraft = () => {
+    draft.clear()
+    setFormData(prev => ({ ...prev, name: "", description: "", stock_threshold: "", category: "", price: "", sku: "", current_stock: 0, supplier: null, est_perissable: false, unite_mesure: "pc" }))
+    setErrors({})
+    setCurrentStep(1)
+  }
 
   // Fetch categories and suppliers when component mounts
   useEffect(() => {
@@ -259,6 +310,7 @@ export function ProductForm({ onClose, onSubmit, initialData, isDialog = false }
         formDataToSend.append("product_img", formData.product_img as File);
       }
 
+      draft.markSubmitted();
       onSubmit(formDataToSend);
     } catch (error) {
       console.error("Erreur lors de la préparation des données:", error);
@@ -311,6 +363,7 @@ export function ProductForm({ onClose, onSubmit, initialData, isDialog = false }
         className="space-y-6"
         onSubmit={event => { event.preventDefault(); if (isLast) void handleSubmit(); else handleNext() }}
       >
+        <DraftNotice restoredAt={draft.restoredAt} onDiscard={resetDraft} />
         {currentStep === 1 && (
           <fieldset className="space-y-4">
             <legend className="sr-only">{t("productForm.steps.info")}</legend>
@@ -512,7 +565,7 @@ export function ProductForm({ onClose, onSubmit, initialData, isDialog = false }
         )}
 
         <DialogFooter className="gap-2 sm:justify-between">
-          <Button type="button" variant="outlined" onClick={currentStep === 1 ? onClose : handlePrev}>
+          <Button type="button" variant="outlined" onClick={currentStep === 1 ? cancel : handlePrev}>
             {currentStep === 1
               ? t("productForm.cancel")
               : <><ArrowLeft aria-hidden="true" className="mr-2 h-4 w-4" />{t("productForm.previous")}</>}

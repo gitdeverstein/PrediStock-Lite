@@ -290,3 +290,23 @@ test("the shell warns when the server is unreachable and long entries keep a loc
     assert.match(source, /disabled=\{[^}]*!online\}/, `${file} blocks sending while offline`)
   }
 })
+
+test("product and supplier creation keep a draft; editing does not; sign-out purges every draft", () => {
+  for (const [file, name, editing] of [
+    ["src/components/ProductForm.tsx", "produit", "Boolean(initialData)"],
+    ["src/components/SupplierForm.tsx", "fournisseur", "Boolean(supplier)"],
+  ]) {
+    const source = read(file)
+    assert.match(source, new RegExp(`useFormDraft<[^>]+>\\("${name}"`), `${file} keeps a draft`)
+    assert.ok(source.includes(`editing: ${editing}`), `${file} keeps no draft while editing`)
+    assert.match(source, /isValid: is\w+Draft/, `${file} checks the shape of a restored draft`)
+    assert.match(source, /draft\.markSubmitted\(\)/, `${file} drops the draft once sent`)
+    assert.match(source, /const cancel = \(\) => \{ draft\.clear\(\)/, `${file} drops the draft on cancel`)
+    assert.match(source, /<DraftNotice restoredAt=\{draft\.restoredAt\}/)
+  }
+  const auth = read("src/contexts/AuthContext.tsx")
+  assert.equal((auth.match(/clearAllFormDrafts\(\)/g) || []).length, 3, "logout, expired session and 401 at start-up purge drafts")
+  for (const file of ["src/pages/Login.tsx", "src/pages/Register.tsx", "src/pages/AdminPortal.tsx", "src/pages/AdminUsers.tsx"]) {
+    assert.doesNotMatch(read(file), /useFormDraft/, `${file} never keeps a draft`)
+  }
+})

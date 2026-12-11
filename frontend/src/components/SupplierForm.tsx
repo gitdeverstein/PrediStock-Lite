@@ -11,6 +11,9 @@ import { useToast } from "@/hooks/use-toast"
 import { useSupplier } from "@/hooks/useSupplier"
 import { Supplier, SupplierFormData } from "@/types/types"
 import { fetchAllPages } from '@/lib/pagination'
+import { useFormDraft } from "@/hooks/useFormDraft"
+import { DraftNotice } from "@/components/DraftNotice"
+import { isArrayOf, isNumber, isRecord } from "@/lib/draft-guards"
 
 interface SupplierFormProps {
   supplier?: Supplier | null;
@@ -26,6 +29,29 @@ interface ProductOption {
 }
 
 type ErrorField = "name" | "email" | "phone" | "maxOrder"
+
+const EMPTY_SUPPLIER = {
+  name: "", email: "", phone: "", address: "", leadTime: 7, minOrderQuantity: 1, maxOrderQuantity: 1000, isActive: true,
+}
+interface SupplierDraft { form: typeof EMPTY_SUPPLIER; products: ProductOption[] }
+
+function isProductOption(value: unknown): value is ProductOption {
+  return isRecord(value) && isNumber(value.id) && typeof value.name === "string"
+    && typeof value.sku === "string" && typeof value.unite_mesure === "string"
+}
+
+function isSupplierDraft(value: unknown): value is SupplierDraft {
+  if (!isRecord(value) || !isRecord(value.form) || !isArrayOf(value.products, isProductOption)) return false
+  const form = value.form
+  return typeof form.name === "string" && typeof form.email === "string" && typeof form.phone === "string"
+    && typeof form.address === "string" && isNumber(form.leadTime) && isNumber(form.minOrderQuantity)
+    && isNumber(form.maxOrderQuantity) && typeof form.isActive === "boolean"
+}
+
+function isBlankSupplier({ form, products }: SupplierDraft): boolean {
+  return products.length === 0 && (Object.keys(EMPTY_SUPPLIER) as (keyof typeof EMPTY_SUPPLIER)[])
+    .every(field => form[field] === EMPTY_SUPPLIER[field])
+}
 type FormErrors = Partial<Record<ErrorField, string>>
 
 const PHONE_PATTERN = /^\+261\s(32|33|34|37|38|39)\s\d{2}\s\d{3}\s\d{2}$/
@@ -106,6 +132,16 @@ function SupplierFormFields({ supplier, onSubmit, onCancel }: SupplierFormProps)
     isActive: supplier ? Boolean(supplier.is_active) : true,
   }))
 
+  const draft = useFormDraft<SupplierDraft>("fournisseur", { form: formData, products: selectedProducts }, {
+    active: true,
+    editing: Boolean(supplier),
+    isEmpty: isBlankSupplier,
+    isValid: isSupplierDraft,
+    restore: value => { setFormData(value.form); setSelectedProducts(value.products) },
+  })
+  const cancel = () => { draft.clear(); onCancel() }
+  const resetDraft = () => { draft.clear(); setFormData(EMPTY_SUPPLIER); setSelectedProducts([]); setErrors({}) }
+
   const validateForm = (): boolean => {
     const next: FormErrors = {}
     if (!formData.name.trim()) next.name = t("supplierForm.errors.nameRequired")
@@ -133,6 +169,7 @@ function SupplierFormFields({ supplier, onSubmit, onCancel }: SupplierFormProps)
         isActive: formData.isActive,
         products: selectedProducts.map(p => p.name).join(';'),
       }
+      draft.markSubmitted()
       onSubmit(supplierData)
     } catch (error: unknown) {
       console.error('Erreur:', error)
@@ -185,6 +222,7 @@ function SupplierFormFields({ supplier, onSubmit, onCancel }: SupplierFormProps)
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <DraftNotice restoredAt={draft.restoredAt} onDiscard={resetDraft} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field id={ids.name} label={t("supplierForm.name")} error={errors.name}>
           <Input
@@ -363,7 +401,7 @@ function SupplierFormFields({ supplier, onSubmit, onCancel }: SupplierFormProps)
       </div>
 
       <div className="flex flex-wrap justify-end gap-2 pt-4">
-        <Button type="button" variant="outlined" onClick={onCancel}>
+        <Button type="button" variant="outlined" onClick={cancel}>
           {t("supplierForm.cancel")}
         </Button>
         <Button type="submit" disabled={isLoading}>

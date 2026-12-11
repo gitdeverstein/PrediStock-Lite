@@ -8,6 +8,7 @@ import { AuthContext, type AuthContextType, type LoginData } from "@/contexts/au
 import { useToast } from "@/components/ui/use-toast";
 import i18next from "i18next";
 import type { AdminPortalResult } from "@/lib/admin-portal";
+import { clearAllFormDrafts } from "@/hooks/useFormDraft";
 
 function cacheUser(user: User | null): void {
     try {
@@ -39,6 +40,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             sessionRevision.current += 1;
             queryClient.clear();
             cacheUser(null);
+            clearAllFormDrafts();
             setUser(null);
             setSessionStatus('anonymous');
         });
@@ -60,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 if (controller.signal.aborted || revision !== sessionRevision.current) return;
                 if (isAxiosError(error) && error.response?.status === 401) {
                     cacheUser(null);
+                    clearAllFormDrafts();
                     setUser(null);
                     setSessionStatus('anonymous');
                 } else {
@@ -136,6 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         advanceSession();
         queryClient.clear();
         cacheUser(null);
+        clearAllFormDrafts();
         setUser(null);
         setSessionStatus('anonymous');
         toast({ title: i18next.t('authSession.logoutDoneTitle'), description: i18next.t('authSession.logoutDoneText') });
