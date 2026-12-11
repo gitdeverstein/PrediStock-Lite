@@ -1888,58 +1888,126 @@
   },
   "aiModels": {
     "title": "Modèles IA",
-    "description": "Suivez la performance des modèles de prévision et relancez l'entraînement.",
-    "train": "Entraîner les modèles",
-    "training": "Entraînement…",
-    "trained": "Prévisions calculées.",
-    "successTitle": "Succès",
-    "errorTitle": "Erreur",
-    "genericError": "Une erreur est survenue.",
+    "description": "Vérifiez si vos prévisions sont fiables et relancez le calcul quand vos ventes ont évolué.",
+    "train": "Recalculer les prévisions",
+    "training": "Calcul en cours…",
+    "loading": "Chargement de la fiabilité des prévisions…",
+    "error": {
+      "title": "Impossible de charger les résultats",
+      "description": "Le serveur n'a pas répondu comme prévu. Vos données ne sont pas perdues.",
+      "retry": "Réessayer"
+    },
+    "empty": {
+      "title": "Aucun calcul pour l'instant",
+      "description": "Lancez un premier calcul : PrediStock teste plusieurs méthodes sur l'historique de vos sorties de stock et mesure leur fiabilité.",
+      "hint": "Il faut quelques semaines de sorties de stock enregistrées."
+    },
+    "attempt": {
+      "failed": "Le dernier calcul ({{date}}) a échoué. Les chiffres ci-dessous datent du calcul précédent.",
+      "failedNoRun": "Le dernier calcul ({{date}}) a échoué. Aucun résultat n'est disponible.",
+      "running": "Un calcul est en cours depuis {{date}}."
+    },
+    "progress": {
+      "label": "Progression du calcul",
+      "queued": "En attente du démarrage du calcul…",
+      "running": "Calcul en cours…",
+      "percent": "{{value}} %",
+      "workerHint": "Le calcul n'a pas démarré. Vérifiez que le service de traitement en arrière-plan est lancé."
+    },
+    "outcome": {
+      "successTitle": "Succès",
+      "success": "Prévisions recalculées.",
+      "partialTitle": "Calcul terminé en partie",
+      "partial": "{{evaluated}} produits sur {{total}} évalués. Les autres n'ont pas assez d'historique.",
+      "failedTitle": "Calcul échoué",
+      "failed": "Le calcul n'a pas abouti : {{reason}}",
+      "failedNoReason": "Le calcul n'a pas abouti.",
+      "throttledTitle": "Limite atteinte",
+      "throttled": "Trop de calculs ont été lancés. Réessayez plus tard.",
+      "errorTitle": "Erreur",
+      "generic": "Une erreur est survenue."
+    },
+    "verdict": {
+      "title": "Fiabilité des prévisions",
+      "levels": {
+        "reliable": "Vos prévisions sont fiables",
+        "watch": "Vos prévisions sont à surveiller",
+        "unreliable": "Vos prévisions sont peu fiables",
+        "indicative": "Verdict indicatif",
+        "unavailable": "Verdict indisponible"
+      },
+      "error": "En moyenne, l'erreur est de {{units}} unités par jour et par produit, soit {{percent}} des ventes.",
+      "notBetter": "Elles ne font pas mieux qu'une prévision très simple (même jour la semaine précédente) : {{percent}} d'erreur contre {{naive}}.",
+      "naive": "Une prévision très simple (même jour la semaine précédente) se tromperait de {{percent}}.",
+      "lowVolume": "Seulement {{sales}} unités vendues sur la période évaluée : trop peu pour un verdict ferme.",
+      "noSales": "Aucune vente sur la période évaluée : l'erreur ne peut pas être mesurée."
+    },
+    "meta": {
+      "calculated": "Calculé le {{date}}",
+      "window": "Évalué sur {{days}} jours (du {{start}} au {{end}})",
+      "coverage": "{{evaluated}} produits sur {{total}} évalués"
+    },
     "metrics": {
-      "label": "Synthèse des modèles",
-      "active": "Modèles actifs",
-      "meanScore": "Score moyen",
-      "meanScoreNote": "Sur une échelle de 0 à 1",
-      "predictions": "Prédictions effectuées",
-      "duration": "Durée d'entraînement",
+      "label": "Synthèse du calcul",
+      "evaluated": "Produits évalués",
+      "missing": "Produits sans prévision",
+      "horizon": "Horizon des prévisions",
+      "duration": "Durée du calcul",
+      "days": "{{count}} jours",
       "seconds": "{{value}} s"
     },
-    "status": {
-      "title": "Statut des modèles",
-      "description": "Erreurs moyennes par produit lors de la dernière exécution évaluée.",
-      "table": "Statut et métriques des modèles",
-      "loading": "Chargement des modèles…",
-      "empty": "Aucun modèle disponible.",
-      "never": "Jamais entraîné"
-    },
-    "columns": {
-      "name": "Modèle",
-      "status": "Statut",
-      "mae": "MAE",
-      "rmse": "RMSE",
-      "mape": "MAPE (%)",
-      "score": "Score",
-      "lastTraining": "Dernier entraînement"
-    },
-    "states": {
-      "active": "Actif",
-      "training": "En entraînement",
-      "inactive": "Inactif",
-      "unknown": "Inconnu"
-    },
-    "evaluation": {
-      "title": "Dernière évaluation",
-      "aggregation": "Agrégation",
-      "meanScore": "Score moyen",
-      "duration": "Durée",
-      "run": "Exécution",
-      "none": "Aucune"
-    },
     "comparison": {
-      "title": "Comparaison des modèles",
-      "best": "Meilleur score",
-      "stable": "Plus stable (RMSE le plus bas)",
-      "products": "Produits évalués"
+      "title": "Algorithmes comparés",
+      "description": "PrediStock teste plusieurs méthodes et retient, pour chaque produit, la plus précise.",
+      "table": "Comparaison des algorithmes",
+      "columns": {
+        "name": "Algorithme",
+        "error": "Erreur (% des ventes)",
+        "chosen": "Retenu pour"
+      },
+      "chosenCount_one": "{{count}} produit",
+      "chosenCount_other": "{{count}} produits",
+      "none": "Aucun",
+      "best": "Le plus précis",
+      "tied": "Ex æquo",
+      "forecastLink": "Voir les prévisions"
+    },
+    "missing": {
+      "title": "Produits sans prévision",
+      "description": "Ces produits n'ont pas pu être évalués au dernier calcul.",
+      "reasons": {
+        "no_history": "Aucune sortie de stock sur les 180 derniers jours",
+        "insufficient_history": "Historique trop court",
+        "other": "Calcul impossible"
+      },
+      "more_one": "et {{count}} autre produit",
+      "more_other": "et {{count}} autres produits",
+      "productsLink": "Voir les produits"
+    },
+    "help": {
+      "title": "Comprendre ces chiffres",
+      "error": "L'erreur en % des ventes compare ce que le modèle avait prévu à ce qui a réellement été vendu sur les derniers jours. Plus elle est basse, mieux c'est.",
+      "naive": "La prévision très simple sert de repère : si le modèle ne fait pas mieux qu'elle, il n'apporte rien.",
+      "thresholds": "Repères utilisés : moins de {{reliable}} % = fiable ; de {{reliable}} à {{watch}} % = à surveiller ; au-delà = peu fiable. Ce sont des conventions, pas des normes : elles varient selon les produits."
+    },
+    "details": {
+      "title": "Détails techniques",
+      "table": "Mesures détaillées par algorithme",
+      "columns": {
+        "name": "Algorithme",
+        "mae": "MAE",
+        "rmse": "RMSE",
+        "mape": "MAPE (%)",
+        "score": "Score"
+      },
+      "run": "Exécution",
+      "status": "État du calcul",
+      "states": {
+        "DONE": "Terminé",
+        "PARTIAL": "Partiel"
+      },
+      "caveat": "L'algorithme est retenu sur la même période que celle évaluée : l'erreur affichée est donc légèrement optimiste.",
+      "scoreNote": "Le score vaut 1/(1+RMSE) : il dépend de l'unité du produit, n'est pas un taux de précision et ne se compare pas d'un produit à l'autre."
     }
   },
   "dataPage": {

@@ -1888,58 +1888,126 @@
   },
   "aiModels": {
     "title": "AI models",
-    "description": "Track forecasting model performance and rerun training.",
-    "train": "Train models",
-    "training": "Training…",
-    "trained": "Forecasts computed.",
-    "successTitle": "Success",
-    "errorTitle": "Error",
-    "genericError": "Something went wrong.",
+    "description": "Check whether your forecasts are reliable and rerun the calculation when your sales have changed.",
+    "train": "Recalculate forecasts",
+    "training": "Calculating…",
+    "loading": "Loading forecast reliability…",
+    "error": {
+      "title": "Unable to load the results",
+      "description": "The server did not respond as expected. Your data is safe.",
+      "retry": "Try again"
+    },
+    "empty": {
+      "title": "No calculation yet",
+      "description": "Run a first calculation: PrediStock tests several methods on your stock-out history and measures how reliable they are.",
+      "hint": "A few weeks of recorded stock-outs are needed."
+    },
+    "attempt": {
+      "failed": "The last calculation ({{date}}) failed. The figures below come from the previous calculation.",
+      "failedNoRun": "The last calculation ({{date}}) failed. No result is available.",
+      "running": "A calculation has been running since {{date}}."
+    },
+    "progress": {
+      "label": "Calculation progress",
+      "queued": "Waiting for the calculation to start…",
+      "running": "Calculating…",
+      "percent": "{{value}}%",
+      "workerHint": "The calculation has not started. Check that the background processing service is running."
+    },
+    "outcome": {
+      "successTitle": "Success",
+      "success": "Forecasts recalculated.",
+      "partialTitle": "Calculation partly completed",
+      "partial": "{{evaluated}} of {{total}} products evaluated. The others do not have enough history.",
+      "failedTitle": "Calculation failed",
+      "failed": "The calculation did not complete: {{reason}}",
+      "failedNoReason": "The calculation did not complete.",
+      "throttledTitle": "Limit reached",
+      "throttled": "Too many calculations were started. Try again later.",
+      "errorTitle": "Error",
+      "generic": "Something went wrong."
+    },
+    "verdict": {
+      "title": "Forecast reliability",
+      "levels": {
+        "reliable": "Your forecasts are reliable",
+        "watch": "Your forecasts need watching",
+        "unreliable": "Your forecasts are unreliable",
+        "indicative": "Indicative verdict",
+        "unavailable": "Verdict unavailable"
+      },
+      "error": "On average, the error is {{units}} units per day per product, or {{percent}} of sales.",
+      "notBetter": "They do no better than a very simple forecast (same weekday last week): {{percent}} error against {{naive}}.",
+      "naive": "A very simple forecast (same weekday last week) would be off by {{percent}}.",
+      "lowVolume": "Only {{sales}} units sold over the evaluated period: too few for a firm verdict.",
+      "noSales": "No sales over the evaluated period: the error cannot be measured."
+    },
+    "meta": {
+      "calculated": "Calculated on {{date}}",
+      "window": "Evaluated over {{days}} days ({{start}} to {{end}})",
+      "coverage": "{{evaluated}} of {{total}} products evaluated"
+    },
     "metrics": {
-      "label": "Model summary",
-      "active": "Active models",
-      "meanScore": "Mean score",
-      "meanScoreNote": "On a 0 to 1 scale",
-      "predictions": "Predictions made",
-      "duration": "Training time",
+      "label": "Calculation summary",
+      "evaluated": "Products evaluated",
+      "missing": "Products without a forecast",
+      "horizon": "Forecast horizon",
+      "duration": "Calculation time",
+      "days": "{{count}} days",
       "seconds": "{{value}} s"
     },
-    "status": {
-      "title": "Model status",
-      "description": "Mean errors per product for the last evaluated run.",
-      "table": "Model status and metrics",
-      "loading": "Loading models…",
-      "empty": "No models available.",
-      "never": "Never trained"
-    },
-    "columns": {
-      "name": "Model",
-      "status": "Status",
-      "mae": "MAE",
-      "rmse": "RMSE",
-      "mape": "MAPE (%)",
-      "score": "Score",
-      "lastTraining": "Last training"
-    },
-    "states": {
-      "active": "Active",
-      "training": "Training",
-      "inactive": "Inactive",
-      "unknown": "Unknown"
-    },
-    "evaluation": {
-      "title": "Last evaluation",
-      "aggregation": "Aggregation",
-      "meanScore": "Mean score",
-      "duration": "Duration",
-      "run": "Run",
-      "none": "None"
-    },
     "comparison": {
-      "title": "Model comparison",
-      "best": "Best score",
-      "stable": "Most stable (lowest RMSE)",
-      "products": "Products evaluated"
+      "title": "Algorithms compared",
+      "description": "PrediStock tests several methods and keeps, for each product, the most accurate one.",
+      "table": "Algorithm comparison",
+      "columns": {
+        "name": "Algorithm",
+        "error": "Error (% of sales)",
+        "chosen": "Used for"
+      },
+      "chosenCount_one": "{{count}} product",
+      "chosenCount_other": "{{count}} products",
+      "none": "None",
+      "best": "Most accurate",
+      "tied": "Tied",
+      "forecastLink": "View forecasts"
+    },
+    "missing": {
+      "title": "Products without a forecast",
+      "description": "These products could not be evaluated in the last calculation.",
+      "reasons": {
+        "no_history": "No stock-out in the last 180 days",
+        "insufficient_history": "History too short",
+        "other": "Calculation not possible"
+      },
+      "more_one": "and {{count}} other product",
+      "more_other": "and {{count}} other products",
+      "productsLink": "View products"
+    },
+    "help": {
+      "title": "Understanding these figures",
+      "error": "The error as a % of sales compares what the model had forecast with what was actually sold over the last days. The lower, the better.",
+      "naive": "The very simple forecast is a yardstick: if the model does no better than it, the model adds nothing.",
+      "thresholds": "Thresholds used: under {{reliable}}% = reliable; {{reliable}}% to {{watch}}% = needs watching; above = unreliable. These are conventions, not standards: they vary by product."
+    },
+    "details": {
+      "title": "Technical details",
+      "table": "Detailed measures per algorithm",
+      "columns": {
+        "name": "Algorithm",
+        "mae": "MAE",
+        "rmse": "RMSE",
+        "mape": "MAPE (%)",
+        "score": "Score"
+      },
+      "run": "Run",
+      "status": "Calculation state",
+      "states": {
+        "DONE": "Completed",
+        "PARTIAL": "Partial"
+      },
+      "caveat": "The algorithm is chosen on the same period that is evaluated, so the error shown is slightly optimistic.",
+      "scoreNote": "The score is 1/(1+RMSE): it depends on the product's unit, is not an accuracy rate and cannot be compared across products."
     }
   },
   "dataPage": {
