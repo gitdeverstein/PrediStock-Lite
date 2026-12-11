@@ -141,6 +141,8 @@ test("template keys resolve for every value they can take", () => {
     ...["all", "stocks", "inventory", "users"].map((key) => `reportsPage.categories.${key}`),
     ...["done", "running", "failed", "unknown"].map((key) => `reportsPage.status.${key}`),
     ...["movements", "alerts", "forecast"].map((key) => `reportsPage.types.${key}`),
+    // report_type values stored by apps/reports/views.py (the history shows them translated)
+    ...["MouvementStock", "Inventaire", "Produits", "Utilisateurs"].map((key) => `reportsPage.tables.${key}`),
     ...["pdf", "csv"].map((key) => `reportsPage.formats.${key}`),
     ...["QUEUED", "RUNNING", "NEEDS_REVIEW", "DONE", "PARTIAL", "FAILED"].map((key) => `jobs.status.${key}`),
     ...["ocr", "forecast", "import"].map((key) => `jobs.kinds.${key}`),

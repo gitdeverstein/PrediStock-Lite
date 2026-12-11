@@ -2186,6 +2186,12 @@
       "pdf": "PDF",
       "csv": "CSV"
     },
+    "tables": {
+      "MouvementStock": "Mouvements de stock",
+      "Inventaire": "Inventaire",
+      "Produits": "Produits",
+      "Utilisateurs": "Utilisateurs"
+    },
     "details": {
       "created": "Créé le",
       "type": "Type",

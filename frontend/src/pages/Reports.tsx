@@ -30,6 +30,8 @@ type Report = {
   id: string
   name: string
   type?: string
+  /** Table the backend built the report from (GeneratedReport.report_type). */
+  report_type?: string
   category?: string
   frequency?: string
   created_at?: string
@@ -383,7 +385,7 @@ export default function Reports() {
                         <tr key={report.id} className="border-t border-border">
                           <td className={`${TD} font-mono text-xs text-muted-foreground`}>{reportsList.length - index}</td>
                           <td className={`${TD} min-w-48 font-medium break-all`}>{report.name}</td>
-                          <td className={`${TD} text-muted-foreground`}>{report.type || "—"}</td>
+                          <td className={`${TD} text-muted-foreground`}>{report.report_type ? t(`reportsPage.tables.${report.report_type}`, { defaultValue: report.report_type }) : "—"}</td>
                           <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{displayDate(report.created_at)}</td>
                           <td className={`${TD} whitespace-nowrap text-right tabular-nums`}>{report.size || "—"}</td>
                           <td className={TD}>{report.format ? <span className="ops-pill" data-tone="neutral">{report.format}</span> : "—"}</td>
