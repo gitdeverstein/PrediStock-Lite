@@ -10,7 +10,7 @@ CONFIRMATION = 'RESTAURER'
 
 
 class Command(BaseCommand):
-    help = ('Sans argument : liste les sauvegardes de PREDISTOCK_BACKUP_DIR. Avec une archive et '
+    help = ('Sans argument : liste les sauvegardes du dossier de sauvegarde. Avec une archive et '
             f'--confirm {CONFIRMATION} : remplace la base et les médias (arrêter runserver et qcluster avant).')
 
     def add_arguments(self, parser):
@@ -21,7 +21,7 @@ class Command(BaseCommand):
         if not archive:
             archives = list_archives()
             if not archives:
-                self.stdout.write('Aucune sauvegarde trouvée (vérifier PREDISTOCK_BACKUP_DIR).')
+                self.stdout.write('Aucune sauvegarde trouvée (dossier : voir Paramètres › Sauvegardes).')
             for path in archives[:50]:
                 self.stdout.write(f'{path}  ({path.stat().st_size} octets)')
             return

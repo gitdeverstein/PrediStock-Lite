@@ -6,6 +6,6 @@ class CoreConfig(AppConfig):
 
     def ready(self):
         from django.db.models.signals import post_migrate
-        from .backup import ensure_schedule
-        # `migrate` crée ou retire la sauvegarde planifiée selon PREDISTOCK_BACKUP_DIR.
-        post_migrate.connect(ensure_schedule, sender=self, dispatch_uid='core.backup_schedule')
+        from .backup import remove_legacy_schedule
+        # La sauvegarde automatique tourne dans le serveur web (config/wsgi.py) ; `migrate` retire l'ancienne planification qcluster.
+        post_migrate.connect(remove_legacy_schedule, sender=self, dispatch_uid='core.backup_schedule')

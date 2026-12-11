@@ -1171,7 +1171,7 @@
       "description": "Automatic copy of the database and files off this PC, to survive a breakdown.",
       "loading": "Loading backup status…",
       "loadError": "Could not read the backup status.",
-      "notConfigured": "No destination: set PREDISTOCK_BACKUP_DIR in backend/.env (for example a OneDrive folder), then run manage.py migrate and restart the server and qcluster.",
+      "notConfigured": "Backups are turned off (PREDISTOCK_BACKUP_DIR=off in backend/.env). Remove that setting and restart the server to turn them back on.",
       "destination": "Destination",
       "frequency": "Frequency",
       "every_one": "Every minute",
@@ -1182,12 +1182,14 @@
       "lastSuccessValue": "{{date}} · {{size}} KB",
       "never": "None yet",
       "lastError": "The last attempt failed: {{error}}",
-      "notScheduled": "Automatic backup is not scheduled: run manage.py migrate, then qcluster.",
-      "stale": "No recent automatic backup: check that the qcluster process is running.",
+      "notScheduled": "Automatic backup is not running in this server: restart it.",
+      "stale": "No recent automatic backup. Right after a start, the first one arrives within a minute; if this message stays, restart the server.",
       "run": "Back up now",
       "running": "Backing up…",
       "done": "Backup created: {{file}}",
-      "failed": "The backup failed."
+      "failed": "The backup failed.",
+      "localOnly": "Copy on this PC only: it does not survive a PC failure. Install or start OneDrive, then restart the server: the OneDrive folder will be used automatically.",
+      "cloudHint": "OneDrive folder detected automatically: keep OneDrive running so archives leave the PC."
     }
   },
   "suppliers": {

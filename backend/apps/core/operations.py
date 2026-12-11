@@ -100,15 +100,16 @@ class BackupStatusView(APIView):
     def get(self, request):
         _require_admin(request)
         from django.conf import settings
-        from django_q.models import Schedule
         folder = backup.destination()
         last_success = BackupRun.objects.filter(status=BackupRun.Status.CREATED).first()
         return StandardResponse.render(data={
             'configured': folder is not None,
             'destination': str(folder) if folder else None,
+            # cloud : OneDrive détecté ; custom : PREDISTOCK_BACKUP_DIR ; local : copie sur ce PC seulement ; off : coupé.
+            'destination_kind': settings.BACKUP_DIR_KIND if folder else 'off',
             'interval_minutes': settings.BACKUP_INTERVAL_MINUTES,
             'keep_days': settings.BACKUP_KEEP_DAYS,
-            'scheduled': Schedule.objects.filter(name='predistock-sauvegarde').exists(),
+            'scheduled': backup.scheduler_running(),
             'last_success': _run_payload(last_success),
             'last_run': _run_payload(BackupRun.objects.first()),
         })
@@ -122,7 +123,7 @@ class BackupRunView(APIView):
     def post(self, request):
         _require_admin(request)
         if backup.destination() is None:
-            raise ValidationError('Aucune destination de sauvegarde : définir PREDISTOCK_BACKUP_DIR puis redémarrer.')
+            raise ValidationError('Sauvegardes désactivées (PREDISTOCK_BACKUP_DIR=off dans backend/.env).')
         result = backup.create_backup(trigger=BackupRun.Trigger.MANUAL)
         if result.status == BackupRun.Status.FAILED:
             return StandardResponse.render(message=result.error, status_code=500)

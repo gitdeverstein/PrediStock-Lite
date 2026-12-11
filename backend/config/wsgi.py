@@ -14,3 +14,8 @@ from django.core.wsgi import get_wsgi_application
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 
 application = get_wsgi_application()
+
+# Sauvegarde automatique hors du PC, sans réglage ni worker séparé (voir apps/core/backup.py).
+from apps.core.backup import start_auto_backup  # noqa: E402  (Django doit être prêt)
+
+start_auto_backup()

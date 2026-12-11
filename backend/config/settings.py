@@ -246,9 +246,25 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')  # ← doit être 'media', pas la r
 MEDIA_URL = '/media/'
 
 # ─── Sauvegarde hors du PC (apps.core.backup) ─────────────
-# Dossier de destination, idéalement synchronisé avec le cloud (OneDrive, Google Drive).
-# Vide : aucune sauvegarde automatique, l'écran Paramètres le signale à l'administrateur.
-BACKUP_DIR = os.getenv('PREDISTOCK_BACKUP_DIR', '').strip()
+# Active sans réglage : le serveur web sauvegarde lui-même toutes les BACKUP_INTERVAL_MINUTES.
+# Destination, par ordre de priorité :
+#   1. PREDISTOCK_BACKUP_DIR (un dossier ; « off » coupe les sauvegardes) ;
+#   2. le dossier OneDrive de la session Windows (variables OneDriveCommercial, OneDriveConsumer, OneDrive) ;
+#   3. à défaut, backend/sauvegardes : copie locale seulement, l'écran Paramètres le signale.
+def _backup_destination():
+    value = os.getenv('PREDISTOCK_BACKUP_DIR', '').strip()
+    if value.lower() in ('off', 'non', 'no', '0', 'false'):
+        return '', 'off'
+    if value:
+        return value, 'custom'
+    for variable in ('OneDriveCommercial', 'OneDriveConsumer', 'OneDrive'):
+        root = os.getenv(variable, '').strip()
+        if root and os.path.isdir(root):
+            return os.path.join(root, 'PrediStock-sauvegardes'), 'cloud'
+    return str(BASE_DIR / 'sauvegardes'), 'local'
+
+
+BACKUP_DIR, BACKUP_DIR_KIND = _backup_destination()
 BACKUP_INTERVAL_MINUTES = max(1, int(os.getenv('PREDISTOCK_BACKUP_INTERVAL_MINUTES', '5')))
 BACKUP_KEEP_DAYS = max(1, int(os.getenv('PREDISTOCK_BACKUP_KEEP_DAYS', '30')))
 

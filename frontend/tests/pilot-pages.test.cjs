@@ -268,6 +268,7 @@ test("only administrators see the backup card, which reads and triggers the back
   const card = read("src/components/settings/BackupCard.tsx")
   assert.match(card, /api\.get<BackupStatus>\("\/core\/backups\/"\)/)
   assert.match(card, /api\.post<BackupRunInfo>\("\/core\/backups\/run\/"\)/)
+  assert.match(card, /destination_kind === "local"[\s\S]*settingsPage\.backup\.localOnly/, "a PC-only copy is flagged")
   assert.match(read("src/pages/Settings.tsx"), /\{user\?\.role === ADMIN_ROLE && <BackupCard \/>\}/)
 })
 

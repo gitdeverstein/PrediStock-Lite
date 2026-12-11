@@ -21,6 +21,8 @@ interface BackupRunInfo {
 export interface BackupStatus {
   configured: boolean
   destination: string | null
+  /** cloud : OneDrive détecté ; custom : dossier choisi ; local : copie sur ce PC seulement ; off : coupé. */
+  destination_kind: "cloud" | "custom" | "local" | "off"
   interval_minutes: number
   keep_days: number
   scheduled: boolean
@@ -30,7 +32,7 @@ export interface BackupStatus {
 
 const BACKUP_STATUS_KEY = ["backup-status"] as const
 
-/** Plus de trois intervalles sans passage : le worker `qcluster` ne tourne probablement pas. */
+/** Plus de trois intervalles sans passage : la sauvegarde automatique du serveur est bloquée. */
 export function isBackupStale(status: BackupStatus, now = Date.now()): boolean {
   if (!status.configured || !status.scheduled) return false
   const last = status.last_run?.finished_at ? Date.parse(status.last_run.finished_at) : NaN
@@ -104,6 +106,11 @@ export function BackupCard() {
                 </dd>
               </div>
             </dl>
+            {status.destination_kind === "local" ? (
+              <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm">{t("settingsPage.backup.localOnly")}</p>
+            ) : status.destination_kind === "cloud" && (
+              <p className="text-sm text-muted-foreground">{t("settingsPage.backup.cloudHint")}</p>
+            )}
             {lastFailed && (
               <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">
                 {t("settingsPage.backup.lastError", { error: status.last_run?.error })}

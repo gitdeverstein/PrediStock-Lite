@@ -9,7 +9,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
-from django.test import TestCase, TransactionTestCase, override_settings
+import threading
+import time
+from django.test import SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
@@ -63,6 +65,14 @@ class BackupCreationTests(TransactionTestCase):
         second = backup.create_backup(trigger=BackupRun.Trigger.AUTO)
         self.assertEqual(second.status, BackupRun.Status.UNCHANGED)
         self.assertEqual(len(self.archives()), 1)
+
+    def test_unchanged_data_is_still_archived_in_a_new_or_emptied_folder(self):
+        backup.create_backup(trigger=BackupRun.Trigger.AUTO)
+        new_dest = temp_dir(self)
+        with override_settings(BACKUP_DIR=str(new_dest)):
+            result = backup.create_backup(trigger=BackupRun.Trigger.AUTO)
+        self.assertEqual(result.status, BackupRun.Status.CREATED)
+        self.assertEqual(len(list(new_dest.glob('predistock-*.zip'))), 1)
 
     def test_a_change_in_data_or_media_creates_a_new_archive(self):
         backup.create_backup(trigger=BackupRun.Trigger.AUTO)
@@ -187,3 +197,91 @@ class TransactionGuardTests(TestCase):
             result = backup.create_backup(trigger=BackupRun.Trigger.MANUAL)
         self.assertEqual(result.status, BackupRun.Status.FAILED)
         self.assertIn('transaction', result.error)
+
+
+class DefaultDestinationTests(SimpleTestCase):
+    """Aucun réglage : OneDrive s'il existe, sinon un dossier local ; PREDISTOCK_BACKUP_DIR garde la main."""
+
+    def destination(self, **env):
+        from config.settings import _backup_destination
+        keys = ('PREDISTOCK_BACKUP_DIR', 'OneDriveCommercial', 'OneDriveConsumer', 'OneDrive')
+        clean = {k: v for k, v in os.environ.items() if k not in keys}
+        with mock.patch.dict(os.environ, {**clean, **env}, clear=True):
+            return _backup_destination()
+
+    def test_onedrive_is_used_when_present(self):
+        onedrive = temp_dir(self)
+        path, kind = self.destination(OneDrive=str(onedrive))
+        self.assertEqual((Path(path), kind), (onedrive / 'PrediStock-sauvegardes', 'cloud'))
+
+    def test_missing_onedrive_falls_back_to_a_local_folder(self):
+        path, kind = self.destination(OneDrive=str(Path(tempfile.gettempdir()) / 'absent-onedrive-xyz'))
+        self.assertEqual(kind, 'local')
+        self.assertEqual(Path(path).name, 'sauvegardes')
+
+    def test_explicit_folder_and_off_switch_win(self):
+        self.assertEqual(self.destination(PREDISTOCK_BACKUP_DIR='D:/ailleurs', OneDrive=str(temp_dir(self))), ('D:/ailleurs', 'custom'))
+        self.assertEqual(self.destination(PREDISTOCK_BACKUP_DIR='off'), ('', 'off'))
+
+
+class AutoBackupSchedulerTests(SimpleTestCase):
+    """Le serveur web sauvegarde lui-même, sans qcluster ; un autre processus qui vient de le faire n'est pas doublé."""
+
+    def setUp(self):
+        patcher = mock.patch.object(backup, 'STARTUP_DELAY_SECONDS', 0)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.addCleanup(setattr, backup, '_scheduler', None)
+
+    def run_loop_once(self, ran_recently):
+        stop = threading.Event()
+        calls = []
+        with mock.patch.object(backup, '_ran_recently', return_value=ran_recently), \
+                mock.patch.object(backup, 'run_scheduled_backup', side_effect=lambda: (calls.append(1), stop.set())), \
+                mock.patch.object(backup.connections, 'close_all'), \
+                override_settings(BACKUP_DIR=str(temp_dir(self)), BACKUP_INTERVAL_MINUTES=1):
+            self.assertTrue(backup.start_auto_backup(stop))
+            self.assertTrue(backup.start_auto_backup(stop), 'second start reuses the running thread')
+            deadline = time.time() + 5
+            while not calls and time.time() < deadline and not ran_recently:
+                time.sleep(0.02)
+            if ran_recently:
+                time.sleep(0.2)
+            stop.set()
+            backup._scheduler.join(5)
+        return calls
+
+    def test_the_server_thread_runs_the_backup(self):
+        self.assertEqual(self.run_loop_once(ran_recently=False), [1])
+
+    def test_a_recent_backup_from_another_process_is_not_repeated(self):
+        self.assertEqual(self.run_loop_once(ran_recently=True), [])
+
+    def test_disabled_backups_start_nothing(self):
+        with override_settings(BACKUP_DIR=''):
+            self.assertFalse(backup.start_auto_backup())
+        self.assertFalse(backup.scheduler_running())
+
+    def test_web_entry_points_start_the_scheduler(self):
+        root = Path(__file__).resolve().parents[2]
+        for name in ('wsgi.py', 'asgi.py'):
+            self.assertIn('start_auto_backup()', (root / 'config' / name).read_text(encoding='utf-8'))
+
+
+class LegacyScheduleTests(TestCase):
+    def test_migrate_removes_the_old_qcluster_schedule(self):
+        from django_q.models import Schedule
+        Schedule.objects.create(name='predistock-sauvegarde', func='apps.core.backup.run_scheduled_backup')
+        backup.remove_legacy_schedule()
+        self.assertFalse(Schedule.objects.filter(name='predistock-sauvegarde').exists())
+
+
+class StalePartialTests(SimpleTestCase):
+    def test_interrupted_partial_archives_are_cleaned(self):
+        folder = temp_dir(self)
+        old, fresh = folder / '.predistock-old.zip.tmp', folder / '.predistock-new.zip.tmp'
+        old.write_bytes(b'x'); fresh.write_bytes(b'y')
+        past = time.time() - backup.STALE_PARTIAL_SECONDS - 60
+        os.utime(old, (past, past))
+        backup._remove_stale_partials(folder)
+        self.assertEqual([p.name for p in folder.iterdir()], [fresh.name])

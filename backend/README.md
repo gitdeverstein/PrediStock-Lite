@@ -117,9 +117,13 @@ Ne publiez pas `.env`, les médias ni la base. Les réglages HTTP ci-dessus ne d
 
 La base est en mode WAL avec `synchronous=FULL` : une opération validée survit à une coupure de courant. Pour survivre à la perte du PC, PrediStock copie la base et `media/` dans un dossier synchronisé avec le cloud.
 
-1. Lancer OneDrive (ou Google Drive) et vérifier que la synchronisation est active.
-2. Dans `.env`, ajouter la destination, par exemple `PREDISTOCK_BACKUP_DIR=C:\Users\<vous>\OneDrive\PrediStock-sauvegardes`. Facultatif : `PREDISTOCK_BACKUP_INTERVAL_MINUTES` (5 par défaut) et `PREDISTOCK_BACKUP_KEEP_DAYS` (30 par défaut).
-3. Lancer `manage.py migrate` : il crée la sauvegarde planifiée. Redémarrer `runserver` et `qcluster` ; c'est `qcluster` qui exécute la planification.
+**Aucun réglage n'est nécessaire.** Dès que le serveur démarre (`runserver`, ou tout serveur WSGI/ASGI), il sauvegarde lui-même, 30 secondes après le démarrage puis toutes les 5 minutes ; `qcluster` n'est pas nécessaire pour cela. Destination, dans cet ordre :
+
+1. `PREDISTOCK_BACKUP_DIR` dans `.env`, s'il est défini (un autre dossier synchronisé, Google Drive par exemple). `PREDISTOCK_BACKUP_DIR=off` coupe les sauvegardes.
+2. Sinon le dossier OneDrive de la session Windows : `<OneDrive>\PrediStock-sauvegardes`, détecté automatiquement. Gardez OneDrive lancé pour que les archives partent hors du PC.
+3. Sinon `backend/sauvegardes/` : copie locale seulement (elle ne protège pas d'une panne du PC) ; **Paramètres › Sauvegardes** le signale.
+
+Facultatif : `PREDISTOCK_BACKUP_INTERVAL_MINUTES` (5 par défaut) et `PREDISTOCK_BACKUP_KEEP_DAYS` (30 par défaut). Avec plusieurs processus serveur, une sauvegarde faite par l'un n'est pas refaite par les autres.
 
 Toutes les 5 minutes, une archive `predistock-AAAAMMJJ-HHMMSS.zip` (base contrôlée par `integrity_check`, médias, manifeste) est écrite sous un nom temporaire puis renommée, seulement si les données ont changé. Rotation : tout sur 24 h, puis une archive par jour pendant 30 jours. L'administrateur voit l'état dans **Paramètres › Sauvegardes**, peut lancer une sauvegarde immédiate et reçoit une notification si les sauvegardes automatiques échouent.
 

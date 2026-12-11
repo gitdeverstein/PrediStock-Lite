@@ -5,16 +5,21 @@
 - L'archive est écrite sous un nom temporaire puis renommée : un dossier synchronisé n'envoie jamais un fichier partiel.
 - Sans changement depuis la dernière archive, rien n'est écrit (les tables techniques sont ignorées dans l'empreinte).
 - Rotation : tout est gardé 24 h, puis une archive par jour pendant `BACKUP_KEEP_DAYS` jours.
+- Automatique, sans réglage : le serveur web lance `start_auto_backup()` au démarrage (`config/wsgi.py`, `config/asgi.py`)
+  et sauvegarde toutes les `BACKUP_INTERVAL_MINUTES` ; la destination par défaut est choisie dans `settings.py`.
 
 Base technique : aucune application métier n'est importée. Les alertes d'échec passent par le signal `backup_failed`.
 """
 import hashlib
 import json
+import logging
 import os
 import re
 import shutil
 import sqlite3
 import tempfile
+import threading
+import time
 import zipfile
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -34,6 +39,12 @@ VOLATILE_TABLE_PREFIXES = ('core_backuprun', 'django_q_', 'django_session', 'sql
 
 #: Envoyé quand une sauvegarde automatique échoue après une réussite (pas à chaque tentative).
 backup_failed = Signal()
+
+logger = logging.getLogger(__name__)
+#: Délai avant la première sauvegarde automatique : laisse le serveur finir de démarrer.
+STARTUP_DELAY_SECONDS = 30
+#: Une archive temporaire plus vieille que ce délai vient d'une écriture interrompue (serveur arrêté, coupure).
+STALE_PARTIAL_SECONDS = 600
 
 
 class BackupError(Exception):
@@ -116,18 +127,20 @@ def create_backup(trigger=BackupRun.Trigger.AUTO):
     try:
         folder = destination()
         if folder is None:
-            raise BackupError('Aucune destination : définir PREDISTOCK_BACKUP_DIR (dossier synchronisé hors du PC).')
+            raise BackupError('Sauvegardes désactivées (PREDISTOCK_BACKUP_DIR=off).')
         try:
             folder.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
             raise BackupError(f'Destination inaccessible ({folder}) : {exc}') from exc
+        _remove_stale_partials(folder)
         with tempfile.TemporaryDirectory(prefix='predistock-backup-') as work:
             snapshot = Path(work) / 'db.sqlite3'
             _snapshot_database(snapshot)
             media = _media_files()
             fingerprint = _data_fingerprint(snapshot, media)
             last = BackupRun.objects.filter(status=BackupRun.Status.CREATED).exclude(pk=run.pk).first()
-            if trigger == BackupRun.Trigger.AUTO and last and last.fingerprint == fingerprint:
+            # Rien de neuf, et la dernière archive est bien dans ce dossier (pas déplacée, supprimée ni ailleurs).
+            if trigger == BackupRun.Trigger.AUTO and last and last.fingerprint == fingerprint and (folder / last.file_name).is_file():
                 _finish(run, BackupRun.Status.UNCHANGED, fingerprint=fingerprint, file_name=last.file_name)
                 BackupRun.objects.filter(status=BackupRun.Status.UNCHANGED).exclude(pk=run.pk).delete()
                 return BackupResult(BackupRun.Status.UNCHANGED, path=str(folder / last.file_name))
@@ -165,6 +178,17 @@ def create_backup(trigger=BackupRun.Trigger.AUTO):
         stale = list(BackupRun.objects.values_list('pk', flat=True)[500:])
         if stale:
             BackupRun.objects.filter(pk__in=stale).delete()
+
+
+def _remove_stale_partials(folder: Path):
+    """Retire les archives temporaires laissées par une écriture interrompue."""
+    limit = time.time() - STALE_PARTIAL_SECONDS
+    for partial in folder.glob('.predistock-*.zip.tmp'):
+        try:
+            if partial.stat().st_mtime < limit:
+                partial.unlink()
+        except OSError:
+            pass  # fichier verrouillé par la synchronisation : on réessaiera au prochain passage
 
 
 def _finish(run, status, **fields):
@@ -277,16 +301,52 @@ def restore_backup(archive_path, *, db_path, media_root):
     return report
 
 
-def ensure_schedule(**kwargs):
-    """Crée ou retire la planification Django Q (appelé après `migrate`)."""
+def remove_legacy_schedule(**kwargs):
+    """Retire l'ancienne planification Django Q (appelé après `migrate`) : le serveur web sauvegarde lui-même."""
     from django_q.models import Schedule
-    name = 'predistock-sauvegarde'
-    if destination() is None:
-        Schedule.objects.filter(name=name).delete()
+    Schedule.objects.filter(name='predistock-sauvegarde').delete()
+
+
+_scheduler: threading.Thread | None = None
+_scheduler_lock = threading.Lock()
+
+
+def scheduler_running() -> bool:
+    return _scheduler is not None and _scheduler.is_alive()
+
+
+def _ran_recently(seconds: float) -> bool:
+    """Un autre processus du serveur (plusieurs workers) vient-il déjà de sauvegarder ?"""
+    since = timezone.now() - timedelta(seconds=seconds)
+    return BackupRun.objects.filter(trigger=BackupRun.Trigger.AUTO, started_at__gte=since).exists()
+
+
+def _auto_backup_loop(stop: threading.Event):
+    interval = settings.BACKUP_INTERVAL_MINUTES * 60
+    if stop.wait(STARTUP_DELAY_SECONDS):
         return
-    Schedule.objects.update_or_create(name=name, defaults={
-        'func': 'apps.core.backup.run_scheduled_backup',
-        'schedule_type': Schedule.MINUTES,
-        'minutes': settings.BACKUP_INTERVAL_MINUTES,
-        'repeats': -1,
-    })
+    while True:
+        try:
+            if not _ran_recently(interval * 0.8):
+                run_scheduled_backup()
+        except Exception:  # le serveur doit continuer, la prochaine tentative peut réussir
+            logger.exception('Sauvegarde automatique interrompue')
+        finally:
+            connections.close_all()  # connexions propres à ce fil
+        if stop.wait(interval):
+            return
+
+
+def start_auto_backup(stop: threading.Event | None = None) -> bool:
+    """Démarre la sauvegarde automatique dans le processus du serveur web (une seule fois). Renvoie True si elle tourne."""
+    global _scheduler
+    if destination() is None:
+        return False
+    with _scheduler_lock:
+        if scheduler_running():
+            return True
+        _scheduler = threading.Thread(
+            target=_auto_backup_loop, args=(stop or threading.Event(),), name='predistock-sauvegarde', daemon=True,
+        )
+        _scheduler.start()
+    return True
