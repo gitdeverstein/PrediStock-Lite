@@ -46,3 +46,13 @@ Au démarrage direct en anglais, `i18n.resolvedLanguage` restait à `fr` (paquet
 
 - Passer de 75 % vers 90 % : lire le journal anonyme `predistock.chat.unknown` après quelques semaines d'usage réel, puis enrichir le vocabulaire.
 - À faire par l'utilisateur : push et PR, lancer OneDrive et redémarrer `runserver`, dérouler `docs/recette-design-system-m3-2026-12-11.md`.
+
+## Mise à jour : élargissement du vocabulaire (commit `ec10957`)
+
+- **Mesure sur trois jeux de questions neuves**, chacun passé une seule fois avant tout réglage : 71,9 % (64 questions), 53,5 % (43) et 46,9 % (32). Les deux derniers sont volontairement des paraphrases éloignées. **Sur ce type de tournure, le moteur à règles plafonne autour de 50 %.** Les 72 à 77 % mesurés plus haut valent pour des tournures plus proches du vocabulaire métier.
+- Après réglage, ces jeux montent à 100 %, 97,7 % et 87,5 %, mais ces chiffres ne prouvent rien : ils ont servi à régler les règles. Le seul chiffre honnête est celui d'avant réglage.
+- **Défaut corrigé** : « comment **ça** marche ? » était compris comme « chiffre d'affaires » (« ça » devenait « ca » après le retrait des accents).
+- **Vocabulaire ajouté** : fautes courantes, « ne sont plus disponibles », « niveau minimal », « on aura », « racheter », « ponctuel », « argent immobilisé », « n'ont pas été vendus », « avertissements », équivalents anglais (« left », « number of », « hasn't sold »…).
+- **Non traité** : les noms de produits en anglais (« rice », « oil ») ne retrouvent pas des produits nommés en français ; c'est propre aux données de chaque entreprise.
+- **Corpus de non-régression** : 235 → 353 questions (les questions des trois jeux désormais réussies), 99,7 % d'intentions, 100 % d'entités. 462 tests backend OK.
+- **Journal des questions non comprises** : jusqu'ici `predistock.chat.unknown` n'était écrit nulle part. Il l'est maintenant dans `backend/logs/chat-inconnu.log` (1 Mo par fichier, 3 sauvegardes, ignoré par Git, jamais pendant les tests). Il contient la langue, l'issue de l'IA et les 200 premiers caractères de la question, sans identifiant d'utilisateur : le texte tapé peut quand même contenir un nom ou un montant. À lire après quelques semaines d'usage réel : c'est la seule mesure qui compte pour la suite.
