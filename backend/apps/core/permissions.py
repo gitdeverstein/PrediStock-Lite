@@ -1,3 +1,6 @@
+from rest_framework.permissions import BasePermission
+
+
 def is_administrator(user):
     """Administrateur applicatif : superutilisateur Django ou rôle `Administrateur`.
 
@@ -7,3 +10,11 @@ def is_administrator(user):
     return bool(user and user.is_authenticated and user.is_active and (
         user.is_superuser or user.role == 'Administrateur'
     ))
+
+
+class IsAdministrator(BasePermission):
+    """Équivalent, côté `core`, de `accounts.permissions.IsApplicationAdministrator` : `core` n'importe pas `accounts`."""
+    message = "Cette opération est réservée aux administrateurs."
+
+    def has_permission(self, request, view):
+        return is_administrator(request.user)

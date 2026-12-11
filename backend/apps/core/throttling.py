@@ -41,3 +41,8 @@ class ProcessingThrottle(SimpleRateThrottle):
 class ChatThrottle(ProcessingThrottle):
     """Questions posées au chat, par utilisateur."""
     scope = 'chat'
+
+
+class LLMConfigThrottle(ProcessingThrottle):
+    """Saisie, vérification et actualisation de la clé IA : quelques tentatives par heure et par administrateur."""
+    scope = 'llm_config'

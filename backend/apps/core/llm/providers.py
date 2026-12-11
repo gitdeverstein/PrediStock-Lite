@@ -57,14 +57,14 @@ def normalize_key(raw):
     return key
 
 
+PROVIDER_PREFIXES = (('sk-ant-', 'anthropic'), ('AIza', 'gemini'), ('sk-', 'openai'))  # Mistral : aucun préfixe
+
+
 def suggest_provider(key):
-    """Suggestion d'après le préfixe ; Mistral n'a pas de préfixe reconnaissable."""
-    if key.startswith('sk-ant-'):
-        return 'anthropic'
-    if key.startswith('AIza'):
-        return 'gemini'
-    if key.startswith('sk-'):
-        return 'openai'
+    """Suggestion d'après le préfixe, du plus précis au plus général."""
+    for prefix, provider in PROVIDER_PREFIXES:
+        if key.startswith(prefix):
+            return provider
     return None
 
 

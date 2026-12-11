@@ -34,6 +34,11 @@ def _audit(action, user, provider):
     audit_logger.info('llm_config action=%s provider=%s user=%s', action, provider, getattr(user, 'pk', None))
 
 
+def audit_failure(action, user, provider, code):
+    audit_logger.info('llm_config action=%s_failed provider=%s user=%s code=%s', action, provider,
+                      getattr(user, 'pk', None), code)
+
+
 def _require_config():
     config = LLMConfig.load()
     if config is None:
@@ -274,6 +279,6 @@ def call_llm(feature, prompt, *, image=None, json_output=False, max_output_token
     return LLMResult(data['text'], data['input_tokens'], data['output_tokens'], provider, model, source)
 
 
-__all__ = ['LLMConfigError', 'LLMCallError', 'LLMResult', 'call_llm', 'has_credentials', 'get_active_config',
+__all__ = ['audit_failure', 'LLMConfigError', 'LLMCallError', 'LLMResult', 'call_llm', 'has_credentials', 'get_active_config',
            'ProviderError', 'save_key', 'refresh_models', 'select_model', 'delete_key',
            'public_state', 'active_credentials', 'set_chat_enabled', 'chat_ai_enabled', 'suggest_provider']
