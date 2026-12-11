@@ -2309,5 +2309,14 @@
     "kWh": "Kilowatt-hour",
     "Go": "Gigabyte",
     "To": "Terabyte"
+  },
+  "connection": {
+    "offlineTitle": "Server unreachable.",
+    "offlineText": "Your work in progress is kept on this device; saving will resume once the connection is back.",
+    "back": "Connection restored"
+  },
+  "drafts": {
+    "restored": "Entry restored from the draft of {{when}}.",
+    "discard": "Start over"
   }
 }

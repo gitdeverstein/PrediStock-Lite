@@ -32,6 +32,8 @@ const PILOT_FILES = [
   "src/pages/achat-vente/AnalysePage.tsx",
   "src/pages/Settings.tsx",
   "src/components/settings/BackupCard.tsx",
+  "src/components/ConnectionBanner.tsx",
+  "src/components/DraftNotice.tsx",
   "src/pages/Suppliers.tsx",
   "src/pages/AdminUsers.tsx",
   "src/pages/AdminPortal.tsx",
@@ -267,4 +269,23 @@ test("only administrators see the backup card, which reads and triggers the back
   assert.match(card, /api\.get<BackupStatus>\("\/core\/backups\/"\)/)
   assert.match(card, /api\.post<BackupRunInfo>\("\/core\/backups\/run\/"\)/)
   assert.match(read("src/pages/Settings.tsx"), /\{user\?\.role === ADMIN_ROLE && <BackupCard \/>\}/)
+})
+
+test("the shell warns when the server is unreachable and long entries keep a local draft", () => {
+  assert.match(read("src/components/Layout.tsx"), /<ConnectionBanner \/>/)
+  const draft = read("src/hooks/useFormDraft.ts")
+  assert.match(draft, /`\$\{PREFIX\}\$\{user\.id\}:\$\{name\}`/, "drafts are scoped to the signed-in user")
+  assert.match(draft, /MAX_AGE_MS = 7 \* 24/)
+  for (const [file, name] of [
+    ["src/pages/achat-vente/AchatPage.tsx", "achat"],
+    ["src/pages/achat-vente/VentePage.tsx", "vente"],
+    ["src/components/ProductManagerEntree.tsx", "entree-stock"],
+    ["src/components/ProductManagerSortie.tsx", "sortie-stock"],
+  ]) {
+    const source = read(file)
+    assert.match(source, new RegExp(`useFormDraft<[^>]+>\\("${name}"`), `${file} keeps a draft`)
+    assert.match(source, /<DraftNotice restoredAt=\{draft\.restoredAt\}/, `${file} announces a restored draft`)
+    assert.match(source, /draft\.clear\(\)/, `${file} drops the draft once sent`)
+    assert.match(source, /disabled=\{[^}]*!online\}/, `${file} blocks sending while offline`)
+  }
 })

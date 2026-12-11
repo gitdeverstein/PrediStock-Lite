@@ -21,6 +21,10 @@ import { SupplierForm } from "@/components/SupplierForm"
 import { ConfirmDeleteDialog, DetailFacts, DocumentStatusPill, PaymentStatusPill, StatusFilter } from "@/components/achat-vente/LedgerUI"
 import { OrderLines } from "@/components/achat-vente/OrderLines"
 import { PAYMENT_MODES, formatAmount, formatDate, paymentModeLabel } from "@/components/achat-vente/format"
+import { useFormDraft } from "@/hooks/useFormDraft"
+import { useOnlineStatus } from "@/hooks/useOnlineStatus"
+import { DraftNotice } from "@/components/DraftNotice"
+import { hasNoProduct, isArrayOf, isNullableNumber, isOrderLine, isRecord } from "@/lib/draft-guards"
 
 const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground"
 const TD = "px-3 py-3 align-middle"
@@ -55,6 +59,17 @@ export default function AchatPage() {
     date_commande: new Date().toISOString().split('T')[0],
     mode_paiement: "Espèces"
   })
+  type PurchaseDraft = { form: typeof form; lines: CreateLigneData[] }
+  const online = useOnlineStatus()
+  const draft = useFormDraft<PurchaseDraft>("achat", { form, lines }, {
+    active: showModal,
+    isEmpty: d => !d.form.fournisseur && !d.form.livraison_prevue && d.lines.every(hasNoProduct),
+    isValid: (v): v is PurchaseDraft => isRecord(v) && isRecord(v.form)
+      && isNullableNumber(v.form.fournisseur) && typeof v.form.livraison_prevue === "string"
+      && typeof v.form.date_commande === "string" && typeof v.form.mode_paiement === "string"
+      && isArrayOf(v.lines, isOrderLine) && v.lines.length > 0,
+    restore: d => { setForm(d.form); setLines(d.lines) },
+  })
 
   // Queries
   const { data: remboursements = [] } = useQuery({
@@ -84,6 +99,7 @@ export default function AchatPage() {
     onSuccess: () => {
       toast.success(t("purchases.toasts.created"))
       qc.invalidateQueries({ queryKey: ["bon-commandes"] })
+      draft.clear()
       setShowModal(false)
       resetForm()
     },
@@ -334,6 +350,7 @@ export default function AchatPage() {
           </DialogHeader>
 
           <form onSubmit={handleCreate} className="space-y-6" noValidate>
+            <DraftNotice restoredAt={draft.restoredAt} onDiscard={() => { draft.clear(); resetForm() }} />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
                 <label htmlFor={`${formId}-supplier`} className="text-sm font-medium">{t("purchases.form.supplier")}</label>
@@ -370,8 +387,8 @@ export default function AchatPage() {
               onCreateProduct={() => setShowProductForm(true)} total={totalFormAmount} />
 
             <DialogFooter className="gap-2">
-              <Button type="button" variant="text" onClick={() => { setShowModal(false); resetForm(); }}>{t("ledger.cancel")}</Button>
-              <Button type="submit" disabled={createMut.isPending}>
+              <Button type="button" variant="text" onClick={() => { draft.clear(); setShowModal(false); resetForm(); }}>{t("ledger.cancel")}</Button>
+              <Button type="submit" disabled={createMut.isPending || !online}>
                 {createMut.isPending && <LoaderCircle className="animate-spin" />}{t("purchases.form.submit")}
               </Button>
             </DialogFooter>

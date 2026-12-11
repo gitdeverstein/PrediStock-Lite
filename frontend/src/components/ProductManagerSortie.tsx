@@ -13,6 +13,10 @@ import {
 } from "@/components/ui/dialog";
 import { ProductSearchCombobox } from "@/components/stock-manager/ProductSearchCombobox";
 import { downloadFromUrl } from "@/utils/blobUtils";
+import { useFormDraft } from "@/hooks/useFormDraft";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { DraftNotice } from "@/components/DraftNotice";
+import { isArrayOf, isNumber, isRecord } from "@/lib/draft-guards";
 
 interface StockExitItem {
   id_produit: number;
@@ -23,6 +27,15 @@ interface StockExitItem {
   id_deriv?: number;
   ref?: string;
   is_direct?: boolean;
+}
+
+interface ExitDraft { stockExits: StockExitItem[]; raison: string }
+
+function isStockExitItem(v: unknown): v is StockExitItem {
+  return isRecord(v) && isNumber(v.id_produit) && typeof v.nom_produit === "string" && isNumber(v.quantite)
+    && (v.count === undefined || isNumber(v.count)) && typeof v.designation === "string"
+    && (v.id_deriv === undefined || isNumber(v.id_deriv))
+    && (v.ref === undefined || typeof v.ref === "string") && (v.is_direct === undefined || typeof v.is_direct === "boolean");
 }
 
 const ProductManagerSortie = () => {
@@ -36,6 +49,14 @@ const ProductManagerSortie = () => {
   const [liste_deriv, setListe_deriv] = useState<PDV[]>([]);
   const [selectedDerivId, setSelectedDerivId] = useState<number | ''>('');
   const [raison, setRaison] = useState<string>('');
+  const online = useOnlineStatus();
+  // Les sorties en attente et leur motif survivent à une coupure, un rechargement ou une fermeture d'onglet.
+  const draft = useFormDraft<ExitDraft>("sortie-stock", { stockExits, raison }, {
+    active: true,
+    isEmpty: d => d.stockExits.length === 0 && !d.raison.trim(),
+    isValid: (v): v is ExitDraft => isRecord(v) && typeof v.raison === "string" && isArrayOf(v.stockExits, isStockExitItem),
+    restore: d => { setStockExits(d.stockExits); setRaison(d.raison); },
+  });
   const [isDirect, setIsDirect] = useState(false); // produit sans dérivée
 
   const [formProductId, setFormProductId] = useState<number | ''>('');
@@ -174,6 +195,7 @@ const ProductManagerSortie = () => {
 
       setStockExits([]);
       setRaison('');
+      draft.clear();
       setShowModal(false);
       toast({ title: t("stockManager.successTitle"), description: t("stockManager.exit.success") });
     } catch (err: unknown) {
@@ -269,6 +291,7 @@ const ProductManagerSortie = () => {
       </div>
 
       <h3 className="text-sm font-medium text-muted-foreground">{t("stockManager.exit.list")}</h3>
+      <DraftNotice restoredAt={draft.restoredAt} onDiscard={() => { draft.clear(); setStockExits([]); setRaison(''); }} />
 
       {isloading && (
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -329,7 +352,7 @@ const ProductManagerSortie = () => {
             />
           </div>
 
-          <Button onClick={sendStockExits} disabled={isloading}>
+          <Button onClick={sendStockExits} disabled={isloading || !online}>
             <Save aria-hidden="true" />{t("stockManager.exit.save")}
           </Button>
         </>

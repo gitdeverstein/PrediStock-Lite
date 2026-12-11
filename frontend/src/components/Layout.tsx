@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { ErrorBoundary } from "@/components/ErrorBoundary"
 import { Button } from "@/components/ui/button"
 import { AppShell } from "@/layouts/AppShell"
+import { ConnectionBanner } from "@/components/ConnectionBanner"
 
 interface LayoutProps {
   children?: React.ReactNode
@@ -32,7 +33,7 @@ export function Layout({ children }: LayoutProps) {
     <AppShell
       key={user.id}
       sidebar={<AppSidebar />}
-      header={<Header><JobTray open={activePanel === "jobs"} onOpenChange={openJobs} /></Header>}
+      header={<div className="sticky top-0 z-30"><Header><JobTray open={activePanel === "jobs"} onOpenChange={openJobs} /></Header><ConnectionBanner /></div>}
       overlay={<Chatbot open={activePanel === "chat"} onOpenChange={openChat} />}
     >
       <ErrorBoundary key={location.pathname}>

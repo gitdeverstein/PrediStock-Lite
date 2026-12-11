@@ -2309,5 +2309,14 @@
     "kWh": "Kilowatt-heure",
     "Go": "Giga-octet",
     "To": "Téra-octet"
+  },
+  "connection": {
+    "offlineTitle": "Serveur injoignable.",
+    "offlineText": "Vos saisies en cours sont conservées sur cet appareil ; l’enregistrement reprendra quand la connexion reviendra.",
+    "back": "Connexion rétablie"
+  },
+  "drafts": {
+    "restored": "Saisie reprise depuis le brouillon du {{when}}.",
+    "discard": "Repartir de zéro"
   }
 }

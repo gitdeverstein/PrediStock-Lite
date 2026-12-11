@@ -13,6 +13,10 @@ import {
 } from "@/components/ui/dialog";
 import { ProductSearchCombobox } from "@/components/stock-manager/ProductSearchCombobox";
 import { downloadFromUrl } from "@/utils/blobUtils";
+import { useFormDraft } from "@/hooks/useFormDraft";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { DraftNotice } from "@/components/DraftNotice";
+import { isArrayOf, isNumber, isRecord } from "@/lib/draft-guards";
 
 interface ProduitInserer {
   id_produit: number;
@@ -20,11 +24,29 @@ interface ProduitInserer {
   panier: PanierItem[];
 }
 
+function isPanierItem(v: unknown): v is PanierItem {
+  return isRecord(v) && (v.id === undefined || isNumber(v.id)) && typeof v.designation === "string"
+    && isNumber(v.nombre) && isNumber(v.quantite)
+    && (v.ref === undefined || typeof v.ref === "string") && (v.is_direct === undefined || typeof v.is_direct === "boolean");
+}
+
+function isProduitInserer(v: unknown): v is ProduitInserer {
+  return isRecord(v) && isNumber(v.id_produit) && typeof v.nom_produit === "string" && isArrayOf(v.panier, isPanierItem);
+}
+
 const ProductManagerEntree = () => {
   const { t } = useTranslation();
   const id = useId();
   const [liste_produit, setListe_produit] = useState<CreateProductData[]>([]);
   const [products, setProducts] = useState<ProduitInserer[]>([]);
+  const online = useOnlineStatus();
+  // La liste en attente survit à une coupure, un rechargement ou une fermeture d'onglet.
+  const draft = useFormDraft<ProduitInserer[]>("entree-stock", products, {
+    active: true,
+    isEmpty: list => list.length === 0,
+    isValid: (v): v is ProduitInserer[] => isArrayOf(v, isProduitInserer),
+    restore: setProducts,
+  });
   const [showModal, setShowModal] = useState(false);
   const [isloading, setIsloading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -114,6 +136,7 @@ const ProductManagerEntree = () => {
       await downloadFromUrl(url, filename);
 
       setProducts([]);
+      draft.clear();
       toast({ title: t("stockManager.successTitle"), description: t("stockManager.entry.success") });
     } catch (err: unknown) {
       // The raw error is an HTTP status ("Request failed with status code 400"): log it, show the translated message.
@@ -211,6 +234,7 @@ const ProductManagerEntree = () => {
       </div>
 
       <h3 className="text-sm font-medium text-muted-foreground">{t("stockManager.entry.list")}</h3>
+      <DraftNotice restoredAt={draft.restoredAt} onDiscard={() => { draft.clear(); setProducts([]); }} />
 
       {isloading && (
         <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -259,7 +283,7 @@ const ProductManagerEntree = () => {
               </li>
             ))}
           </ul>
-          <Button onClick={sendSaveProducts} disabled={isloading}>
+          <Button onClick={sendSaveProducts} disabled={isloading || !online}>
             <Save aria-hidden="true" />{t("stockManager.entry.save")}
           </Button>
         </>

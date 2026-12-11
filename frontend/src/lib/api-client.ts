@@ -1,6 +1,7 @@
 import axios, { AxiosError } from 'axios';
 import { toast } from 'sonner';
 import i18next from 'i18next';
+import { reportNetworkFailure, reportServerReachable } from './connectivity';
 
 export function normalizeApiUrl(value: string): string {
   const base = value.replace(/\/+$/, '');
@@ -53,12 +54,15 @@ api.interceptors.request.use(async config => {
   return config;
 });
 api.interceptors.response.use(response => {
+  reportServerReachable();
   const body = response.data;
   if (body && typeof body === 'object' && body.success === false) throw new Error(body.message || body.error || i18next.t('errors.refused'));
   if (body && typeof body === 'object' && 'success' in body && 'data' in body) response.data = body.data;
   return response;
 }, (error: AxiosError<{ message?: string; detail?: string; error?: string }>) => {
   checkSession(error.response?.status, error.config?.url || '', error.config ? (requestVersions.get(error.config) ?? sessionVersion) : sessionVersion);
+  if (error.response) reportServerReachable();
+  else if (error.code !== 'ERR_CANCELED') reportNetworkFailure();
   const body = error.response?.data;
   if (error.response?.status && error.response.status >= 500) {
     toast.error(body?.message || body?.error || i18next.t('errors.unavailable'));
@@ -80,7 +84,14 @@ export async function apiFetch(input: string | URL | Request, init: RequestInit 
   if (/^Bearer (null|undefined)?$/i.test(headers.get('Authorization') || '')) headers.delete('Authorization');
   const method = (init.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) headers.set('X-CSRFToken', await ensureCsrf());
-  const response = await fetch(input instanceof Request ? new Request(url, input) : url, { ...init, headers, credentials: 'include' });
+  let response: Response;
+  try {
+    response = await fetch(input instanceof Request ? new Request(url, input) : url, { ...init, headers, credentials: 'include' });
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === 'AbortError')) reportNetworkFailure();
+    throw error;
+  }
+  reportServerReachable();
   checkSession(response.status, url, version);
   return response;
 }

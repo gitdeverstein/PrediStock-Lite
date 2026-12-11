@@ -16,6 +16,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { ConfirmDeleteDialog, DetailFacts, DocumentStatusPill, PaymentStatusPill, StatusFilter } from "@/components/achat-vente/LedgerUI"
 import { OrderLines } from "@/components/achat-vente/OrderLines"
 import { PAYMENT_MODES, formatAmount, formatDate, paymentModeLabel } from "@/components/achat-vente/format"
+import { useFormDraft } from "@/hooks/useFormDraft"
+import { useOnlineStatus } from "@/hooks/useOnlineStatus"
+import { DraftNotice } from "@/components/DraftNotice"
+import { hasNoProduct, isArrayOf, isOrderLine, isRecord } from "@/lib/draft-guards"
 
 /** Valeurs envoyées à l'API ; libellés sous sales.segments / sales.types. */
 const SEGMENTS = ["Particulier", "Professionnel", "Grossiste", "VIP/Fidélisé"]
@@ -68,12 +72,24 @@ export default function VentePage() {
     type_vente: "Normal",
     delai_paiement: "" as string
   })
+  type SaleDraft = { form: typeof form; lines: CreateLigneVenteData[] }
+  const online = useOnlineStatus()
+  const draft = useFormDraft<SaleDraft>("vente", { form, lines }, {
+    active: showModal,
+    isEmpty: d => !d.form.delai_paiement && d.lines.every(hasNoProduct),
+    isValid: (v): v is SaleDraft => isRecord(v) && isRecord(v.form)
+      && typeof v.form.segment_clientele === "string" && typeof v.form.mode_paiement === "string"
+      && typeof v.form.type_vente === "string" && typeof v.form.delai_paiement === "string"
+      && isArrayOf(v.lines, isOrderLine) && v.lines.length > 0,
+    restore: d => { setForm(d.form); setLines(d.lines) },
+  })
 
   const createMut = useMutation({
     mutationFn: createDonneeVente,
     onSuccess: () => {
       toast.success(t("sales.toasts.created"))
       qc.invalidateQueries({ queryKey: ["donnee-ventes"] })
+      draft.clear()
       setShowModal(false)
       resetForm()
     },
@@ -328,6 +344,7 @@ export default function VentePage() {
           </DialogHeader>
 
           <form onSubmit={handleCreate} className="space-y-6" noValidate>
+            <DraftNotice restoredAt={draft.restoredAt} onDiscard={() => { draft.clear(); resetForm() }} />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-1.5">
                 <label htmlFor={`${formId}-segment`} className="text-sm font-medium">{t("sales.form.segment")}</label>
@@ -364,8 +381,8 @@ export default function VentePage() {
               showStock total={totalFormAmount} />
 
             <DialogFooter className="gap-2">
-              <Button type="button" variant="text" onClick={() => { setShowModal(false); resetForm(); }}>{t("ledger.cancel")}</Button>
-              <Button type="submit" disabled={createMut.isPending}>
+              <Button type="button" variant="text" onClick={() => { draft.clear(); setShowModal(false); resetForm(); }}>{t("ledger.cancel")}</Button>
+              <Button type="submit" disabled={createMut.isPending || !online}>
                 {createMut.isPending && <LoaderCircle className="animate-spin" />}{t("sales.form.submit")}
               </Button>
             </DialogFooter>

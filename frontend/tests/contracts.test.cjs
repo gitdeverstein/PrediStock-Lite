@@ -13,12 +13,16 @@ function load(relative, dependencies, apiUrl) {
   new Function('require', 'exports', code)(name => name === 'i18next' ? i18nStub : dependencies(name), exports);
   return exports;
 }
+const connectivity = { failures: 0, reachable: 0 };
+connectivity.reportNetworkFailure = () => { connectivity.failures++ };
+connectivity.reportServerReachable = () => { connectivity.reachable++ };
 function clientFixture(apiUrl) {
   let responseHandler, responseErrorHandler, requestHandler, body;
   const client = { interceptors: { request: { use(fn) { requestHandler = fn; } }, response: { use(fn, onError) { responseHandler = fn; responseErrorHandler = onError; } } } };
   client.get = client.post = async () => responseHandler({ data: body, headers: { 'content-type': 'application/json' }, config: {} });
   const api = load('src/lib/api-client.ts', name => name === 'axios'
-    ? { __esModule: true, default: { create: () => client } } : { toast: { error() {} } }, apiUrl);
+    ? { __esModule: true, default: { create: () => client } }
+    : name === './connectivity' ? connectivity : { toast: { error() {} } }, apiUrl);
   return { api, setBody(value) { body = value; }, request(config) { return requestHandler(config); }, reject(error) { return responseErrorHandler(error); } };
 }
 
@@ -239,4 +243,17 @@ test('product image upload counts one success and one rejected image', async () 
     console.log = originalLog;
     console.warn = originalWarn;
   }
+});
+
+test('network failures and answers are reported to the connectivity store', async () => {
+  const fixture = clientFixture();
+  const config = { url: '/catalogue/products/', method: 'get', headers: { get() {}, delete() {} } };
+  await fixture.request(config);
+  const before = { ...connectivity };
+  await assert.rejects(fixture.reject({ config, code: 'ERR_NETWORK' }));
+  assert.equal(connectivity.failures, before.failures + 1, 'no response: server unreachable');
+  await assert.rejects(fixture.reject({ config, code: 'ERR_CANCELED' }));
+  assert.equal(connectivity.failures, before.failures + 1, 'a cancelled request says nothing about the server');
+  await assert.rejects(fixture.reject({ config, response: { status: 400 } }));
+  assert.equal(connectivity.reachable, before.reachable + 1, 'any HTTP answer means the server is back');
 });
