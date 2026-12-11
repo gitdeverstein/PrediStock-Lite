@@ -17,6 +17,15 @@ class LLMConfig(models.Model):
     detected_models = models.JSONField(default=list)
     detected_at = models.DateTimeField(null=True, blank=True)
     selection_lost = models.BooleanField(default=False)
+    # Interrupteur du recours IA du chat (en plus de la variable CHAT_LLM_ENABLED) ; désactivé par défaut. L'activer
+    # exige d'avoir accepté que le texte tapé dans le chat parte chez le fournisseur.
+    chat_enabled = models.BooleanField(default=False)
+    privacy_accepted_at = models.DateTimeField(null=True, blank=True)
+    privacy_accepted_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                            on_delete=models.SET_NULL, related_name='+')
+    # Derniers quotas annoncés par le fournisseur dans ses réponses (indicatif ; vide si le fournisseur n'en donne pas).
+    rate_limits = models.JSONField(default=dict, blank=True)
+    rate_limits_at = models.DateTimeField(null=True, blank=True)
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
                                    related_name='+')
     updated_at = models.DateTimeField(auto_now=True)

@@ -9,6 +9,7 @@ Sécurité : hôtes fixes en HTTPS, délais courts, redirections jamais suivies,
 et aucune clé dans les messages d'erreur (`ProviderError` ne porte qu'un code).
 """
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import requests
@@ -24,9 +25,29 @@ class ProviderError(Exception):
     """Échec contrôlé. `code` : invalid_format, unsupported_provider, invalid_key, rate_limited, unreachable,
     bad_response."""
 
-    def __init__(self, code):
+    def __init__(self, code, rate_limits=None):
         super().__init__(code)
         self.code = code
+        self.rate_limits = rate_limits or {}
+
+
+RATE_LIMIT_PREFIXES = ('anthropic-ratelimit-', 'x-ratelimit-')
+MAX_RATE_LIMIT_HEADERS = 24
+
+
+def rate_limits_from(headers):
+    """Quotas annoncés par le fournisseur, à titre indicatif : seulement les en-têtes `anthropic-ratelimit-*`,
+    `x-ratelimit-*` et `retry-after`, valeurs courtes. Gemini n'en renvoie pas (rien de confirmé dans sa doc)."""
+    if not isinstance(headers, Mapping):
+        return {}
+    limits = {}
+    for name, value in headers.items():
+        lowered = str(name).lower()
+        if isinstance(value, str) and (lowered.startswith(RATE_LIMIT_PREFIXES) or lowered == 'retry-after'):
+            limits[lowered] = value.strip()[:64]
+            if len(limits) >= MAX_RATE_LIMIT_HEADERS:
+                break
+    return limits
 
 
 def normalize_key(raw):

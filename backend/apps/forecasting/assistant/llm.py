@@ -1,7 +1,7 @@
 """Dernier recours : une IA traduit une question non comprise en {"intent", "entities"}.
 
 Garanties :
-- appelée seulement si CHAT_LLM_ENABLED et qu'une clé existe, dans la limite quotidienne de chaque utilisateur ;
+- appelée seulement si le recours IA est activé (variable CHAT_LLM_ENABLED ou interrupteur du site) et qu'une clé existe, dans la limite quotidienne de chaque utilisateur ;
 - elle ne reçoit que la question (tronquée) et la liste des intentions : aucune donnée de la base, aucun nom de produit ;
 - sa réponse est validée par pydantic (intention connue, entités bornées), puis les noms sont résolus par le moteur
   local ; un nom introuvable annule tout (on ne devine pas) ; c'est le moteur local qui exécute la requête ;
@@ -17,7 +17,7 @@ from django.core.cache import cache
 from django.utils import timezone
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from apps.core.llm.service import LLMCallError, call_llm, has_credentials
+from apps.core.llm.service import LLMCallError, call_llm, chat_ai_enabled, has_credentials
 
 from .entities import best, match_names
 from .intents import INTENTS
@@ -126,7 +126,7 @@ def _resolve(interpretation, message, index):
 
 def interpret(message, user, index, language='fr'):
     """(Understanding, raison). Understanding vaut None si l'IA n'a pas pu aider ; raison dit pourquoi."""
-    if not settings.CHAT_LLM_ENABLED:
+    if not chat_ai_enabled():
         return None, 'disabled'
     fallback = _env_credentials()
     if not has_credentials(fallback):

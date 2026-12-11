@@ -8,7 +8,8 @@ import logging
 import time
 from dataclasses import dataclass
 
-from django.db import transaction
+from django.conf import settings
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 from . import crypto
@@ -22,7 +23,7 @@ audit_logger = logging.getLogger('predistock.llm.audit')
 
 class LLMConfigError(Exception):
     """Échec contrôlé. `code` : encryption_unavailable, no_models, not_configured, single_model, unknown_model,
-    key_unreadable."""
+    key_unreadable, privacy_not_accepted."""
 
     def __init__(self, code):
         super().__init__(code)
@@ -78,6 +79,10 @@ def save_key(provider_id, raw_key, user):
         config.encrypted_key = crypto.encrypt(key)
         config.key_last4 = key[-4:]
         config.selected_model = config.selected_model if same_provider else ''
+        config.rate_limits, config.rate_limits_at = {}, None
+        if not same_provider:
+            # Un autre fournisseur reçoit les données : l'interrupteur du chat et l'acceptation sont à refaire.
+            config.chat_enabled, config.privacy_accepted_at, config.privacy_accepted_by = False, None, None
         config.updated_by = user
         _apply_detection(config, models)
         config.save()
@@ -111,6 +116,29 @@ def select_model(model_id, user):
     return config
 
 
+def set_chat_enabled(enabled, user, accept_privacy=False):
+    """Active ou coupe le recours IA du chat. L'activer exige d'avoir accepté que le texte tapé dans le chat
+    (question tronquée à 500 caractères, jamais de donnée de la base) parte chez le fournisseur choisi."""
+    config = _require_config()
+    if enabled and config.privacy_accepted_at is None:
+        if not accept_privacy:
+            raise LLMConfigError('privacy_not_accepted')
+        config.privacy_accepted_at, config.privacy_accepted_by = timezone.now(), user
+    config.chat_enabled = bool(enabled)
+    config.updated_by = user
+    config.save()
+    _audit('chat_enable' if enabled else 'chat_disable', user, config.provider)
+    return config
+
+
+def chat_ai_enabled():
+    """Recours IA du chat actif : variable d'environnement CHAT_LLM_ENABLED, ou interrupteur du site."""
+    if settings.CHAT_LLM_ENABLED:
+        return True
+    config = LLMConfig.load()
+    return bool(config and config.chat_enabled)
+
+
 def delete_key(user):
     config = LLMConfig.load()
     if config is not None:
@@ -122,10 +150,20 @@ def delete_key(user):
 def public_state():
     """État affiché à l'administrateur : jamais la clé, seulement sa forme masquée."""
     config = LLMConfig.load()
-    state = {'configured': config is not None, 'encryption_available': crypto.encryption_available()}
+    state = {'configured': config is not None, 'encryption_available': crypto.encryption_available(),
+             'chat_forced_by_env': bool(settings.CHAT_LLM_ENABLED)}
     if config is None:
         return state
+    selected = bool(config.selected_model)
     state.update({
+        # Ce qui quitte le serveur, pour l'avertissement de confidentialité affiché à l'administrateur.
+        'data_sent': {'chat': 'question_text', 'ocr': 'document_images'},
+        'chat_enabled': config.chat_enabled,
+        'chat_active': selected and (config.chat_enabled or bool(settings.CHAT_LLM_ENABLED)),
+        'privacy_accepted_at': config.privacy_accepted_at.isoformat() if config.privacy_accepted_at else None,
+        'rate_limits': {'supported': config.provider != 'gemini', 'values': config.rate_limits,
+                        'at': config.rate_limits_at.isoformat() if config.rate_limits_at else None,
+                        'indicative': True},
         'provider': config.provider,
         'provider_label': PROVIDERS[config.provider].label,
         'key_hint': f'…{config.key_last4}',
@@ -192,6 +230,16 @@ def _resolve(require_vision, fallback, site_only):
     return None
 
 
+def _remember_rate_limits(provider, limits):
+    """Derniers quotas annoncés par le fournisseur de la configuration du site (indicatif, jamais bloquant)."""
+    if not limits:
+        return
+    try:
+        LLMConfig.objects.filter(pk=1, provider=provider).update(rate_limits=limits, rate_limits_at=timezone.now())
+    except DatabaseError:
+        pass
+
+
 def has_credentials(fallback=None, require_vision=False, site_only=False):
     return _resolve(require_vision, fallback, site_only) is not None
 
@@ -216,12 +264,16 @@ def call_llm(feature, prompt, *, image=None, json_output=False, max_output_token
                         temperature=temperature, timeout=min(timeout, MAX_TIMEOUT))
     except ProviderError as error:
         record_usage(feature, provider, model, error=True, latency_ms=(time.monotonic() - started) * 1000)
+        if source == 'site':
+            _remember_rate_limits(provider, error.rate_limits)
         raise LLMCallError(error.code) from None
     record_usage(feature, provider, model, input_tokens=data['input_tokens'], output_tokens=data['output_tokens'],
                  latency_ms=(time.monotonic() - started) * 1000)
+    if source == 'site':
+        _remember_rate_limits(provider, data.get('rate_limits'))
     return LLMResult(data['text'], data['input_tokens'], data['output_tokens'], provider, model, source)
 
 
 __all__ = ['LLMConfigError', 'LLMCallError', 'LLMResult', 'call_llm', 'has_credentials', 'get_active_config',
            'ProviderError', 'save_key', 'refresh_models', 'select_model', 'delete_key',
-           'public_state', 'active_credentials', 'suggest_provider']
+           'public_state', 'active_credentials', 'set_chat_enabled', 'chat_ai_enabled', 'suggest_provider']

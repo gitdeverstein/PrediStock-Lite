@@ -10,7 +10,7 @@ import base64
 
 import requests
 
-from .providers import ProviderError
+from .providers import ProviderError, rate_limits_from
 
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
 ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages'
@@ -34,9 +34,10 @@ def _post(url, headers, body, timeout, invalid_statuses=(401, 403)):
         raise ProviderError('timeout') from None
     except requests.HTTPError as error:
         status = getattr(error.response, 'status_code', None)
+        limits = rate_limits_from(getattr(error.response, 'headers', None))
         if status in invalid_statuses:
-            raise ProviderError('invalid_key') from None
-        raise ProviderError('rate_limited' if status == 429 else 'unreachable') from None
+            raise ProviderError('invalid_key', limits) from None
+        raise ProviderError('rate_limited' if status == 429 else 'unreachable', limits) from None
     except requests.RequestException:
         raise ProviderError('unreachable') from None
     status = response.status_code
@@ -49,11 +50,12 @@ def _post(url, headers, body, timeout, invalid_statuses=(401, 403)):
         data = response.json()
     except ValueError:
         raise ProviderError('bad_response') from None
-    return data
+    return data, rate_limits_from(response.headers)
 
 
-def _result(text, input_tokens, output_tokens):
-    return {'text': text, 'input_tokens': _count(input_tokens), 'output_tokens': _count(output_tokens)}
+def _result(text, input_tokens, output_tokens, rate_limits=None):
+    return {'text': text, 'input_tokens': _count(input_tokens), 'output_tokens': _count(output_tokens),
+            'rate_limits': rate_limits or {}}
 
 
 def _data_url(image):
@@ -76,7 +78,7 @@ def _gemini(key, model, prompt, image, json_output, max_output_tokens, temperatu
     body = {'contents': [{'role': 'user', 'parts': parts}]}
     if config:
         body['generationConfig'] = config
-    data = _post(GEMINI_URL.format(model=model), {'x-goog-api-key': key}, body, timeout, invalid_statuses=(400, 401, 403))
+    data, limits = _post(GEMINI_URL.format(model=model), {'x-goog-api-key': key}, body, timeout, invalid_statuses=(400, 401, 403))
     try:
         candidate = data['candidates'][0]
         if candidate.get('finishReason') != 'STOP':
@@ -88,7 +90,7 @@ def _gemini(key, model, prompt, image, json_output, max_output_tokens, temperatu
         output = _count(usage.get('candidatesTokenCount'))
         total = _count(usage.get('totalTokenCount'))
         # Le total couvre aussi la réflexion du modèle quand elle existe : on en déduit la sortie facturable.
-        return _result(text, prompt_tokens, max(output, total - prompt_tokens))
+        return _result(text, prompt_tokens, max(output, total - prompt_tokens), limits)
     except _PARSE_ERRORS:
         raise ProviderError('bad_response') from None
 
@@ -103,7 +105,7 @@ def _anthropic(key, model, prompt, image, json_output, max_output_tokens, temper
             'messages': [{'role': 'user', 'content': content}]}
     if temperature is not None:
         body['temperature'] = temperature
-    data = _post(ANTHROPIC_URL, {'x-api-key': key, 'anthropic-version': '2023-06-01'}, body, timeout)
+    data, limits = _post(ANTHROPIC_URL, {'x-api-key': key, 'anthropic-version': '2023-06-01'}, body, timeout)
     try:
         blocks = data['content']  # d'abord la forme : une réponse sans contenu est mal formée, pas incomplète
         if data.get('stop_reason') not in ('end_turn', 'stop_sequence'):
@@ -111,7 +113,7 @@ def _anthropic(key, model, prompt, image, json_output, max_output_tokens, temper
         text = ''.join(block['text'] for block in blocks
                        if block.get('type') == 'text' and isinstance(block.get('text'), str))
         usage = data.get('usage') or {}
-        return _result(text, usage.get('input_tokens'), usage.get('output_tokens'))
+        return _result(text, usage.get('input_tokens'), usage.get('output_tokens'), limits)
     except _PARSE_ERRORS:
         raise ProviderError('bad_response') from None
 
@@ -129,7 +131,7 @@ def _chat_completions(url, key, model, prompt, image, json_output, token_field, 
         body[token_field] = max_output_tokens
     if temperature is not None:
         body['temperature'] = temperature
-    data = _post(url, {'Authorization': f'Bearer {key}'}, body, timeout)
+    data, limits = _post(url, {'Authorization': f'Bearer {key}'}, body, timeout)
     try:
         choice = data['choices'][0]
         if choice.get('finish_reason') != 'stop':
@@ -140,7 +142,7 @@ def _chat_completions(url, key, model, prompt, image, json_output, token_field, 
         if not isinstance(text, str):
             raise ProviderError('bad_response')
         usage = data.get('usage') or {}
-        return _result(text, usage.get('prompt_tokens'), usage.get('completion_tokens'))
+        return _result(text, usage.get('prompt_tokens'), usage.get('completion_tokens'), limits)
     except _PARSE_ERRORS:
         raise ProviderError('bad_response') from None
 
@@ -161,7 +163,7 @@ GENERATORS = {'gemini': _gemini, 'anthropic': _anthropic, 'mistral': _mistral, '
 
 def generate(provider_id, key, model, prompt, *, image=None, json_output=False, max_output_tokens=None,
              temperature=None, timeout=20.0):
-    """Renvoie {'text', 'input_tokens', 'output_tokens'}. `image` : (octets, type MIME). Lève `ProviderError`."""
+    """Renvoie {'text', 'input_tokens', 'output_tokens', 'rate_limits'}. `image` : (octets, type MIME). Lève `ProviderError`."""
     generator = GENERATORS.get(provider_id)
     if generator is None:
         raise ProviderError('unsupported_provider')

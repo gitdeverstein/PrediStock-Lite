@@ -185,7 +185,8 @@ class StorageTests(TestCase):
         self.assertFalse(state['single_model'])
 
     def test_unconfigured_state(self):
-        self.assertEqual(service.public_state(), {'configured': False, 'encryption_available': True})
+        self.assertEqual(service.public_state(),
+                         {'configured': False, 'encryption_available': True, 'chat_forced_by_env': False})
 
     def test_single_model_is_selected_and_locked(self):
         config = self.save('gemini-only')
