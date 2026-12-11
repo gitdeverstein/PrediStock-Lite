@@ -177,7 +177,12 @@ DATABASES = {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
         # Serialize writers before reading stock; avoid SQLite lock upgrades.
-        'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
+        # WAL : les sauvegardes à chaud (apps.core.backup) lisent sans bloquer les écritures.
+        # synchronous=FULL : chaque transaction validée est écrite sur disque (coupure de courant).
+        'OPTIONS': {
+            'transaction_mode': 'IMMEDIATE', 'timeout': 20,
+            'init_command': 'PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL',
+        },
     }
 }
 
