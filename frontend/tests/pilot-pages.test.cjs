@@ -141,7 +141,7 @@ test("template keys resolve for every value they can take", () => {
     ...["all", "stocks", "inventory", "users"].map((key) => `reportsPage.categories.${key}`),
     ...["done", "running", "failed", "unknown"].map((key) => `reportsPage.status.${key}`),
     ...["movements", "alerts", "forecast"].map((key) => `reportsPage.types.${key}`),
-    ...["pdf", "excel", "csv"].map((key) => `reportsPage.formats.${key}`),
+    ...["pdf", "csv"].map((key) => `reportsPage.formats.${key}`),
     ...["QUEUED", "RUNNING", "NEEDS_REVIEW", "DONE", "PARTIAL", "FAILED"].map((key) => `jobs.status.${key}`),
     ...["ocr", "forecast", "import"].map((key) => `jobs.kinds.${key}`),
     // Every unit offered by the product form has a name in both languages.
@@ -150,6 +150,14 @@ test("template keys resolve for every value they can take", () => {
   for (const key of expansions) {
     for (const [name, locale] of Object.entries(locales)) assert.equal(typeof resolve(locale, key), "string", `"${key}" missing in ${name}`)
   }
+})
+
+test("report dialog only offers formats the backend produces", () => {
+  // apps/reports/views.py builds CSV and PDF only: anything else comes back as a PDF.
+  const formats = read("src/components/GenerateReportModal.tsx").match(/const FORMATS = \[([^\]]*)\]/)
+  assert.ok(formats, "FORMATS list not found")
+  assert.deepEqual([...formats[1].matchAll(/"(\w+)"/g)].map((match) => match[1]), ["pdf", "csv"])
+  assert.doesNotMatch(read("src/pages/Reports.tsx"), /["']excel["']/)
 })
 
 test("login validation messages are translation keys", () => {

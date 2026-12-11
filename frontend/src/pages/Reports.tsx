@@ -181,7 +181,7 @@ export default function Reports() {
   }, [])
 
 
-  const Telecharger_pdf = async(details: { titre: string; table?: string; [key: string]: unknown }, format: 'pdf' | 'csv' | 'excel' = 'pdf') =>{
+  const Telecharger_pdf = async(details: { titre: string; table?: string; [key: string]: unknown }, format: 'pdf' | 'csv' = 'pdf') =>{
     try {
       const res = (await API.post("core/pdf/dynamic/", { ...details, format }, { responseType: 'blob' })) as unknown as AxiosResponseWithBlob;
       const filename = format === 'csv' ? details.titre.replace('.pdf', '.csv') : details.titre;
@@ -263,12 +263,12 @@ export default function Reports() {
           table = 'Produits';
       }
 
-      if (!["pdf", "csv", "excel"].includes(data.format)) throw new Error("Format de rapport non pris en charge.")
+      if (!["pdf", "csv"].includes(data.format)) throw new Error("Format de rapport non pris en charge.")
       await Telecharger_pdf({
         table,
         specific,
         titre: `Rapport_${data.type}_${Date.now()}.pdf`,
-      }, data.format as "pdf" | "csv" | "excel");
+      }, data.format as "pdf" | "csv");
 
       setShowGenerateModal(false)
     } catch (error) {

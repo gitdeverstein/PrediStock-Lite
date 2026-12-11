@@ -10,7 +10,8 @@ import {
 
 /** Types proposés : la page Rapports traduit chacun en table côté serveur. */
 const REPORT_TYPES = ["movements", "alerts", "forecast"] as const
-const FORMATS = ["pdf", "excel", "csv"] as const
+// Formats the backend builds (apps/reports/views.py): Excel would come back as a PDF.
+const FORMATS = ["pdf", "csv"] as const
 
 interface GenerateReportModalProps {
   open: boolean
