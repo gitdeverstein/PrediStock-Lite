@@ -2176,7 +2176,7 @@
     "subtitle": "Your stock forecasting assistant",
     "region": "Stock assistant",
     "close": "Close the assistant",
-    "welcome": "Hello! I am the AI forecasting assistant. Ask me for a recommendation for a product on a given date, e.g. “What should I do for bananas on 15 May?”",
+    "welcome": "Hello! Ask me about your stock, sales, purchases or forecasts. E.g. “Which products are below their threshold?” or “How much did we sell this week?”",
     "failed": "Sorry, I could not process your request. Please try again.",
     "error": "Something went wrong. Please try again later.",
     "typing": "The assistant is typing…",
@@ -2185,7 +2185,18 @@
     "input": "Your message",
     "placeholder": "Ask a question about your stock…",
     "send": "Send message",
-    "source": "Source: {{source}} · {{date}}"
+    "source": "Source: {{source}} · {{date}}",
+    "tableRegion": "Results table",
+    "tableCaption_one": "Result: {{count}} row",
+    "tableCaption_other": "Result: {{count}} rows",
+    "showMore_one": "Show the next row",
+    "showMore_other": "Show the next {{count}} rows",
+    "showLess": "Show less",
+    "truncated_one": "Display limited to {{count}} row: more results exist.",
+    "truncated_other": "Display limited to {{count}} rows: more results exist.",
+    "openPage": "Open the related page",
+    "choicesTitle": "Clarify your request",
+    "suggestionsTitle": "To continue"
   },
   "categoryForm": {
     "titleNew": "New category",

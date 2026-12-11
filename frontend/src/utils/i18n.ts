@@ -31,7 +31,11 @@ i18n
   })
 
 /** Resolves once the starting language can be shown; falls back to French if English fails to load. */
-export const i18nReady: Promise<void> = ensureLanguage(initialLanguage).catch(() => {
+export const i18nReady: Promise<void> = ensureLanguage(initialLanguage).then(async () => {
+  // `resolvedLanguage` est calculé avant l'arrivée du paquet anglais (repli sur « fr ») : on le recalcule,
+  // sinon les nombres, les dates et la langue envoyée au chat restent en français.
+  if (i18n.language === initialLanguage) await i18n.changeLanguage(initialLanguage)
+}).catch(() => {
   void i18n.changeLanguage("fr")
 })
 

@@ -2176,7 +2176,7 @@
     "subtitle": "Votre assistant de prévision des stocks",
     "region": "Assistant de stock",
     "close": "Fermer l’assistant",
-    "welcome": "Bonjour ! Je suis l’assistant IA de prévision. Demandez-moi une recommandation pour un produit à une date donnée. Ex. : « Que faire pour la banane le 15 mai ? »",
+    "welcome": "Bonjour ! Posez-moi une question sur vos stocks, ventes, achats ou prévisions. Ex. : « Quels produits sont sous leur seuil ? » ou « Combien a-t-on vendu cette semaine ? »",
     "failed": "Désolé, je n’ai pas pu traiter votre demande. Veuillez réessayer.",
     "error": "Une erreur s’est produite. Veuillez réessayer plus tard.",
     "typing": "L’assistant écrit…",
@@ -2185,7 +2185,18 @@
     "input": "Votre message",
     "placeholder": "Posez une question sur les stocks…",
     "send": "Envoyer le message",
-    "source": "Source : {{source}} · {{date}}"
+    "source": "Source : {{source}} · {{date}}",
+    "tableRegion": "Tableau des résultats",
+    "tableCaption_one": "Résultat : {{count}} ligne",
+    "tableCaption_other": "Résultat : {{count}} lignes",
+    "showMore_one": "Voir la ligne suivante",
+    "showMore_other": "Voir les {{count}} lignes suivantes",
+    "showLess": "Voir moins",
+    "truncated_one": "Affichage limité à {{count}} ligne : d’autres résultats existent.",
+    "truncated_other": "Affichage limité à {{count}} lignes : d’autres résultats existent.",
+    "openPage": "Ouvrir la page concernée",
+    "choicesTitle": "Précisez votre demande",
+    "suggestionsTitle": "Pour continuer"
   },
   "categoryForm": {
     "titleNew": "Nouvelle catégorie",

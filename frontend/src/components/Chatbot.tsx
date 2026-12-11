@@ -63,6 +63,7 @@ const Chatbot = ({ open: isOpen, onOpenChange }: { open: boolean; onOpenChange: 
           content: response.data,
           sender: 'bot',
           timestamp: new Date(),
+          reply: response.reply,
         };
         
         setMessages(prev => [...prev, botMessage]);
@@ -116,10 +117,16 @@ const Chatbot = ({ open: isOpen, onOpenChange }: { open: boolean; onOpenChange: 
         <div id="chat-panel" ref={panelRef} role="region" aria-label={t("chat.region")} tabIndex={-1} onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); close(); } }} className="fixed bottom-24 right-4 z-50 flex h-[600px] max-h-[calc(100dvh-8rem)] w-[min(500px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl outline-none sm:right-6">
           <ChatHeader onClose={close} />
           
-          <ScrollArea ref={scrollAreaRef} className="flex-1 p-4" aria-live="polite">
+          <ScrollArea ref={scrollAreaRef} className="flex-1 p-4 [&_[data-radix-scroll-area-viewport]>div]:!block" aria-live="polite">
             <div className="space-y-4">
-              {messages.map((message) => (
-                <ChatMessage key={message.id} message={message} />
+              {messages.map((message, index) => (
+                <ChatMessage
+                  key={message.id}
+                  message={message}
+                  interactive={index === messages.length - 1 && !isLoading}
+                  onSend={handleSendMessage}
+                  onNavigate={() => onOpenChange(false)}
+                />
               ))}
               {isLoading && (
                 <div className="flex gap-3" role="status">
