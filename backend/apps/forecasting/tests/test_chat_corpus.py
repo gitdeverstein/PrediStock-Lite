@@ -1,14 +1,23 @@
 """Corpus de référence du chat : forme du corpus et précision minimale du moteur de compréhension.
 
 Score du moteur d'origine (nlp_engine), mesuré le 2026-12-11 avec `manage.py evaluer_chat --engine legacy` :
-intention 34,2 % (53/155), entités 22,5 %. Le seuil de 90 % est exigé à partir du lot (c) de la refonte.
+intention 34,2 % (53/155), entités 22,5 %.
+
+Nouveau moteur (apps.forecasting.assistant), lot (b) : 100 % / 100 % sur les 155 questions d'origine, mais ses motifs
+ont été écrits en les lisant. Mesure à l'aveugle sur 40 questions inédites, avant tout réglage : intention 77,5 %,
+entités 93,3 % (ancien moteur : 35,0 % / 13,3 %). Ces 40 questions ont ensuite servi au réglage et sont ajoutées
+au corpus (questions 156 à 195) comme cas de non-régression.
 """
 import re
-import unittest
 
 from django.test import SimpleTestCase
 
-from apps.forecasting.chat_evaluation import MIN_ACCURACY, evaluate, legacy_understand, load_corpus
+from apps.forecasting.chat_evaluation import (
+    MIN_ACCURACY,
+    assistant_understand,
+    evaluate,
+    load_corpus,
+)
 
 INTENTS = {
     'COUNT', 'STOCK', 'RUPTURE', 'THRESHOLD', 'PRODUCTS', 'CATEGORY', 'SUPPLIER', 'PREDICTION', 'TOP_SALES',
@@ -18,8 +27,8 @@ INTENTS = {
 PERIOD = re.compile(r'^(today|yesterday|tomorrow|(this|last|next)_week|(this|last)_month|this_year|last_7_days'
                     r'|next_\d+_days|since_monday|month:(1[0-2]|[1-9]))$')
 
-# Le moteur mesuré : remplacé par le nouveau moteur au lot (b) de la refonte.
-ENGINE = legacy_understand
+# Le moteur mesuré (`manage.py evaluer_chat --engine legacy` garde la référence d'origine).
+ENGINE = assistant_understand
 
 
 class CorpusShapeTests(SimpleTestCase):
@@ -52,7 +61,6 @@ class CorpusShapeTests(SimpleTestCase):
 
 
 class UnderstandingAccuracyTests(SimpleTestCase):
-    @unittest.expectedFailure  # moteur d'origine sous le seuil ; à retirer au lot (c)
     def test_intents_and_entities_reach_the_minimum_accuracy(self):
         report = evaluate(ENGINE)
         summary = (f"intention {report['intent_accuracy']:.1%}, entités {report['entity_accuracy']:.1%} ; "

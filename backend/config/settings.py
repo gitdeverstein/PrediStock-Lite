@@ -226,7 +226,7 @@ STATIC_URL = 'static/'
 REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'login_address': '30/min', 'login_account': '10/min',
-        'registration': '30/hour', 'processing': '20/hour',
+        'registration': '30/hour', 'processing': '20/hour', 'chat': '30/min',
         'admin_setup': '5/hour',
     },
     'DEFAULT_AUTHENTICATION_CLASSES': [

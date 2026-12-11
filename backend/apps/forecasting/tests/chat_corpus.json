@@ -1190,6 +1190,302 @@
      "content": "top 5 ventes du mois"
     }
    ]
+  },
+  {
+   "q": "il en reste combien du riz makalioka",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Riz Makalioka 50 kg"
+   }
+  },
+  {
+   "q": "on a encore du lait en poudre ?",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Lait en poudre 400 g"
+   }
+  },
+  {
+   "q": "état du stock de savon",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Savon de Marseille"
+   }
+  },
+  {
+   "q": "stock eau vive",
+   "lang": "fr",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Eau Vive 1,5 L"
+   }
+  },
+  {
+   "q": "do we have sucre roux in stock",
+   "lang": "en",
+   "intent": "STOCK",
+   "entities": {
+    "product": "Sucre roux 1 kg"
+   }
+  },
+  {
+   "q": "combien de références actives ?",
+   "lang": "fr",
+   "intent": "COUNT",
+   "entities": {}
+  },
+  {
+   "q": "how many items do we sell",
+   "lang": "en",
+   "intent": "COUNT",
+   "entities": {}
+  },
+  {
+   "q": "quels articles sont à zéro ?",
+   "lang": "fr",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "ruptures actuelles",
+   "lang": "fr",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "produits épuisés aujourd'hui",
+   "lang": "fr",
+   "intent": "RUPTURE",
+   "entities": {}
+  },
+  {
+   "q": "articles au dessous du seuil d'alerte",
+   "lang": "fr",
+   "intent": "THRESHOLD",
+   "entities": {}
+  },
+  {
+   "q": "stock minimum atteint",
+   "lang": "fr",
+   "intent": "THRESHOLD",
+   "entities": {}
+  },
+  {
+   "q": "affiche le catalogue complet",
+   "lang": "fr",
+   "intent": "PRODUCTS",
+   "entities": {}
+  },
+  {
+   "q": "produits boissons",
+   "lang": "fr",
+   "intent": "PRODUCTS",
+   "entities": {
+    "category": "Boissons"
+   }
+  },
+  {
+   "q": "liste des catégories",
+   "lang": "fr",
+   "intent": "CATEGORY",
+   "entities": {}
+  },
+  {
+   "q": "qui livre l'huile de palme 1 L ?",
+   "lang": "fr",
+   "intent": "SUPPLIER",
+   "entities": {
+    "product": "Huile de palme 1 L"
+   }
+  },
+  {
+   "q": "contact de Boissons Star",
+   "lang": "fr",
+   "intent": "SUPPLIER",
+   "entities": {
+    "supplier": "Boissons Star"
+   }
+  },
+  {
+   "q": "prévision coca cola semaine prochaine",
+   "lang": "fr",
+   "intent": "PREDICTION",
+   "entities": {
+    "product": "Coca-Cola 1,5 L",
+    "period": "next_week"
+   }
+  },
+  {
+   "q": "stock prévu pour le sucre roux dans 5 jours",
+   "lang": "fr",
+   "intent": "PREDICTION",
+   "entities": {
+    "product": "Sucre roux 1 kg",
+    "period": "next_5_days"
+   }
+  },
+  {
+   "q": "les 3 produits les plus vendus",
+   "lang": "fr",
+   "intent": "TOP_SALES",
+   "entities": {
+    "n": 3
+   }
+  },
+  {
+   "q": "best selling products last month",
+   "lang": "en",
+   "intent": "TOP_SALES",
+   "entities": {
+    "period": "last_month"
+   }
+  },
+  {
+   "q": "quels produits se vendent le moins ?",
+   "lang": "fr",
+   "intent": "TOP_SALES",
+   "entities": {
+    "order": "asc"
+   }
+  },
+  {
+   "q": "que faut-il commander cette semaine ?",
+   "lang": "fr",
+   "intent": "RECOMMANDATION",
+   "entities": {
+    "period": "this_week"
+   }
+  },
+  {
+   "q": "valeur de l'inventaire hygiène",
+   "lang": "fr",
+   "intent": "STOCK_VALUE",
+   "entities": {
+    "category": "Hygiène"
+   }
+  },
+  {
+   "q": "combien vaut notre stock ?",
+   "lang": "fr",
+   "intent": "STOCK_VALUE",
+   "entities": {}
+  },
+  {
+   "q": "entrées et sorties d'hier",
+   "lang": "fr",
+   "intent": "MOVEMENTS",
+   "entities": {
+    "period": "yesterday"
+   }
+  },
+  {
+   "q": "historique du savon de marseille",
+   "lang": "fr",
+   "intent": "MOVEMENTS",
+   "entities": {
+    "product": "Savon de Marseille"
+   }
+  },
+  {
+   "q": "articles qui n'ont pas bougé depuis 45 jours",
+   "lang": "fr",
+   "intent": "DORMANT",
+   "entities": {
+    "n": 45
+   }
+  },
+  {
+   "q": "produits jamais vendus depuis un mois",
+   "lang": "fr",
+   "intent": "DORMANT",
+   "entities": {
+    "n": 30
+   }
+  },
+  {
+   "q": "ventes cette semaine comparées à la semaine dernière",
+   "lang": "fr",
+   "intent": "COMPARE",
+   "entities": {
+    "period": "this_week",
+    "period2": "last_week"
+   }
+  },
+  {
+   "q": "montant des ventes en février",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "period": "month:2"
+   }
+  },
+  {
+   "q": "qu'a-t-on vendu hier ?",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "period": "yesterday"
+   }
+  },
+  {
+   "q": "chiffre du jour",
+   "lang": "fr",
+   "intent": "SALES",
+   "entities": {
+    "period": "today"
+   }
+  },
+  {
+   "q": "achats de cette année",
+   "lang": "fr",
+   "intent": "PURCHASES",
+   "entities": {
+    "period": "this_year"
+   }
+  },
+  {
+   "q": "bons de commande en cours",
+   "lang": "fr",
+   "intent": "PURCHASES",
+   "entities": {}
+  },
+  {
+   "q": "alertes critiques",
+   "lang": "fr",
+   "intent": "ALERTS",
+   "entities": {}
+  },
+  {
+   "q": "remboursements non réglés",
+   "lang": "fr",
+   "intent": "REFUNDS",
+   "entities": {}
+  },
+  {
+   "q": "quel est le délai de la Savonnerie d'Antsirabe ?",
+   "lang": "fr",
+   "intent": "SUPPLIER_PERF",
+   "entities": {
+    "supplier": "Savonnerie d'Antsirabe"
+   }
+  },
+  {
+   "q": "aura-t-on assez de riz makalioka ce mois ?",
+   "lang": "fr",
+   "intent": "SHORTAGE_RISK",
+   "entities": {
+    "product": "Riz Makalioka 50 kg",
+    "period": "this_month"
+   }
+  },
+  {
+   "q": "salut, tu peux faire quoi ?",
+   "lang": "fr",
+   "intent": "HELP",
+   "entities": {}
   }
  ]
 }

@@ -51,9 +51,22 @@ def evaluate(understand, corpus=None):
     }
 
 
+_INDEXES = {}
+
+
+def assistant_understand(message, history, names):
+    """Moteur local actuel (apps.forecasting.assistant), sur les noms du corpus."""
+    from apps.forecasting.assistant import NameIndex, understand
+    key = tuple(tuple(names[k]) for k in ('products', 'suppliers', 'categories'))
+    index = _INDEXES.get(key)
+    if index is None:
+        index = _INDEXES[key] = NameIndex.from_names(names)
+    return understand(message, history, index).as_dict()
+
+
 def legacy_understand(message, history, names):
     """Comportement d'origine (nlp_engine + ChatView) : référence « avant refonte »."""
-    from apps.forecasting.nlp_engine import NLPEngine as engine
+    from apps.forecasting.tests.legacy_engine import NLPEngine as engine
     product = engine.extract_product(message, names['products'])
     if not product:
         for turn in reversed(history):

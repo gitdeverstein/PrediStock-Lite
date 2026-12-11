@@ -23,7 +23,7 @@ from apps.forecasting.models import DataImport, ImportRow, Prediction, Modele, F
 from apps.forecasting.runner import ETLRunner
 from apps.core.models import BackgroundJob
 from apps.core.jobs import execute_job
-from apps.forecasting.nlp_engine import NLPEngine
+from apps.forecasting.assistant import queries as chat_queries
 
 
 class ConstantModel:
@@ -56,24 +56,30 @@ class ArchitectureTests(TestCase):
         response = self.client.post('/api/forecasting/chat/', {'message': 'stock', 'history': [{'role': 'user', 'content': 'x'}] * 11}, format='json')
         self.assertEqual(response.status_code, 400)
 
+    def test_chat_is_throttled_per_user(self):
+        from django.core.cache import cache
+        from apps.core.throttling import ChatThrottle
+        cache.clear()
+        with patch.object(ChatThrottle, 'rate', '2/min', create=True):
+            codes = [self.client.post('/api/forecasting/chat/', {'message': 'stock'}, format='json').status_code for _ in range(3)]
+        cache.clear()
+        self.assertEqual(codes, [200, 200, 429])
+
     def test_chat_query_error_is_not_a_successful_general_answer(self):
         from django.db import DatabaseError
-        with patch.object(NLPEngine, 'build_sql', side_effect=DatabaseError('unavailable')):
+        with patch.object(chat_queries, 'stock', side_effect=DatabaseError('unavailable')), \
+                patch.dict(chat_queries.QUERIES, {'STOCK': chat_queries.stock}):
             response = self.client.post('/api/forecasting/chat/', {'message': 'stock'}, format='json')
         self.assertEqual(response.status_code, 503)
         self.assertFalse(response.data['success'])
 
-    def test_all_sql_intents_match_current_schema(self):
-        from django.db import connection
-        from apps.forecasting.chat import top_sales
-        for intent in NLPEngine.INTENTS:
+    def test_all_chat_queries_match_current_schema(self):
+        from apps.forecasting.assistant import Understanding
+        for intent, query in chat_queries.QUERIES.items():
             with self.subTest(intent=intent):
-                if intent == 'TOP_SALES':  # ORM, via les règles de lecture (apps.core.access)
-                    top_sales(self.user if hasattr(self, 'user') else User.objects.create_user(username='schema-top'))
-                    continue
-                sql, params = NLPEngine.build_sql(intent, '')
-                with connection.cursor() as cursor:
-                    cursor.execute(sql, params); cursor.fetchmany(1)
+                query(Understanding(intent), self.user)
+                query(Understanding(intent, entities={'product': 'Riz audit', 'period': 'this_month', 'n': 3},
+                                    ids={'product': self.product.pk}), self.user)
 
     def test_projection_is_cumulative(self):
         self.assertEqual(engine.project_stock(100, [0, 0, 0], [10, 10, 10]), [90, 80, 70])
