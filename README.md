@@ -33,14 +33,14 @@ L’ancien backend FastAPI a été déplacé hors du projet actif vers `../Archi
 Depuis `backend/` :
 
 ```powershell
-.env-django\Scripts\python.exe manage.py migrate
-.env-django\Scripts\python.exe manage.py runserver
+.\venv-django\Scripts\python.exe manage.py migrate
+.\venv-django\Scripts\python.exe manage.py runserver
 ```
 
 Dans un second terminal, toujours depuis `backend/` :
 
 ```powershell
-.env-django\Scripts\python.exe manage.py qcluster
+.\venv-django\Scripts\python.exe manage.py qcluster
 ```
 
 Le processus `qcluster` est nécessaire aux imports, à l’OCR et aux prévisions. Une demande reçue reste en attente tant qu’aucun worker ne la traite. Le bouton **Traitements** suit les états et permet de vérifier les quantités OCR avant toute application.
@@ -73,10 +73,10 @@ L'API envoie une politique CSP en mode observation seulement, configurable via `
 Depuis `backend/` :
 
 ```powershell
-.env-django\Scripts\python.exe manage.py check
-.env-django\Scripts\python.exe manage.py makemigrations --check --dry-run
-.env-django\Scripts\python.exe manage.py test apps --noinput
-.env-django\Scripts\python.exe scripts/verify_stock_concurrency.py
+.\venv-django\Scripts\python.exe manage.py check
+.\venv-django\Scripts\python.exe manage.py makemigrations --check --dry-run
+.\venv-django\Scripts\python.exe manage.py test apps --noinput
+.\venv-django\Scripts\python.exe scripts/verify_stock_concurrency.py
 ```
 
 Depuis `frontend/` : `npm run validate` contrôle les deux configurations TypeScript, exécute les tests de contrats HTTP et construit l’application. Le workflow CI reproduit les vérifications principales ; il n’a pas été exécuté sur une plateforme distante dans cette session.

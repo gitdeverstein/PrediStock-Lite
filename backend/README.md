@@ -6,6 +6,33 @@ API Django REST. La logique métier appartient aux applications `accounts`, `cat
 
 **Sens des dépendances entre applications :** `accounts` et `catalogue` ne dépendent d'aucune autre application métier ; `notifications` dépend de `accounts` ; `stock` dépend de `accounts`, `catalogue` et `notifications` ; `commandes`, `forecasting` et `reports` dépendent de `stock` (et de `catalogue`/`accounts`). Quand une application de base doit réagir à un événement d'une application située au-dessus, elle émet un signal que l'autre écoute : `accounts.signals.account_created_by_admin` (écouté par `notifications/receivers.py`) et `catalogue.signals.product_created` (écouté par `stock/receivers.py`). Les vues du catalogue qui manipulent le stock (`produits-dv`, `revenues`) sont dans `stock/catalogue_views.py` mais restent servies sous `/api/catalogue/`. `core/test_layering.py` (`ALLOWED_DEPENDENCIES`) fait échouer la suite en cas d'import interdit.
 
+## Démarrage rapide
+
+Le backend n'a pas de `npm run dev` : on le lance avec **`manage.py runserver`**, en utilisant le Python de `venv-django`. Depuis `PrediStock\backend`, **sans activer l'environnement** :
+
+```powershell
+.\venv-django\Scripts\python.exe manage.py runserver
+```
+
+L'API écoute alors sur `http://localhost:8000` (contrôle : `http://localhost:8000/api/accounts/csrf/` renvoie du JSON). Pour travailler sur l'application complète, trois terminaux :
+
+| Terminal | Dossier | Commande | Rôle |
+|---|---|---|---|
+| 1 | `backend` | `.\venv-django\Scripts\python.exe manage.py runserver` | API (équivalent de `npm run dev`) |
+| 2 | `frontend` | `npm run dev` | Interface sur `http://localhost:5173` |
+| 3 (facultatif) | `backend` | `.\venv-django\Scripts\python.exe manage.py qcluster` | Worker : imports, OCR, prévisions |
+
+Le terminal 3 n'est nécessaire que pour les imports, l'OCR et les prévisions. Les sauvegardes et le chat n'en ont pas besoin. Ouvrez l'interface avec `localhost` (pas `127.0.0.1`) : c'est l'origine autorisée par défaut (`CORS_ALLOWED_ORIGINS`).
+
+**Première installation seulement** (environnement, dépendances, `.env`, migrations, premier compte) : voir [Démarrer le backend en local](#démarrer-le-backend-en-local-windows) plus bas.
+
+| Symptôme | Cause probable |
+|---|---|
+| `ModuleNotFoundError: No module named 'django'` | Mauvais Python : utilisez `.\venv-django\Scripts\python.exe` |
+| `no such table …` | Migrations à appliquer : `manage.py migrate` |
+| Connexion impossible depuis l'interface, erreur CSRF ou CORS | Les quatre réglages HTTP de `.env` (voir étape 3), ou interface ouverte sur un autre nom d'hôte que `localhost` |
+| `Error: That port is already in use.` | Un autre `runserver` tourne déjà : fermez-le, ou `manage.py runserver 8001` (et ajustez `VITE_API_URL`) |
+
 ## Démarrer le backend en local (Windows)
 
 Le backend s’exécute **toujours dans l’environnement virtuel `venv-django`** (Python 3.12). Ne lancez pas `manage.py` avec le Python du système.
@@ -133,6 +160,15 @@ Toutes les 5 minutes, une archive `predistock-AAAAMMJJ-HHMMSS.zip` (base contrô
 
 Sur un nouveau PC : installer le projet comme ci-dessus, recréer `.env` (gardez-en une copie à part : il contient les secrets et n'est **pas** dans les sauvegardes), restaurer la dernière archive, puis lancer `migrate`, `runserver` et `qcluster`.
 
+## Chat local
+
+Le chat répond **sans clé API** : `apps/forecasting/assistant/` comprend 20 intentions (stock, ruptures, prévisions, ventes, achats, remboursements, alertes…) en français et en anglais et interroge la base en lecture seule.
+
+- `DOCUMENT_READ_POLICY` : `shared` (défaut, achats et ventes visibles de tous) ou `owner` (chacun ne voit que les siens).
+- **Recours à une IA, désactivé par défaut** : `CHAT_LLM_ENABLED=True`, avec `CHAT_LLM_PROVIDER`, `CHAT_LLM_MODEL`, `CHAT_LLM_TIMEOUT` (8 s au plus), `CHAT_LLM_DAILY_LIMIT` (20 par jour) et `CHAT_LLM_API_KEY` (sinon `OCR_GEMINI_API_KEY`). L'IA ne reçoit que la question tapée et la liste des intentions, jamais de données. Si elle est activée, le texte tapé part chez le fournisseur.
+- **Questions non comprises** : écrites dans `backend/logs/chat-inconnu.log` (langue, issue de l'IA, 200 premiers caractères, sans identifiant d'utilisateur ; 1 Mo par fichier, ignoré par Git, jamais écrit pendant les tests).
+- Mesure : `python manage.py evaluer_chat` (corpus `apps/forecasting/tests/chat_corpus.json`).
+
 ## Configuration OCR
 
 Pour utiliser Gemini, définir `OCR_PROVIDER=gemini` et renseigner `OCR_GEMINI_API_KEY` dans le `.env` local. Le modèle multimodal par défaut est `gemini-3.5-flash-lite` ; `OCR_GEMINI_MODEL` permet de le remplacer par un autre modèle Gemini compatible avec les images et les réponses JSON. Redémarrer Django et `qcluster` après modification de l’environnement.
@@ -159,7 +195,7 @@ Toutes les routes applicatives commencent par `/api/`.
 | `POST core/jobs/{id}/confirm/` | Confirmation explicite des propositions OCR |
 | `POST forecasting/predict/` | Horizon 1–365, réponse 202 contenant `job_id` |
 | `POST forecasting/execution-pipeline/run-etl/` | `data_id`, option `update`, réponse 202 |
-| `POST forecasting/chat/` | `message` et au plus 10 messages de contexte ; faits sourcés et datés |
+| `POST forecasting/chat/` | `message`, au plus 10 messages de contexte, `language` facultatif (`fr`/`en`) ; réponse structurée (texte, tableau, suggestions, lien), 30 requêtes par minute |
 | `GET forecasting/modeles/` | Moyennes par modèle et produit pour la dernière exécution évaluée |
 | `GET forecasting/modeles/performance/` | `meanScore`, durée en secondes et `run_id` |
 
@@ -173,7 +209,7 @@ Django Q2 impose une limite d’exécution de 900 secondes et reprend les tâche
 - `apps/stock/ocr/providers.py` : adaptateurs des fournisseurs OCR.
 - `apps/stock/ocr/matching.py` : correspondances et application des quantités validées.
 - `apps/stock/ocr/workflow.py` : brouillon, contrôle d’accès et confirmation atomique.
-- `apps/forecasting/chat.py` : réponses métier déterministes via `apps/forecasting/nlp_engine.py`.
+- `apps/forecasting/chat.py` : vue du chat ; compréhension et réponses dans `apps/forecasting/assistant/` (voir « Chat local »).
 - `apps/forecasting/engine.py` : variables historiques, évaluation, projections et provenance.
 - `apps/forecasting/runner.py` : import avec transaction par ligne et suivi des lignes déjà réussies.
 - `apps/core/jobs.py` et `operations.py` : dispatch, exécution, états persistants et API de suivi. Chaque application déclare ses types de traitement dans `AppConfig.ready()` avec `register_job_kind(kind, run, confirm=None)` : `stock` enregistre `ocr` (avec sa confirmation), `forecasting` enregistre `forecast` et `import`. Un nouveau type de traitement s'ajoute de la même façon, sans modifier `core`. Le worker `qcluster` charge ces enregistrements au démarrage ; sans eux, tout traitement échouerait avec « Type de traitement inconnu ».
