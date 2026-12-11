@@ -8,6 +8,7 @@ from apps.accounts.permissions import is_administrator
 from apps.core.jobs import create_job
 from apps.core.throttling import ProcessingThrottle
 from .models import DataImport, ForecastRun, Modele, Prediction
+from .overview import build_overview
 
 
 class ExecutePipelineView(APIView):
@@ -63,3 +64,10 @@ class ModelePerformanceView(APIView):
             'predictionsMade': Prediction.objects.filter(run=run).count() if run else 0,
             'trainingTime': (run.completed_at - run.created_at).total_seconds() if run and run.completed_at else 0,
             'run_id': str(run.pk) if run else None, 'aggregation': 'Moyenne des scores évalués ; ce score ne représente pas un taux de précision.'})
+
+
+class ModelesOverviewView(APIView):
+    """Fiabilité des prévisions pour la page « Modèles IA » : verdict, algorithmes comparés, produits en échec."""
+    permission_classes = [IsAuthenticated]
+    def get(self, request):
+        return Response(build_overview())
