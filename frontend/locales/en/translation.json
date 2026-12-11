@@ -1165,6 +1165,29 @@
     "language": {
       "label": "Interface language",
       "hint": "Applies immediately, in this browser only."
+    },
+    "backup": {
+      "title": "Backups",
+      "description": "Automatic copy of the database and files off this PC, to survive a breakdown.",
+      "loading": "Loading backup status…",
+      "loadError": "Could not read the backup status.",
+      "notConfigured": "No destination: set PREDISTOCK_BACKUP_DIR in backend/.env (for example a OneDrive folder), then run manage.py migrate and restart the server and qcluster.",
+      "destination": "Destination",
+      "frequency": "Frequency",
+      "every_one": "Every minute",
+      "every_other": "Every {{count}} minutes",
+      "keep_one": "kept {{count}} day",
+      "keep_other": "kept {{count}} days",
+      "lastSuccess": "Last backup",
+      "lastSuccessValue": "{{date}} · {{size}} KB",
+      "never": "None yet",
+      "lastError": "The last attempt failed: {{error}}",
+      "notScheduled": "Automatic backup is not scheduled: run manage.py migrate, then qcluster.",
+      "stale": "No recent automatic backup: check that the qcluster process is running.",
+      "run": "Back up now",
+      "running": "Backing up…",
+      "done": "Backup created: {{file}}",
+      "failed": "The backup failed."
     }
   },
   "suppliers": {

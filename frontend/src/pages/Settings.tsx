@@ -14,6 +14,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { OperationsHeading } from "@/components/operations/OperationsUI"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
+import { BackupCard } from "@/components/settings/BackupCard"
+import { ADMIN_ROLE } from "@/components/RequireAdmin"
+import { useAuth } from "@/contexts/auth-context"
 
 /** Each language is named in itself, so it can be found whatever the current language. */
 const LANGUAGES = [{ code: "fr", name: "Français" }, { code: "en", name: "English" }] as const
@@ -21,6 +24,7 @@ const LANGUAGES = [{ code: "fr", name: "Français" }, { code: "en", name: "Engli
 export default function Settings() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
+  const { user } = useAuth()
   const id = useId()
   const { settings, updateSettings } = useSettings()
 
@@ -164,6 +168,8 @@ export default function Settings() {
             </form>
           </CardContent>
         </Card>
+
+        {user?.role === ADMIN_ROLE && <BackupCard />}
       </div>
     </div>
   )

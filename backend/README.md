@@ -113,6 +113,22 @@ Redis n’est pas nécessaire : Django Q2 utilise la base. Une clé OCR n’est 
 
 Ne publiez pas `.env`, les médias ni la base. Les réglages HTTP ci-dessus ne doivent pas être utilisés en production ; une vraie clé `DJANGO_SECRET_KEY` est obligatoire avec `DEBUG=False`.
 
+## Sauvegarde hors du PC (coupure, panne)
+
+La base est en mode WAL avec `synchronous=FULL` : une opération validée survit à une coupure de courant. Pour survivre à la perte du PC, PrediStock copie la base et `media/` dans un dossier synchronisé avec le cloud.
+
+1. Lancer OneDrive (ou Google Drive) et vérifier que la synchronisation est active.
+2. Dans `.env`, ajouter la destination, par exemple `PREDISTOCK_BACKUP_DIR=C:\Users\<vous>\OneDrive\PrediStock-sauvegardes`. Facultatif : `PREDISTOCK_BACKUP_INTERVAL_MINUTES` (5 par défaut) et `PREDISTOCK_BACKUP_KEEP_DAYS` (30 par défaut).
+3. Lancer `manage.py migrate` : il crée la sauvegarde planifiée. Redémarrer `runserver` et `qcluster` ; c'est `qcluster` qui exécute la planification.
+
+Toutes les 5 minutes, une archive `predistock-AAAAMMJJ-HHMMSS.zip` (base contrôlée par `integrity_check`, médias, manifeste) est écrite sous un nom temporaire puis renommée, seulement si les données ont changé. Rotation : tout sur 24 h, puis une archive par jour pendant 30 jours. L'administrateur voit l'état dans **Paramètres › Sauvegardes**, peut lancer une sauvegarde immédiate et reçoit une notification si les sauvegardes automatiques échouent.
+
+- `manage.py sauvegarder` : sauvegarde immédiate.
+- `manage.py restaurer` : liste les archives disponibles.
+- `manage.py restaurer <archive.zip> --confirm RESTAURER` : remplace la base et les médias. Arrêter `runserver` et `qcluster` avant. L'état précédent est conservé à côté (`db.sqlite3.avant-restauration-*`, `media.avant-restauration-*`).
+
+Sur un nouveau PC : installer le projet comme ci-dessus, recréer `.env` (gardez-en une copie à part : il contient les secrets et n'est **pas** dans les sauvegardes), restaurer la dernière archive, puis lancer `migrate`, `runserver` et `qcluster`.
+
 ## Configuration OCR
 
 Pour utiliser Gemini, définir `OCR_PROVIDER=gemini` et renseigner `OCR_GEMINI_API_KEY` dans le `.env` local. Le modèle multimodal par défaut est `gemini-3.5-flash-lite` ; `OCR_GEMINI_MODEL` permet de le remplacer par un autre modèle Gemini compatible avec les images et les réponses JSON. Redémarrer Django et `qcluster` après modification de l’environnement.

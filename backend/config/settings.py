@@ -245,6 +245,13 @@ REST_FRAMEWORK = {
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')  # ← doit être 'media', pas la racine
 MEDIA_URL = '/media/'
 
+# ─── Sauvegarde hors du PC (apps.core.backup) ─────────────
+# Dossier de destination, idéalement synchronisé avec le cloud (OneDrive, Google Drive).
+# Vide : aucune sauvegarde automatique, l'écran Paramètres le signale à l'administrateur.
+BACKUP_DIR = os.getenv('PREDISTOCK_BACKUP_DIR', '').strip()
+BACKUP_INTERVAL_MINUTES = max(1, int(os.getenv('PREDISTOCK_BACKUP_INTERVAL_MINUTES', '5')))
+BACKUP_KEEP_DAYS = max(1, int(os.getenv('PREDISTOCK_BACKUP_KEEP_DAYS', '30')))
+
 # ─── Tâches asynchrones (Django-Q2) ────────────────────────
 # Broker ORM (SQLite) — aucun Redis nécessaire en local.
 # ⚠️ django-q2 exige `retry` STRICTEMENT supérieur à `timeout`, sinon il émet

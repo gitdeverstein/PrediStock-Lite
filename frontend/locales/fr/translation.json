@@ -1165,6 +1165,29 @@
     "language": {
       "label": "Langue de l’interface",
       "hint": "Appliquée immédiatement, dans ce navigateur uniquement."
+    },
+    "backup": {
+      "title": "Sauvegardes",
+      "description": "Copie automatique de la base et des fichiers hors du PC, pour survivre à une panne.",
+      "loading": "Chargement de l’état des sauvegardes…",
+      "loadError": "Impossible de lire l’état des sauvegardes.",
+      "notConfigured": "Aucune destination : définissez PREDISTOCK_BACKUP_DIR dans backend/.env (par exemple un dossier OneDrive), puis lancez manage.py migrate et redémarrez le serveur et qcluster.",
+      "destination": "Destination",
+      "frequency": "Fréquence",
+      "every_one": "Toutes les minutes",
+      "every_other": "Toutes les {{count}} minutes",
+      "keep_one": "conservation {{count}} jour",
+      "keep_other": "conservation {{count}} jours",
+      "lastSuccess": "Dernière sauvegarde",
+      "lastSuccessValue": "{{date}} · {{size}} Ko",
+      "never": "Aucune pour l’instant",
+      "lastError": "La dernière tentative a échoué : {{error}}",
+      "notScheduled": "La sauvegarde automatique n’est pas planifiée : lancez manage.py migrate, puis qcluster.",
+      "stale": "Aucune sauvegarde automatique récente : vérifiez que le processus qcluster tourne.",
+      "run": "Sauvegarder maintenant",
+      "running": "Sauvegarde…",
+      "done": "Sauvegarde créée : {{file}}",
+      "failed": "La sauvegarde a échoué."
     }
   },
   "suppliers": {

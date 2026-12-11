@@ -66,3 +66,27 @@ class SystemSettings(models.Model):
         """Clés `entreprise` et `systeme` attendues par `apps.core.pdf.build_advanced_pdf`."""
         current = cls.objects.filter(pk=1).first() or cls()
         return {'entreprise': current.company_name, 'systeme': current.system_name}
+
+
+class BackupRun(models.Model):
+    """Une exécution de sauvegarde (apps.core.backup) : créée, inutile (rien n'a changé) ou échouée."""
+    class Status(models.TextChoices):
+        CREATED = 'CREATED', 'Créée'
+        UNCHANGED = 'UNCHANGED', 'Aucune modification'
+        FAILED = 'FAILED', 'Échouée'
+
+    class Trigger(models.TextChoices):
+        AUTO = 'AUTO', 'Automatique'
+        MANUAL = 'MANUAL', 'Manuelle'
+
+    status = models.CharField(max_length=10, choices=Status.choices)
+    trigger = models.CharField(max_length=10, choices=Trigger.choices, default=Trigger.AUTO)
+    started_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    file_name = models.CharField(max_length=120, blank=True)
+    size_bytes = models.BigIntegerField(null=True, blank=True)
+    fingerprint = models.CharField(max_length=64, blank=True)
+    error = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['-started_at', '-id']

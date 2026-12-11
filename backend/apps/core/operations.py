@@ -4,10 +4,12 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.exceptions import ValidationError
-from .models import BackgroundJob, SystemSettings
+from .models import BackgroundJob, BackupRun, SystemSettings
 from .utils import StandardResponse
 from .jobs import dispatch, job_confirmer
 from .permissions import is_administrator
+from .throttling import ProcessingThrottle
+from . import backup
 
 
 class JobSerializer(serializers.ModelSerializer):
@@ -76,3 +78,52 @@ class SystemSettingsView(APIView):
         serializer = SettingsSerializer(settings, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True); serializer.save()
         return StandardResponse.render(data=serializer.data)
+
+
+def _require_admin(request):
+    from rest_framework.exceptions import PermissionDenied
+    if not is_administrator(request.user):
+        raise PermissionDenied('Réservé aux administrateurs.')
+
+
+def _run_payload(run):
+    if run is None:
+        return None
+    return {'status': run.status, 'trigger': run.trigger, 'finished_at': run.finished_at,
+            'file_name': run.file_name, 'size_bytes': run.size_bytes, 'error': run.error}
+
+
+class BackupStatusView(APIView):
+    """État des sauvegardes hors du PC, pour l'écran Paramètres de l'administrateur."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        _require_admin(request)
+        from django.conf import settings
+        from django_q.models import Schedule
+        folder = backup.destination()
+        last_success = BackupRun.objects.filter(status=BackupRun.Status.CREATED).first()
+        return StandardResponse.render(data={
+            'configured': folder is not None,
+            'destination': str(folder) if folder else None,
+            'interval_minutes': settings.BACKUP_INTERVAL_MINUTES,
+            'keep_days': settings.BACKUP_KEEP_DAYS,
+            'scheduled': Schedule.objects.filter(name='predistock-sauvegarde').exists(),
+            'last_success': _run_payload(last_success),
+            'last_run': _run_payload(BackupRun.objects.first()),
+        })
+
+
+class BackupRunView(APIView):
+    """Sauvegarde immédiate demandée par un administrateur (toujours écrite, même sans changement)."""
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ProcessingThrottle]
+
+    def post(self, request):
+        _require_admin(request)
+        if backup.destination() is None:
+            raise ValidationError('Aucune destination de sauvegarde : définir PREDISTOCK_BACKUP_DIR puis redémarrer.')
+        result = backup.create_backup(trigger=BackupRun.Trigger.MANUAL)
+        if result.status == BackupRun.Status.FAILED:
+            return StandardResponse.render(message=result.error, status_code=500)
+        return StandardResponse.render(data=_run_payload(BackupRun.objects.first()), message='Sauvegarde créée.')

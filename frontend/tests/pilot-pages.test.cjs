@@ -31,6 +31,7 @@ const PILOT_FILES = [
   "src/pages/achat-vente/RetoursPage.tsx",
   "src/pages/achat-vente/AnalysePage.tsx",
   "src/pages/Settings.tsx",
+  "src/components/settings/BackupCard.tsx",
   "src/pages/Suppliers.tsx",
   "src/pages/AdminUsers.tsx",
   "src/pages/AdminPortal.tsx",
@@ -259,4 +260,11 @@ test("account form takes the focus when it opens and gives it back when it close
   assert.match(page, /<Input ref=\{firstFieldRef\} id="au-first"/)
   assert.match(page, /firstFieldRef\.current\?\.focus\(\)/)
   assert.match(page, /trigger\.focus\(\)/)
+})
+
+test("only administrators see the backup card, which reads and triggers the backup API", () => {
+  const card = read("src/components/settings/BackupCard.tsx")
+  assert.match(card, /api\.get<BackupStatus>\("\/core\/backups\/"\)/)
+  assert.match(card, /api\.post<BackupRunInfo>\("\/core\/backups\/run\/"\)/)
+  assert.match(read("src/pages/Settings.tsx"), /\{user\?\.role === ADMIN_ROLE && <BackupCard \/>\}/)
 })
