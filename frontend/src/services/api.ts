@@ -212,7 +212,11 @@ export const UserService = {
       return false;
     }
   },
-  createUser: async (userData: CreateUserData): Promise<UserResponse> => {
+  // notify: false where the page shows its own success banner and inline error (Comptes).
+  createUser: async (
+    userData: CreateUserData,
+    notify: { notifySuccess?: boolean; notifyError?: boolean } = {},
+  ): Promise<UserResponse> => {
     try {
       const response = await apiFetch(`${API_BASE_URL}/accounts/register/`, {
         method: "POST",
@@ -221,7 +225,7 @@ export const UserService = {
         },
         body: JSON.stringify(userData),
       });
-      return handleHttpErrors(response);
+      return handleHttpErrors(response, notify);
     } catch (error) {
       console.error("Création de l'utilisateur échouée:", error);
       throw error;

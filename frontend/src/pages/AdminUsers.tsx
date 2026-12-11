@@ -38,7 +38,8 @@ function describeError(error: unknown): string | null {
       : ""
     return [body?.message ?? body?.detail, details].filter(Boolean).join(" — ") || null
   }
-  return null
+  // UserService (fetch) throws an Error already carrying the server message and field errors.
+  return error instanceof Error && error.message ? error.message : null
 }
 
 export default function AdminUsers() {
@@ -112,7 +113,8 @@ export default function AdminUsers() {
         await api.patch(`/accounts/users/${editingId}/`, form)
       } else {
         // Le backend n'accorde un rôle privilégié qu'à un administrateur connecté.
-        const response = await UserService.createUser({ ...form, temporaryPassword: true }) as unknown as
+        // The page shows its own banner and inline error: no toast on top.
+        const response = await UserService.createUser({ ...form, temporaryPassword: true }, { notifySuccess: false, notifyError: false }) as unknown as
           { user?: User; temporary_password?: string }
         setCreated({ email: form.email, password: response?.temporary_password })
       }
@@ -184,7 +186,7 @@ export default function AdminUsers() {
 
       {actionError && (
         <p role="alert" className="flex items-center gap-2 rounded-xl bg-(--md-error-container) p-3 text-sm text-(--md-on-error-container)">
-          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />{actionError}
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="whitespace-pre-line">{actionError}</span>
         </p>
       )}
 

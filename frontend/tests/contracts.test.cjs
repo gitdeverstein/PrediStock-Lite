@@ -107,6 +107,24 @@ test('error toasts show the server message, never the raw response envelope', as
   // Raw DRF error: the detail is the message, not repeated as a field.
   assert.equal(await fail(400, { detail: 'Requête refusée.' }), 'Requête refusée.');
 });
+test('account creation can leave its messages to the page', async () => {
+  const originalFetch = global.fetch;
+  const toasts = [];
+  try {
+    const service = load('src/services/api.ts', name => name.includes('api-client')
+      ? { API_BASE_URL: 'https://inventory.example/api', apiFetch: (url, options) => global.fetch(url, options) }
+      : { ToastService: { success(message) { toasts.push(message); }, error(message) { toasts.push(message); } } });
+    const reply = (status, body) => { global.fetch = async () => new Response(JSON.stringify(body), { status }); };
+    reply(400, { success: false, message: 'Données invalides.', data: { email: ['Existe déjà.'] } });
+    await assert.rejects(service.UserService.createUser({}, { notifySuccess: false, notifyError: false }), /email: Existe déjà\./);
+    reply(201, { success: true, message: 'Utilisateur créé avec succès.', data: { user: { id: 1 } } });
+    await service.UserService.createUser({}, { notifySuccess: false, notifyError: false });
+    assert.deepEqual(toasts, []);
+    // Default (Register page): toasts as before.
+    await service.UserService.createUser({});
+    assert.deepEqual(toasts, ['Utilisateur créé avec succès.']);
+  } finally { global.fetch = originalFetch; }
+});
 test('chat text survives the actual HTTP response interceptor', async () => {
   const fixture = clientFixture();
   fixture.setBody({ success: true, data: { user_friendly_response: 'Stock réel : 100', source: 'PrediStock', as_of: '2026-11-03T12:00:00Z' } });
