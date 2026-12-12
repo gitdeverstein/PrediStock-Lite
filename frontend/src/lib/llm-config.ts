@@ -3,8 +3,20 @@
 export type LlmProviderId = "gemini" | "anthropic" | "mistral" | "openai"
 export type LlmUsagePeriod = "7d" | "30d"
 
+export type LlmFeature = "ocr" | "chat"
+export const LLM_FEATURES: readonly LlmFeature[] = ["ocr", "chat"]
+export type VisionState = "yes" | "no" | "unknown"
+export type VisionSource = "api" | "probe" | "table"
+
 export interface LlmProvider { id: string; label: string }
-export interface LlmModel { id: string; label: string; /** true : lit les images ; false : texte seulement ; null : inconnu. */ vision: boolean | null }
+export interface LlmModel {
+  id: string
+  label: string
+  /** Lecture d'images : `yes`, `no` ou `unknown` (inconnu n'ouvre jamais l'OCR), et d'où vient l'information. */
+  visionState: VisionState
+  visionSource: VisionSource | null
+}
+export interface LlmAssignment { model: string; at: string | null }
 export interface LlmRateLimits { supported: boolean; values: Record<string, string>; at: string | null }
 
 export interface LlmConfigState {
@@ -16,17 +28,30 @@ export interface LlmConfigState {
   provider: string | null
   providerLabel: string | null
   keyHint: string | null
-  selectedModel: string
+  assignments: Record<LlmFeature, LlmAssignment | null>
+  lostFeatures: LlmFeature[]
+  ocrForcedByEnv: boolean
   models: LlmModel[]
   detectedAt: string | null
   singleModel: boolean
-  selectionLost: boolean
   chatEnabled: boolean
   chatActive: boolean
   privacyAcceptedAt: string | null
   dataSent: { chat: string; ocr: string }
   rateLimits: LlmRateLimits
 }
+
+/** Ce qui s'est réellement passé lors d'une affectation (jamais un succès silencieux en cas de redirection). */
+export interface LlmAssignmentResult {
+  assigned: { feature: LlmFeature; model: string }[]
+  redirected: boolean
+  reason: "no_vision" | "unconfirmed" | null
+  suggestions: string[]
+  /** Modèle du chat remplacé par la redirection, sinon vide. */
+  replaced: string
+}
+export interface LlmProbeResult { model: string; state: "yes" | "no"; detail: string }
+export interface LlmMutationOutcome { state: LlmConfigState; result: LlmAssignmentResult | null; probe: LlmProbeResult | null }
 
 export interface LlmUsageRow {
   requests: number
@@ -50,10 +75,22 @@ const text = (value: unknown, fallback = ""): string => (typeof value === "strin
 const nullableText = (value: unknown): string | null => (typeof value === "string" && value ? value : null)
 const count = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0)
 const flag = (value: unknown): boolean => value === true
+const isFeature = (value: unknown): value is LlmFeature => value === "ocr" || value === "chat"
 const list = (value: unknown): Dict[] => (Array.isArray(value) ? value.filter((item): item is Dict => !!item && typeof item === "object") : [])
+
+const visionState = (item: Dict): VisionState =>
+  item.vision_state === "yes" || item.vision_state === "no" || item.vision_state === "unknown" ? item.vision_state
+    : item.vision === true ? "yes" : item.vision === false ? "no" : "unknown"
+const visionSource = (value: unknown): VisionSource | null => (value === "api" || value === "probe" || value === "table" ? value : null)
+
+const parseAssignment = (value: unknown): LlmAssignment | null => {
+  const entry = dict(value)
+  return typeof entry.model === "string" && entry.model ? { model: entry.model, at: nullableText(entry.at) } : null
+}
 
 export function parseLlmConfig(raw: unknown): LlmConfigState {
   const data = dict(raw)
+  const assigned = dict(data.assignments)
   const limits = dict(data.rate_limits)
   const sent = dict(data.data_sent)
   const values: Record<string, string> = {}
@@ -67,19 +104,40 @@ export function parseLlmConfig(raw: unknown): LlmConfigState {
     provider: nullableText(data.provider),
     providerLabel: nullableText(data.provider_label),
     keyHint: nullableText(data.key_hint),
-    selectedModel: text(data.selected_model),
+    assignments: { ocr: parseAssignment(assigned.ocr), chat: parseAssignment(assigned.chat) },
+    lostFeatures: (Array.isArray(data.lost_features) ? data.lost_features : []).filter(isFeature),
+    ocrForcedByEnv: flag(data.ocr_forced_by_env),
     models: list(data.models).map(item => ({
       id: text(item.id), label: text(item.label, text(item.id)),
-      vision: typeof item.vision === "boolean" ? item.vision : null,
+      visionState: visionState(item), visionSource: visionSource(item.vision_source),
     })).filter(item => item.id),
     detectedAt: nullableText(data.detected_at),
     singleModel: flag(data.single_model),
-    selectionLost: flag(data.selection_lost),
     chatEnabled: flag(data.chat_enabled),
     chatActive: flag(data.chat_active),
     privacyAcceptedAt: nullableText(data.privacy_accepted_at),
     dataSent: { chat: text(sent.chat, "question_text"), ocr: text(sent.ocr, "document_images") },
     rateLimits: { supported: limits.supported !== false, values, at: nullableText(limits.at) },
+  }
+}
+
+/** Lit la réponse d'une affectation ou d'un test : l'état à jour, plus `result` ou `probe` s'il y en a un. */
+export function parseLlmOutcome(raw: unknown): LlmMutationOutcome {
+  const data = dict(raw)
+  const result = dict(data.result)
+  const probe = dict(data.probe)
+  return {
+    state: parseLlmConfig(raw),
+    result: Object.keys(result).length === 0 ? null : {
+      assigned: list(result.assigned).filter(item => isFeature(item.feature) && typeof item.model === "string")
+        .map(item => ({ feature: item.feature as LlmFeature, model: item.model as string })),
+      redirected: flag(result.redirected),
+      reason: result.reason === "no_vision" || result.reason === "unconfirmed" ? result.reason : null,
+      suggestions: (Array.isArray(result.suggestions) ? result.suggestions : []).filter((id): id is string => typeof id === "string"),
+      replaced: text(result.replaced),
+    },
+    probe: typeof probe.model === "string" && (probe.state === "yes" || probe.state === "no")
+      ? { model: probe.model, state: probe.state, detail: text(probe.detail) } : null,
   }
 }
 
@@ -118,6 +176,7 @@ export const KNOWN_ERROR_CODES = [
   "invalid_format", "unsupported_provider", "invalid_key", "rate_limited", "unreachable", "bad_response", "timeout",
   "incomplete", "encryption_unavailable", "no_models", "not_configured", "single_model", "unknown_model",
   "key_unreadable", "privacy_not_accepted", "invalid_period", "throttled", "forbidden", "network",
+  "vision_untested", "unknown_feature", "rejected",
 ] as const
 export const errorTextKey = (code: string): string =>
   (KNOWN_ERROR_CODES as readonly string[]).includes(code) ? `settingsPage.ai.errors.${code}` : "settingsPage.ai.errors.generic"
@@ -159,8 +218,48 @@ export const totalTokens = (row: Pick<LlmUsageRow, "inputTokens" | "outputTokens
 export const errorRate = (row: Pick<LlmUsageRow, "requests" | "errors">): number =>
   row.requests > 0 ? Math.round((row.errors / row.requests) * 100) : 0
 
-/** Un modèle peut-il servir l'OCR ? Seul `vision === true` : inconnu n'ouvre jamais l'OCR. */
-export const readsImages = (model: Pick<LlmModel, "vision">): boolean => model.vision === true
+/** Un modèle peut-il servir l'OCR ? Seul `yes` : inconnu n'ouvre jamais l'OCR. */
+export const readsImages = (model: Pick<LlmModel, "visionState">): boolean => model.visionState === "yes"
+
+/**
+ * Ce que la boîte d'affectation propose pour l'OCR :
+ * - `allowed` : la lecture d'images est confirmée ;
+ * - `no_vision` : le modèle ne lit pas les images ; choisir l'OCR l'affectera au chat, avec une alerte ;
+ * - `needs_test` : non confirmé ; il faut le tester avant de l'affecter à l'OCR ;
+ * - `unavailable` : aucun modèle de la liste ne lit (ou ne peut lire) les images, l'OCR est désactivé.
+ */
+export type OcrChoice = "allowed" | "no_vision" | "needs_test" | "unavailable"
+export function ocrChoice(model: Pick<LlmModel, "visionState">, models: Pick<LlmModel, "visionState">[]): OcrChoice {
+  if (!models.some(candidate => candidate.visionState !== "no")) return "unavailable"
+  return model.visionState === "yes" ? "allowed" : model.visionState === "no" ? "no_vision" : "needs_test"
+}
+
+/** Le bouton « Confirmer » est-il actif ? L'OCR exige une lecture confirmée, ou un modèle déjà connu comme non lisant (redirection). */
+export const canConfirm = (feature: LlmFeature, choice: OcrChoice, pending: boolean): boolean =>
+  !pending && (feature === "chat" || choice === "allowed" || choice === "no_vision")
+
+/** Usages déjà confiés à un modèle, pour les badges de la liste. */
+export const featuresOf = (modelId: string, assignments: LlmConfigState["assignments"]): LlmFeature[] =>
+  LLM_FEATURES.filter(feature => assignments[feature]?.model === modelId)
+
+export const modelLabel = (models: Pick<LlmModel, "id" | "label">[], id: string): string =>
+  models.find(model => model.id === id)?.label ?? id
+
+export type AssignmentKind = "assigned" | "no_vision" | "unconfirmed"
+export interface AssignmentNotice {
+  kind: AssignmentKind
+  feature: LlmFeature
+  model: string
+  replaced: string
+  /** Modèles compatibles OCR à proposer à la place (vide : aucun). */
+  suggestions: string[]
+}
+/** Résume le résultat serveur pour l'interface : le premier usage réellement affecté, et pourquoi. */
+export function describeAssignment(result: LlmAssignmentResult): AssignmentNotice {
+  const first = result.assigned[0] ?? { feature: "chat" as LlmFeature, model: "" }
+  const kind: AssignmentKind = result.redirected ? (result.reason === "unconfirmed" ? "unconfirmed" : "no_vision") : "assigned"
+  return { kind, feature: first.feature, model: first.model, replaced: result.replaced, suggestions: result.suggestions }
+}
 
 /** L'administrateur peut-il enregistrer ? Un champ vide ou en cours d'envoi bloque le bouton. */
 export const canSubmitKey = (provider: string, key: string, pending: boolean): boolean =>

@@ -4,11 +4,13 @@ import { useLocation } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useLlmConfig } from "@/hooks/useLlmConfig"
+import { LlmAssignmentSummary } from "@/components/settings/LlmAssignmentSummary"
 import { LlmKeyCard } from "@/components/settings/LlmKeyCard"
 import { LlmModelCard } from "@/components/settings/LlmModelCard"
 import { LlmUsageCard } from "@/components/settings/LlmUsageCard"
 
 export const AI_SETTINGS_ANCHOR = "ai-settings"
+export const AI_USAGE_ANCHOR = "ai-usage"
 
 /** Section « Intelligence artificielle » de Paramètres, réservée à l'administrateur. */
 export function LlmSettings() {
@@ -40,11 +42,16 @@ export function LlmSettings() {
         </div>
       ) : (
         <>
+          {config.data.configured && <LlmAssignmentSummary state={config.data} usageAnchor={AI_USAGE_ANCHOR} />}
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <LlmKeyCard state={config.data} />
             {config.data.configured && <LlmModelCard state={config.data} />}
           </div>
-          {config.data.configured && <LlmUsageCard state={config.data} />}
+          {config.data.configured && (
+            <div id={AI_USAGE_ANCHOR} className="scroll-mt-20">
+              <LlmUsageCard state={config.data} />
+            </div>
+          )}
         </>
       )}
     </section>

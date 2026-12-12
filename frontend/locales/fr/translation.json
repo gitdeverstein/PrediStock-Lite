@@ -1224,7 +1224,6 @@
       },
       "model": {
         "title": "Modèle",
-        "description": "Choisissez le modèle utilisé par les fonctions IA du site. Vous pouvez en changer à tout moment.",
         "legend": "Modèles disponibles pour cette clé",
         "active": "Actif",
         "vision": {
@@ -1232,18 +1231,20 @@
           "no": "Texte seulement",
           "unknown": "Lecture d'images non confirmée : non utilisé pour l'OCR"
         },
-        "single": "Un seul modèle disponible pour cette clé. Il est sélectionné automatiquement et ne peut pas être changé.",
-        "none": "Aucun modèle choisi : tant que vous n'en choisissez pas un, l'IA n'est pas utilisée.",
-        "lost": "Le modèle choisi n'est plus proposé par le fournisseur. Choisissez-en un autre.",
-        "apply": "Appliquer le modèle",
-        "cancel": "Annuler le changement",
+        "single": "Un seul modèle disponible pour cette clé. Il est affecté d'office aux usages qu'il supporte et ne peut pas être changé.",
         "refresh": "Actualiser la liste",
         "refreshing": "Actualisation…",
-        "applied": "Modèle appliqué : {{model}}",
         "refreshed": "Liste des modèles actualisée.",
-        "usedBy": "Où ce modèle est utilisé",
-        "usedByChat": "Chat : en dernier recours, quand l'assistant local ne comprend pas la question (si l'option ci-dessous est active).",
-        "usedByOcr": "OCR : lecture des documents, seulement si le modèle sait lire des images."
+        "source": {
+          "api": "selon le fournisseur",
+          "probe": "selon un test",
+          "table": "selon notre liste, non garanti"
+        },
+        "open": "Affecter {{model}} à un usage",
+        "badge": {
+          "ocr": "OCR",
+          "chat": "Chat"
+        }
       },
       "chat": {
         "switchLabel": "Utiliser l'IA dans le chat",
@@ -1288,7 +1289,8 @@
         },
         "features": {
           "chat": "Chat",
-          "ocr": "OCR"
+          "ocr": "OCR",
+          "probe": "Test d'image"
         },
         "featureLine": "{{requests}} requêtes · {{tokens}} tokens",
         "chartLabel": "Courbe des tokens par jour sur {{days}} jours, {{tokens}} tokens au total.",
@@ -1335,7 +1337,56 @@
         "invalid_period": "Période non valide.",
         "throttled": "Trop de tentatives. Réessayez dans une heure.",
         "forbidden": "Action réservée aux administrateurs.",
-        "network": "Serveur injoignable. Vérifiez la connexion."
+        "network": "Serveur injoignable. Vérifiez la connexion.",
+        "vision_untested": "La lecture d'images de ce modèle n'est pas confirmée : testez-la d'abord.",
+        "unknown_feature": "Cet usage n'existe pas.",
+        "rejected": "Le fournisseur a refusé la requête (modèle ou image non acceptés)."
+      },
+      "assign": {
+        "summaryTitle": "Modèles affectés",
+        "label_ocr": "OCR",
+        "label_chat": "Chat",
+        "notConfigured": "Non configuré",
+        "remove": "Retirer",
+        "removeAria": "Retirer le modèle affecté à : {{feature}}",
+        "usageLink": "Voir la consommation par modèle et par usage",
+        "lost_ocr": "Le modèle de l'OCR n'est plus disponible ou ne lit plus les images : l'OCR n'utilise plus l'IA du site. Choisissez un autre modèle.",
+        "lost_chat": "Le modèle du chat n'est plus proposé par le fournisseur : le chat n'utilise plus l'IA. Choisissez un autre modèle.",
+        "ocrForced": "L'OCR est forcé par la variable OCR_PROVIDER du serveur : l'affectation OCR du site n'est pas utilisée.",
+        "listDescription": "Cliquez sur un modèle pour l'affecter à l'OCR ou au chat. Chaque usage a son propre modèle, modifiable à tout moment.",
+        "assignedToast": "Modèle affecté : {{model}}",
+        "dialogTitle": "Utiliser {{model}} pour :",
+        "dialogDescription": "Choisissez l'usage de ce modèle. Vous pourrez le changer plus tard sans toucher à l'autre usage.",
+        "legend": "Usage du modèle",
+        "option_ocr": "OCR (lecture des documents)",
+        "option_chat": "Chat (assistant)",
+        "current": "Actuellement : {{model}}",
+        "currentNone": "Actuellement : non configuré",
+        "goneTitle": "Modèle introuvable",
+        "gone": "Ce modèle n'est plus dans la liste. Actualisez la liste puis recommencez.",
+        "cancel": "Annuler",
+        "confirm": "Confirmer",
+        "noOcrModel": "Aucun modèle de cette liste n'est reconnu comme lisant les images : l'OCR n'est pas disponible. Le chat reste possible.",
+        "ocrNo": "Ce modèle ne lit pas les images. Si vous continuez, il sera affecté au chat à la place, et l'OCR restera inchangé.",
+        "ocrUnknown": "La lecture d'images de ce modèle n'est pas confirmée. Testez-la avant de l'affecter à l'OCR.",
+        "test": "Tester la lecture d'images",
+        "testing": "Test en cours…",
+        "testHint": "Envoie une petite image générée par le site (quelques mots lisibles) au fournisseur. Consomme quelques tokens, comptés dans la consommation. Ne garantit pas la lecture de tous les documents.",
+        "testYes": "Test réussi : ce modèle lit les images. Vous pouvez l'affecter à l'OCR.",
+        "testNo": "Test échoué : ce modèle ne lit pas les images. Il sera affecté au chat.",
+        "chatInstead": "Affecter au chat sans tester",
+        "result": {
+          "noVisionTitle": "Ce modèle ne lit pas les images",
+          "noVision": "{{model}} ne lit pas les images : il a été affecté au chat, pas à l'OCR.",
+          "unconfirmedTitle": "Lecture d'images non confirmée",
+          "unconfirmed": "La compatibilité de {{model}} avec les images n'a pas pu être confirmée : il a été affecté au chat, pas à l'OCR.",
+          "replaced": "Il remplace {{model}} pour le chat.",
+          "chatNote": "L'IA du chat n'envoie rien tant que l'interrupteur « Utiliser l'IA dans le chat » est désactivé.",
+          "suggestions": "Pour l'OCR, choisissez un modèle compatible :",
+          "useForOcr": "Utiliser plutôt {{model}} pour l'OCR",
+          "noSuggestion": "Aucun modèle de cette liste ne lit les images. Pour l'OCR, choisissez un autre fournisseur ou changez de clé.",
+          "dismiss": "Fermer l'alerte"
+        }
       }
     }
   },

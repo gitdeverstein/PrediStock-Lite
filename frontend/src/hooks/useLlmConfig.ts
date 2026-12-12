@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
-  deleteLlmKey, fetchLlmConfig, fetchLlmUsage, refreshLlmModels, saveLlmKey, selectLlmModel, setLlmChat,
+  assignLlmModel, deleteLlmKey, fetchLlmConfig, fetchLlmUsage, probeLlmVision, refreshLlmModels, saveLlmKey, setLlmChat,
+  unassignLlmFeature,
 } from "@/services/llmService"
-import type { LlmConfigState, LlmUsagePeriod } from "@/lib/llm-config"
+import type { LlmConfigState, LlmFeature, LlmUsagePeriod } from "@/lib/llm-config"
 
 export const LLM_CONFIG_KEY = ["llm-config"] as const
 
@@ -26,7 +27,16 @@ export function useLlmMutations() {
     }),
     removeKey: useMutation({ mutationFn: deleteLlmKey, onSuccess: apply }),
     refresh: useMutation({ mutationFn: refreshLlmModels, onSuccess: apply }),
-    selectModel: useMutation({ mutationFn: selectLlmModel, onSuccess: apply }),
+    assign: useMutation({
+      mutationFn: ({ model, feature, redirectUnconfirmed }: { model: string; feature: LlmFeature; redirectUnconfirmed: boolean }) =>
+        assignLlmModel(model, feature, redirectUnconfirmed),
+      onSuccess: outcome => apply(outcome.state),
+    }),
+    unassign: useMutation({ mutationFn: unassignLlmFeature, onSuccess: apply }),
+    probe: useMutation({
+      mutationFn: probeLlmVision,
+      onSuccess: outcome => { apply(outcome.state); void queryClient.invalidateQueries({ queryKey: ["llm-usage"] }) },
+    }),
     setChat: useMutation({
       mutationFn: ({ enabled, acceptPrivacy }: { enabled: boolean; acceptPrivacy: boolean }) => setLlmChat(enabled, acceptPrivacy),
       onSuccess: apply,

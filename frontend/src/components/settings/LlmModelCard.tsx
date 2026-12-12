@@ -7,35 +7,49 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
 import { useLlmMutations } from "@/hooks/useLlmConfig"
-import { errorTextKey, llmErrorCode, readsImages, type LlmConfigState } from "@/lib/llm-config"
+import { LlmAssignDialog } from "@/components/settings/LlmAssignDialog"
+import { LlmAssignmentAlert } from "@/components/settings/LlmAssignmentAlert"
+import {
+  describeAssignment, errorTextKey, featuresOf, llmErrorCode,
+  type AssignmentNotice, type LlmAssignmentResult, type LlmConfigState,
+} from "@/lib/llm-config"
 
-/** Choix du modèle parmi ceux détectés, et recours à l'IA dans le chat. */
+/** Liste des modèles détectés (un clic ouvre la boîte d'affectation OCR / Chat) et recours à l'IA dans le chat. */
 export function LlmModelCard({ state }: { state: LlmConfigState }) {
   const { t } = useTranslation()
   const id = useId()
-  const { selectModel, refresh, setChat } = useLlmMutations()
-  const [draft, setDraft] = useState<string | null>(null)
+  const { assign, refresh, setChat } = useLlmMutations()
+  const [target, setTarget] = useState<string | null>(null)
+  const [opener, setOpener] = useState<HTMLElement | null>(null)
+  const [notice, setNotice] = useState<AssignmentNotice | null>(null)
   const [errorCode, setErrorCode] = useState<string | null>(null)
   const [askPrivacy, setAskPrivacy] = useState(false)
 
-  const selected = draft ?? state.selectedModel
-  const changed = draft !== null && draft !== state.selectedModel
   const provider = state.providerLabel ?? ""
-  const busy = selectModel.isPending || refresh.isPending
+  const chatModel = state.assignments.chat?.model ?? null
+  const busy = refresh.isPending || assign.isPending
 
-  const apply = () => {
-    if (!changed || draft === null) return
-    setErrorCode(null)
-    selectModel.mutate(draft, {
-      onSuccess: () => { setDraft(null); toast.success(t("settingsPage.ai.model.applied", { model: draft })) },
-      onError: error => setErrorCode(llmErrorCode(error)),
-    })
+  const assigned = (result: LlmAssignmentResult | null) => {
+    if (!result) return
+    const described = describeAssignment(result)
+    if (described.kind === "assigned") {
+      setNotice(null)
+      toast.success(t("settingsPage.ai.assign.assignedToast", { model: described.model }))
+    } else setNotice(described)
   }
 
   const reload = () => {
     setErrorCode(null)
     refresh.mutate(undefined, {
-      onSuccess: () => { setDraft(null); toast.success(t("settingsPage.ai.model.refreshed")) },
+      onSuccess: () => toast.success(t("settingsPage.ai.model.refreshed")),
+      onError: error => setErrorCode(llmErrorCode(error)),
+    })
+  }
+
+  const useForOcr = (model: string) => {
+    setErrorCode(null)
+    assign.mutate({ model, feature: "ocr", redirectUnconfirmed: false }, {
+      onSuccess: outcome => assigned(outcome.result),
       onError: error => setErrorCode(llmErrorCode(error)),
     })
   }
@@ -57,59 +71,48 @@ export function LlmModelCard({ state }: { state: LlmConfigState }) {
     <Card>
       <CardHeader>
         <CardTitle>{t("settingsPage.ai.model.title")}</CardTitle>
-        <CardDescription>{t("settingsPage.ai.model.description")}</CardDescription>
+        <CardDescription>{t("settingsPage.ai.assign.listDescription")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        {state.selectionLost && (
-          <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{t("settingsPage.ai.model.lost")}</p>
-        )}
-        {!state.selectedModel && !state.selectionLost && (
-          <p role="status" className="rounded-md border border-border p-3 text-sm">{t("settingsPage.ai.model.none")}</p>
-        )}
-        <fieldset className="space-y-2" disabled={state.singleModel || busy} aria-describedby={state.singleModel ? `${id}-single` : undefined}>
-          <legend className="mb-2 text-sm font-medium">{t("settingsPage.ai.model.legend")}</legend>
-          {state.models.map(model => (
-            <label key={model.id}
-              className="flex cursor-pointer items-start gap-3 rounded-(--md-radius-md) border px-3 py-2.5 text-sm transition-colors hover:bg-(--md-surface-container-low) has-checked:border-(--md-primary) has-checked:bg-(--md-primary-container) has-checked:text-(--md-on-primary-container) has-disabled:cursor-not-allowed">
-              <input type="radio" name={`${id}-model`} value={model.id} checked={selected === model.id}
-                onChange={() => setDraft(model.id)} className="mt-1 size-4 accent-(--md-primary)" />
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="break-all font-medium">{model.label}</span>
-                  {model.id === state.selectedModel && (
-                    <span className="rounded-full bg-(--md-primary) px-2 py-0.5 text-xs text-(--md-on-primary)">{t("settingsPage.ai.model.active")}</span>
-                  )}
-                </span>
-                {model.label !== model.id && <span className="block break-all text-xs text-muted-foreground">{model.id}</span>}
-                <span className="block text-xs text-muted-foreground">
-                  {readsImages(model) ? t("settingsPage.ai.model.vision.yes") : model.vision === false ? t("settingsPage.ai.model.vision.no") : t("settingsPage.ai.model.vision.unknown")}
-                </span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
+        <div className="space-y-2" aria-describedby={state.singleModel ? `${id}-single` : undefined}>
+          <p id={`${id}-legend`} className="text-sm font-medium">{t("settingsPage.ai.model.legend")}</p>
+          <ul aria-labelledby={`${id}-legend`} className="space-y-2">
+            {state.models.map(model => {
+              const features = featuresOf(model.id, state.assignments)
+              const source = model.visionState === "unknown" ? null : t(`settingsPage.ai.model.source.${model.visionSource}`)
+              return (
+                <li key={model.id}>
+                  <button type="button" onClick={event => { setOpener(event.currentTarget); setTarget(model.id) }} disabled={state.singleModel || busy}
+                    aria-label={t("settingsPage.ai.model.open", { model: model.label })}
+                    className="flex w-full cursor-pointer items-start gap-3 rounded-(--md-radius-md) border px-3 py-2.5 text-left text-sm transition-colors hover:bg-(--md-surface-container-low) focus-visible:outline-2 focus-visible:outline-(--md-primary) disabled:cursor-not-allowed disabled:opacity-80">
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="break-all font-medium">{model.label}</span>
+                        {features.map(feature => (
+                          <span key={feature} className="rounded-full bg-(--md-primary) px-2 py-0.5 text-xs text-(--md-on-primary)">{t(`settingsPage.ai.model.badge.${feature}`)}</span>
+                        ))}
+                      </span>
+                      {model.label !== model.id && <span className="block break-all text-xs text-muted-foreground">{model.id}</span>}
+                      <span className="block text-xs text-muted-foreground">
+                        {t(`settingsPage.ai.model.vision.${model.visionState}`)}{source ? ` · ${source}` : ""}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
         {state.singleModel && <p id={`${id}-single`} className="text-sm text-muted-foreground">{t("settingsPage.ai.model.single")}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="text" onClick={reload} disabled={busy}>
             {refresh.isPending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
             {refresh.isPending ? t("settingsPage.ai.model.refreshing") : t("settingsPage.ai.model.refresh")}
           </Button>
-          {changed && <Button type="button" variant="text" onClick={() => setDraft(null)} disabled={busy}>{t("settingsPage.ai.model.cancel")}</Button>}
-          <Button type="button" variant="tonal" onClick={apply} disabled={!changed || busy}>
-            {selectModel.isPending && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-            {t("settingsPage.ai.model.apply")}
-          </Button>
         </div>
+        {notice && <LlmAssignmentAlert notice={notice} models={state.models} busy={busy} onUseForOcr={useForOcr} onDismiss={() => setNotice(null)} />}
         <div aria-live="polite">
           {errorCode && <p role="alert" className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{t(errorTextKey(errorCode))}</p>}
-        </div>
-
-        <div className="space-y-3 border-t pt-4">
-          <p className="text-sm font-medium">{t("settingsPage.ai.model.usedBy")}</p>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-            <li>{t("settingsPage.ai.model.usedByChat")}</li>
-            <li>{t("settingsPage.ai.model.usedByOcr")}</li>
-          </ul>
         </div>
 
         <div className="space-y-3 border-t pt-4">
@@ -119,12 +122,12 @@ export function LlmModelCard({ state }: { state: LlmConfigState }) {
               <p className="text-sm text-muted-foreground">{t("settingsPage.ai.chat.description")}</p>
             </div>
             <Switch id={`${id}-chat`} aria-labelledby={`${id}-chat-label`} checked={state.chatEnabled || state.chatForcedByEnv}
-              disabled={state.chatForcedByEnv || setChat.isPending || (!state.selectedModel && !state.chatEnabled)}
+              disabled={state.chatForcedByEnv || setChat.isPending || (!chatModel && !state.chatEnabled)}
               onCheckedChange={onSwitch} />
           </div>
           {state.chatForcedByEnv && <p className="text-sm text-muted-foreground">{t("settingsPage.ai.chat.forcedByEnv")}</p>}
-          {!state.selectedModel && <p className="text-sm text-muted-foreground">{t("settingsPage.ai.chat.needModel")}</p>}
-          {state.chatEnabled && !state.chatActive && state.selectedModel && <p className="text-sm text-muted-foreground">{t("settingsPage.ai.chat.inactive")}</p>}
+          {!chatModel && <p className="text-sm text-muted-foreground">{t("settingsPage.ai.chat.needModel")}</p>}
+          {state.chatEnabled && !state.chatActive && chatModel && <p className="text-sm text-muted-foreground">{t("settingsPage.ai.chat.inactive")}</p>}
           <div className="rounded-md border border-border p-3 text-sm">
             <p className="font-medium">{t("settingsPage.ai.chat.privacyTitle")}</p>
             <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">
@@ -134,6 +137,7 @@ export function LlmModelCard({ state }: { state: LlmConfigState }) {
           </div>
         </div>
       </CardContent>
+      {target && <LlmAssignDialog state={state} modelId={target} onClose={() => setTarget(null)} onAssigned={assigned} returnFocusTo={opener} />}
       <Dialog open={askPrivacy} onOpenChange={open => { if (!open) setAskPrivacy(false) }}>
         <DialogContent className="max-w-md">
           <DialogHeader>

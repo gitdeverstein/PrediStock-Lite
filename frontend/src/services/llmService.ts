@@ -1,5 +1,5 @@
 import api from "@/lib/api-client"
-import { parseLlmConfig, parseLlmUsage, type LlmUsagePeriod } from "@/lib/llm-config"
+import { parseLlmConfig, parseLlmOutcome, parseLlmUsage, type LlmFeature, type LlmUsagePeriod } from "@/lib/llm-config"
 
 const BASE = "/core/llm"
 
@@ -13,8 +13,16 @@ export const deleteLlmKey = async () => parseLlmConfig((await api.delete<unknown
 
 export const refreshLlmModels = async () => parseLlmConfig((await api.post<unknown>(`${BASE}/config/refresh/`)).data)
 
-export const selectLlmModel = async (model: string) =>
-  parseLlmConfig((await api.put<unknown>(`${BASE}/config/model/`, { model })).data)
+/** Affecte un modèle à un usage ; la réponse dit ce qui s'est réellement passé (redirection vers le chat, suggestions). */
+export const assignLlmModel = async (model: string, feature: LlmFeature, redirectUnconfirmed: boolean) =>
+  parseLlmOutcome((await api.put<unknown>(`${BASE}/config/assignment/`, { model, feature, redirect_unconfirmed: redirectUnconfirmed })).data)
+
+export const unassignLlmFeature = async (feature: LlmFeature) =>
+  parseLlmConfig((await api.delete<unknown>(`${BASE}/config/assignment/${feature}/`)).data)
+
+/** Test de lecture d'une image générée par le serveur : consomme quelques tokens, déclenché seulement par l'administrateur. */
+export const probeLlmVision = async (model: string) =>
+  parseLlmOutcome((await api.post<unknown>(`${BASE}/config/probe-vision/`, { model })).data)
 
 export const setLlmChat = async (enabled: boolean, acceptPrivacy: boolean) =>
   parseLlmConfig((await api.put<unknown>(`${BASE}/config/chat/`, { enabled, accept_privacy: acceptPrivacy })).data)

@@ -18,7 +18,7 @@ export function LlmUsageCard({ state }: { state: LlmConfigState }) {
   const usage = useLlmUsage(period)
   const data = usage.data
   const rows = rateLimitRows(state.rateLimits.values)
-  const feature = (name: string) => (name === "chat" || name === "ocr" ? t(`settingsPage.ai.usage.features.${name}`) : name)
+  const feature = (name: string) => (name === "chat" || name === "ocr" || name === "probe" ? t(`settingsPage.ai.usage.features.${name}`) : name)
   const chartData = (data?.byDay ?? []).map(day => ({ day: day.day.slice(5), tokens: day.tokens }))
 
   return (

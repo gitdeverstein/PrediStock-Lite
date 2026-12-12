@@ -17,7 +17,7 @@ const ChatHeader = ({ onClose }: ChatHeaderProps) => {
   const isAdmin = user?.role === ADMIN_ROLE;
   // Indicateur réservé aux administrateurs : la configuration (modèle, fournisseur) ne leur est montrée qu'à eux.
   const { data: ai } = useLlmConfig(isAdmin);
-  const aiStatus = !ai ? null : !ai.configured ? 'notConfigured' : ai.chatActive ? 'active' : ai.selectedModel ? 'off' : 'chooseModel';
+  const aiStatus = !ai ? null : !ai.configured ? 'notConfigured' : ai.chatActive ? 'active' : ai.assignments.chat ? 'off' : 'chooseModel';
   return (
     <div className="flex items-center justify-between gap-3 border-b border-border bg-(--md-surface-container-high) px-5 py-4">
       <div className="flex min-w-0 items-center gap-3">
@@ -29,7 +29,7 @@ const ChatHeader = ({ onClose }: ChatHeaderProps) => {
           <p className="text-sm text-muted-foreground">{t("chat.subtitle")}</p>
           {aiStatus && (
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {t(`chat.ai.${aiStatus}`, { model: ai?.selectedModel })}{" "}
+              {t(`chat.ai.${aiStatus}`, { model: ai?.assignments.chat?.model })}{" "}
               <Link to={`/settings#${AI_SETTINGS_ANCHOR}`} onClick={onClose} className="font-medium text-(--md-primary) underline underline-offset-2">{t("chat.ai.configure")}</Link>
             </p>
           )}
