@@ -17,6 +17,8 @@ class LLMConfig(models.Model):
     detected_models = models.JSONField(default=list)
     detected_at = models.DateTimeField(null=True, blank=True)
     selection_lost = models.BooleanField(default=False)
+    # Résultats du test de lecture d'image par modèle : {identifiant: {"state": "yes"|"no", "at": date ISO}}.
+    vision_probes = models.JSONField(default=dict, blank=True)
     # Interrupteur du recours IA du chat (en plus de la variable CHAT_LLM_ENABLED) ; désactivé par défaut. L'activer
     # exige d'avoir accepté que le texte tapé dans le chat parte chez le fournisseur.
     chat_enabled = models.BooleanField(default=False)

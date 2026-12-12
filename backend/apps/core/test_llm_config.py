@@ -100,7 +100,7 @@ class ProviderListingTests(TestCase):
         with patch_get(FakeResponse(payload=payload)):
             models = providers.list_models('openai', 'sk-FAKEOPENAIKEY0123456789')
         self.assertEqual([(m['id'], m['vision']) for m in models],
-                         [('gpt-4o', True), ('gpt-3.5-turbo', None), ('o3-mini', True)])
+                         [('gpt-4o', True), ('gpt-3.5-turbo', False), ('o3-mini', False)])  # familles connues sans vision
 
     def test_duplicates_are_removed(self):
         with patch_get(FakeResponse(payload={'data': [{'id': 'gpt-4o'}, {'id': 'gpt-4o'}]})):

@@ -1,9 +1,9 @@
 """Registre fermé des fournisseurs d'IA : adresses codées ici, jamais fournies par l'utilisateur.
 
 `list_models(fournisseur, clé)` interroge la route « liste des modèles » et ne garde que les modèles de génération
-de texte. Chaque modèle porte `vision` : True / False si le fournisseur le déclare, True si le nom correspond à une
-famille connue pour lire des images, None sinon (inconnu : l'OCR ne s'en sert jamais). Les noms de champs de capacité
-ne sont pas tous confirmés dans la documentation : la lecture est donc défensive.
+de texte. Chaque modèle porte `vision` (True / False / None) et `vision_source` : `api` si le fournisseur le déclare,
+`table` si le nom correspond à un motif de `capabilities.py`, None si inconnu (l'OCR ne s'en sert jamais). Les noms de
+champs de capacité ne sont pas tous confirmés dans la documentation : la lecture est donc défensive.
 
 Sécurité : hôtes fixes en HTTPS, délais courts, redirections jamais suivies, clé envoyée en en-tête (pas dans l'URL),
 et aucune clé dans les messages d'erreur (`ProviderError` ne porte qu'un code).
@@ -13,6 +13,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 import requests
+
+from . import capabilities
 
 TIMEOUT = (5, 10)  # connexion, lecture (secondes)
 MAX_PAGES = 5
@@ -110,9 +112,13 @@ def _declared_vision(capabilities):
     return None
 
 
-def _model(model_id, label, declared, inferred):
-    vision = declared if declared is not None else (True if inferred(model_id) else None)
-    return {'id': model_id, 'label': str(label or model_id)[:120], 'vision': vision}
+def _model(provider_id, model_id, label, declared):
+    if declared is not None:
+        vision, source = declared, 'api'
+    else:
+        vision = capabilities.table_vision(provider_id, model_id)
+        source = 'table' if vision is not None else None
+    return {'id': model_id, 'label': str(label or model_id)[:120], 'vision': vision, 'vision_source': source}
 
 
 def _excluded(model_id, tokens):
@@ -146,7 +152,7 @@ def _list_gemini(key):
             methods = item.get('supportedGenerationMethods')
             name = str(item.get('name', '')).removeprefix('models/')
             if name and isinstance(methods, list) and 'generateContent' in methods and not _excluded(name, GEMINI_NOT_TEXT):
-                models.append(_model(name, item.get('displayName'), None, lambda i: i.startswith('gemini-')))
+                models.append(_model('gemini', name, item.get('displayName'), None))
         token = data.get('nextPageToken')
         if not isinstance(token, str) or not token:
             break
@@ -168,8 +174,7 @@ def _list_anthropic(key):
         for item in _items(data, 'data'):
             model_id = str(item.get('id', ''))
             if model_id:
-                models.append(_model(model_id, item.get('display_name'), _declared_vision(item.get('capabilities')),
-                                     lambda i: i.startswith('claude-') and not i.startswith(('claude-2', 'claude-instant'))))
+                models.append(_model('anthropic', model_id, item.get('display_name'), _declared_vision(item.get('capabilities'))))
         after = data.get('last_id')
         if data.get('has_more') is not True or not isinstance(after, str) or not after:
             break
@@ -191,7 +196,7 @@ def _list_mistral(key):
             continue
         if isinstance(capabilities, dict) and capabilities.get('completion_chat') is not True:
             continue
-        models.append(_model(model_id, item.get('name'), _declared_vision(capabilities), lambda i: i.startswith('pixtral')))
+        models.append(_model('mistral', model_id, item.get('name'), _declared_vision(capabilities)))
     return _dedupe(models)
 
 
@@ -200,7 +205,6 @@ OPENAI_URL = 'https://api.openai.com/v1/models'
 OPENAI_TEXT_PREFIXES = ('gpt-', 'chatgpt-', 'o1', 'o3', 'o4')
 OPENAI_NOT_TEXT = ('embedding', 'whisper', 'tts', 'dall-e', 'image', 'audio', 'realtime', 'transcribe', 'moderation',
                    'search', 'instruct', 'codex', 'davinci', 'babbage')
-OPENAI_VISION_PREFIXES = ('gpt-4o', 'gpt-4.1', 'gpt-4-turbo', 'gpt-5', 'o3', 'o4')
 
 
 def _list_openai(key):
@@ -209,7 +213,7 @@ def _list_openai(key):
     for item in _items(data, 'data'):
         model_id = str(item.get('id', ''))
         if model_id.startswith(OPENAI_TEXT_PREFIXES) and not _excluded(model_id, OPENAI_NOT_TEXT):
-            models.append(_model(model_id, model_id, None, lambda i: i.startswith(OPENAI_VISION_PREFIXES)))
+            models.append(_model('openai', model_id, model_id, None))
     return _dedupe(models)
 
 

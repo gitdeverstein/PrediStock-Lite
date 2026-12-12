@@ -12,7 +12,7 @@ from django.conf import settings
 from django.db import DatabaseError, transaction
 from django.utils import timezone
 
-from . import crypto
+from . import capabilities, crypto, probe
 from .generate import generate
 from .models import LLMConfig
 from .providers import PROVIDERS, ProviderError, list_models, normalize_key, suggest_provider
@@ -59,6 +59,7 @@ def _apply_detection(config, models):
     previous = config.selected_model
     config.detected_models = models
     config.detected_at = timezone.now()
+    config.vision_probes = {model_id: result for model_id, result in (config.vision_probes or {}).items() if model_id in ids}
     if len(ids) == 1:
         config.selected_model, config.selection_lost = ids[0], False
     elif previous in ids:
@@ -84,6 +85,8 @@ def save_key(provider_id, raw_key, user):
         config.encrypted_key = crypto.encrypt(key)
         config.key_last4 = key[-4:]
         config.selected_model = config.selected_model if same_provider else ''
+        if not same_provider:
+            config.vision_probes = {}
         config.rate_limits, config.rate_limits_at = {}, None
         if not same_provider:
             # Un autre fournisseur reçoit les données : l'interrupteur du chat et l'acceptation sont à refaire.
@@ -173,12 +176,19 @@ def public_state():
         'provider_label': PROVIDERS[config.provider].label,
         'key_hint': f'…{config.key_last4}',
         'selected_model': config.selected_model,
-        'models': config.detected_models,
+        'models': [_public_model(config, model) for model in config.detected_models],
         'detected_at': config.detected_at.isoformat() if config.detected_at else None,
         'single_model': len(config.detected_models) == 1,
         'selection_lost': config.selection_lost,
     })
     return state
+
+
+def _public_model(config, model):
+    vision = vision_of(config, model)
+    # `vision` reste un booléen ou None pour l'interface existante ; `vision_state` et `vision_source` disent d'où il vient.
+    return {**model, 'vision': {'yes': True, 'no': False}.get(vision['state']), 'vision_state': vision['state'],
+            'vision_source': vision['source']}
 
 
 def get_active_config():
@@ -203,7 +213,7 @@ MAX_OUTPUT_TOKENS = 8192
 
 class LLMCallError(Exception):
     """Échec contrôlé d'un appel IA. `code` : not_configured, timeout, invalid_key, rate_limited, unreachable,
-    bad_response, incomplete, unsupported_provider. Jamais de clé ni de texte du fournisseur dans le message."""
+    bad_response, incomplete, rejected, unsupported_provider. Jamais de clé ni de texte du fournisseur dans le message."""
 
     def __init__(self, code):
         super().__init__(code)
@@ -220,12 +230,17 @@ class LLMResult:
     source: str  # 'site' (configuration saisie dans le site) ou 'env' (variables d'environnement)
 
 
+def vision_of(config, model):
+    """Capacité « lecture d'images » d'un modèle détecté : `{'state', 'source'}` (API, puis test réel, puis table)."""
+    return capabilities.supports_vision(config.provider, model, config.vision_probes)
+
+
 def _resolve(require_vision, fallback, site_only):
     """Configuration du site d'abord ; sinon `fallback` (variables d'environnement) fourni par l'appelant."""
     config = LLMConfig.load()
     if config is not None and config.selected_model:
         chosen = next((m for m in config.detected_models if m.get('id') == config.selected_model), None)
-        if not require_vision or (chosen is not None and chosen.get('vision') is True):
+        if not require_vision or (chosen is not None and vision_of(config, chosen)['state'] == capabilities.YES):
             try:
                 return config.provider, crypto.decrypt(config.encrypted_key), config.selected_model, 'site'
             except crypto.DecryptionFailed:
@@ -261,6 +276,12 @@ def call_llm(feature, prompt, *, image=None, json_output=False, max_output_token
     resolved = _resolve(require_vision, fallback, site_only)
     if resolved is None:
         raise LLMCallError('not_configured')
+    return _invoke(feature, resolved, prompt, image=image, json_output=json_output, max_output_tokens=max_output_tokens,
+                   temperature=temperature, timeout=timeout)
+
+
+def _invoke(feature, resolved, prompt, *, image=None, json_output=False, max_output_tokens=None, temperature=None,
+            timeout=20.0):
     provider, key, model, source = resolved
     started = time.monotonic()
     try:
@@ -279,6 +300,40 @@ def call_llm(feature, prompt, *, image=None, json_output=False, max_output_token
     return LLMResult(data['text'], data['input_tokens'], data['output_tokens'], provider, model, source)
 
 
+PROBE_MAX_TOKENS = 256
+PROBE_TIMEOUT = 30.0
+
+
+def probe_vision(model_id, user):
+    """Test de lecture d'image d'un modèle détecté, déclenché par l'administrateur (consomme quelques tokens, comptés
+    sous la fonction `probe`). Résultat conclusif mémorisé : `yes` (le code a été relu) ou `no` (mauvaise réponse, ou
+    image refusée par le fournisseur). Inconclusif (réseau, délai, quota, clé, réponse tronquée) : lève `ProviderError`
+    et ne mémorise rien. Ni l'image ni la réponse ne sont conservées."""
+    config = _require_config()
+    if model_id not in [model['id'] for model in config.detected_models]:
+        raise LLMConfigError('unknown_model')
+    key = _plain_key(config)
+    image, code = probe.make_probe_image()
+    detail = 'wrong_answer'
+    try:
+        result = _invoke('probe', (config.provider, key, model_id, 'site'), probe.PROBE_PROMPT,
+                         image=(image, 'image/png'), max_output_tokens=PROBE_MAX_TOKENS, temperature=0,
+                         timeout=PROBE_TIMEOUT)
+        if probe.answer_matches(result.text, code):
+            detail = 'read'
+    except LLMCallError as error:
+        if error.code != 'rejected':
+            raise ProviderError(error.code) from None
+        detail = 'rejected'
+    state = capabilities.YES if detail == 'read' else capabilities.NO
+    config.vision_probes = {**(config.vision_probes or {}),
+                            model_id: {'state': state, 'at': timezone.now().isoformat(), 'detail': detail}}
+    config.updated_by = user
+    config.save()
+    _audit(f'probe_vision_{state}', user, config.provider)
+    return {'model': model_id, 'state': state, 'detail': detail}
+
+
 __all__ = ['audit_failure', 'LLMConfigError', 'LLMCallError', 'LLMResult', 'call_llm', 'has_credentials', 'get_active_config',
-           'ProviderError', 'save_key', 'refresh_models', 'select_model', 'delete_key',
+           'ProviderError', 'save_key', 'refresh_models', 'select_model', 'delete_key', 'probe_vision', 'vision_of',
            'public_state', 'active_credentials', 'set_chat_enabled', 'chat_ai_enabled', 'suggest_provider']

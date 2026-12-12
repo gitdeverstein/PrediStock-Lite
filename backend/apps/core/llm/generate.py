@@ -25,6 +25,10 @@ def _count(value):
     return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else 0
 
 
+# Requête refusée telle quelle (modèle ou entrée non pris en charge, par exemple une image) : ce n'est pas une panne.
+REJECTED_STATUSES = (400, 404, 413, 422)
+
+
 def _post(url, headers, body, timeout, invalid_statuses=(401, 403)):
     try:
         response = requests.post(url, headers={'Content-Type': 'application/json', **headers}, json=body,
@@ -37,6 +41,8 @@ def _post(url, headers, body, timeout, invalid_statuses=(401, 403)):
         limits = rate_limits_from(getattr(error.response, 'headers', None))
         if status in invalid_statuses:
             raise ProviderError('invalid_key', limits) from None
+        if status in REJECTED_STATUSES:
+            raise ProviderError('rejected', limits) from None
         raise ProviderError('rate_limited' if status == 429 else 'unreachable', limits) from None
     except requests.RequestException:
         raise ProviderError('unreachable') from None
