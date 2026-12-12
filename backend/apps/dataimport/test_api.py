@@ -1,4 +1,5 @@
 """API `/api/core/data-import/` et tâche `full_import`."""
+import os
 import time
 from datetime import timedelta
 from unittest import mock
@@ -17,6 +18,7 @@ from apps.core.models import BackgroundJob
 from apps.core.throttling import DataImportThrottle
 
 from . import loading, staging, views
+from .jobs import KIND
 from .service import import_lock
 from .test_engine import EngineCase, database_state, workbook_rows
 
@@ -241,3 +243,22 @@ class ExecuteTests(ApiCase):
         text = '\n'.join(logs.output)
         for event in ('apercu utilisateur', 'import_demande', 'import complet'):
             self.assertIn(event, text)
+
+
+class SafetyNetTests(ApiCase):
+    def test_skipped_list_cannot_carry_a_spreadsheet_formula(self):
+        item = {'sheet': 'Produits', 'row': 2, 'key': '=HYPERLINK("http://example.invalid")', 'reason': 'Déjà présent.'}
+        job = BackgroundJob.objects.create(owner=self.admin, kind=KIND, status='DONE', result={'skipped': [item]})
+        content = self.client.get(f'{BASE}status/{job.pk}/skipped/').content.decode('utf-8-sig')
+        self.assertIn("'=HYPERLINK", content)
+
+    def test_purge_removes_abandoned_files_and_keeps_those_of_an_active_import(self):
+        abandoned, active, recent = staging.new_token(), staging.new_token(), staging.new_token()
+        old = time.time() - staging.PURGE_SECONDS - 60
+        for token in (abandoned, active, recent):
+            staging.workbook_path(token).write_bytes(b'x')
+        for token in (abandoned, active):
+            os.utime(staging.workbook_path(token), (old, old))
+        staging.purge(keep={active})
+        self.assertEqual([staging.workbook_path(token).exists() for token in (abandoned, active, recent)],
+                         [False, True, True])
