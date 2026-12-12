@@ -192,6 +192,13 @@ class DatasetTests(SimpleTestCase):
         for sheet in ('Lignes_vente', 'Lignes_achat', 'Mouvements'):
             self.assertNotIn(still['sku'], self.keys(sheet, 'produit'))
         self.assertGreaterEqual(short['date_creation'].date(), REFERENCE - timedelta(days=10))
+        # Un fournisseur actif sans aucun produit, distinct du fournisseur inactif.
+        used = set()
+        for row in self.products.values():
+            used.add(row['fournisseur'])
+            used.update((row['autres_fournisseurs'] or '').split(';'))
+        unused = [row['nom'] for row in self.sheets['Fournisseurs'] if row['nom'] not in used and row['actif'] == 'oui']
+        self.assertEqual(len(unused), 1, unused)
         self.assertIn('Câble USB-C 1 m', by_name)
         self.assertIn('Câble USB-C 1m', by_name)
         self.assertTrue(any(len(name) > 120 for name in by_name))

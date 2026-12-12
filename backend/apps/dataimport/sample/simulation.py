@@ -121,6 +121,10 @@ class Simulation:
         # Prix entier pour les unités fractionnables : quantité × prix reste exact au centime.
         price = self.rng.randrange(5, 400) * 10000 if decimal_quantity else self.rng.randrange(100, 250000, 25)
         supplier = self.rng.choice(self.suppliers[:-1])
+        # L'avant-dernier reste sans produit (cas limite). Remplacé après le tirage, pour ne pas
+        # décaler le hasard du reste du jeu.
+        if supplier is self.suppliers[-2]:
+            supplier = self.suppliers[len(self.products) % (len(self.suppliers) - 2)]
         product = {
             'sku': f'SKU-{number_:04d}', 'name': name, 'category': label, 'supplier': supplier, 'unit': unit,
             'peak': peak, 'amplitude': amplitude, 'perishable': perishable, 'price': price,
@@ -496,7 +500,8 @@ class Simulation:
         for product in self.products:
             others = []
             if product['profile'] == 'normal' and self.rng.random() < 0.1:
-                others = [self.rng.choice([s for s in self.suppliers if s is not product['supplier']])['name']]
+                other = self.rng.choice([s for s in self.suppliers if s is not product['supplier']])
+                others = [] if other is self.suppliers[-2] else [other['name']]
             self.add('Produits', sku=product['sku'], nom=product['name'], categorie=product['category'],
                      fournisseur=product['supplier']['name'], autres_fournisseurs=LIST_SEPARATOR.join(others) or None,
                      description=product['description'], prix=number(product['price']),

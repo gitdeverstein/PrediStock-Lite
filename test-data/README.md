@@ -17,6 +17,33 @@ La feuille `LISEZMOI` du classeur identifie le format. Des produits « Test limi
 particuliers : rupture, stock sous le seuil, surstock, aucun mouvement, historique court. Le classeur contient
 aussi deux noms presque identiques, un nom très long, un prix nul, des quantités décimales et des lots périmés.
 
+## Cas limites et résultats attendus
+
+Valeurs du classeur généré avec les options par défaut (taille `normal`, graine `1234`, date `2026-12-12`),
+après un import en mode « effacer ». Avec d'autres options, les quantités changent.
+
+| Cas | Élément à chercher | Résultat attendu |
+| --- | --- | --- |
+| Rupture de stock | `SKU-0001` Test limite - rupture de stock | Stock 0 : statut « Rupture », le chat le confirme. **Pas de prévision** : plus aucune vente depuis plus de six mois |
+| Sous le seuil | `SKU-0002` Test limite - sous le seuil | 18 pour un seuil de 50 : statut « Stock faible » |
+| Surstock | `SKU-0003` Test limite - surstock | 4 953 pour un seuil de 20 : statut « En stock » (l'application n'a pas de statut « surstock ») |
+| Aucun mouvement | `SKU-0004` Test limite - aucun mouvement | Stock 0, aucune ligne dans l'historique, pas de prévision |
+| Historique court (moins de 10 points) | `SKU-0005` Test limite - historique court | 16 pour un seuil de 10. Une prévision est tout de même calculée et annonce une rupture : à lire avec prudence |
+| Prix à 0 | `SKU-0006` Test limite - échantillon gratuit | Le chat répond que le produit n'a pas de prix renseigné |
+| Noms très proches | `SKU-0008` à `SKU-0010`, les trois « Câble USB-C » | « stock de cable usb ? » : le chat demande lequel. Avec le nom exact « Câble USB-C 1 m », il répond directement |
+| Nom long et accentué | `SKU-0011` Thé aux écorces d'agrumes… | Affichage sans débordement, accents conservés dans les exports |
+| Quantités décimales | Produits en Kg ou en L, dont `SKU-0011` | Quantités comme 16,25, sans arrondi |
+| Lots périmés | `SKU-0012` Yaourt à la vanille | Plusieurs lots dont la date d'expiration est passée. D'autres lots expirent sous 30 jours |
+| Fournisseur sans produit | Halle Maquette (actif) | Présent dans la liste des fournisseurs, sans aucun produit |
+| Fournisseur inactif | Centrale Gabarit | Marqué inactif |
+| Ventes livrées, en attente, annulées | Achats & Ventes, ventes | 2 723 livrées, 19 en attente, 94 annulées |
+| Achats livrés, en attente, annulés | Achats & Ventes, achats | 413 livrés, 7 en attente, 26 annulés |
+| Paiements partiels | Ventes | 225 ventes payées en partie |
+| Inventaires avec écarts | 7 inventaires, le dernier non clôturé | 40 lignes où la quantité comptée diffère de la quantité théorique |
+
+La commande `manage.py prevision` se termine par une erreur qui liste les produits sans historique récent
+(dont `SKU-0001` et `SKU-0004`). Les prévisions des autres produits sont enregistrées.
+
 ## Avant d'importer
 
 Depuis `backend/` (PowerShell) :
