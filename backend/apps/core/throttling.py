@@ -43,6 +43,11 @@ class ChatThrottle(ProcessingThrottle):
     scope = 'chat'
 
 
+class LLMProbeThrottle(ProcessingThrottle):
+    """Test de lecture d'images (consomme des tokens) : quelques essais par heure et par administrateur."""
+    scope = 'llm_probe'
+
+
 class LLMConfigThrottle(ProcessingThrottle):
     """Saisie, vérification et actualisation de la clé IA : quelques tentatives par heure et par administrateur."""
     scope = 'llm_config'

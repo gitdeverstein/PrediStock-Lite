@@ -168,7 +168,7 @@ class GenerateTests(TestCase):
             gen.generate('http://evil.example', KEY, 'm', 'p')
 
 
-def configure(provider='anthropic', models=None, select=None):
+def configure(provider='anthropic', models=None, select=None, ocr=None):
     """Enregistre une config du site avec des modèles simulés (appel de liste simulé)."""
     models = models or [{'id': 'claude-vis', 'capabilities': {'image_input': {'supported': True}}},
                         {'id': 'claude-text', 'capabilities': {'image_input': {'supported': False}}}]
@@ -181,6 +181,8 @@ def configure(provider='anthropic', models=None, select=None):
         service.save_key(provider, KEY, admin)
         if select:
             service.select_model(select, admin)
+        if ocr:
+            service.assign_model(ocr, 'ocr', admin)
 
 
 @override_settings(LLM_CONFIG_ENCRYPTION_KEY=Fernet.generate_key().decode())
@@ -235,14 +237,14 @@ class CallLlmTests(TestCase):
             result = service.call_llm('ocr', 'x', image=image, require_vision=True, fallback=('gemini', ENV_KEY, 'g'))
         self.assertEqual(result.source, 'env')
         post.assert_called_once()
-        service.select_model('claude-vis', get_user_model().objects.first())
+        service.assign_model('claude-vis', 'ocr', get_user_model().objects.first())
         with patch('requests.post', return_value=anthropic_ok()):
             self.assertEqual(service.call_llm('ocr', 'x', image=image, require_vision=True, site_only=True).model,
                              'claude-vis')
 
     def test_unknown_vision_never_counts_as_vision(self):
         configure('mistral', models=[{'id': 'mistral-small', 'capabilities': {'completion_chat': True}}])
-        self.assertFalse(service.has_credentials(require_vision=True, site_only=True))
+        self.assertFalse(service.has_credentials(require_vision=True, site_only=True, feature='ocr'))
         self.assertTrue(service.has_credentials())
 
     def test_failures_are_counted_and_only_controlled_errors_escape(self):
@@ -259,7 +261,7 @@ class CallLlmTests(TestCase):
         self.assertEqual((row.requests, row.errors, row.input_tokens, row.output_tokens), (3, 3, 0, 0))
 
     def test_same_day_calls_share_one_row_and_features_are_separate(self):
-        configure(select='claude-text')
+        configure(select='claude-vis', ocr='claude-vis')
         with patch('requests.post', return_value=anthropic_ok()):
             for feature in ('chat', 'chat', 'ocr'):
                 service.call_llm(feature, 'hi')
@@ -381,7 +383,7 @@ class IntegrationTests(TestCase):
             self.assertEqual(self.ask().status_code, 200)
 
     def vision_config(self):
-        configure(select='claude-vis')
+        configure(select='claude-vis', ocr='claude-vis')
 
     def test_auto_ocr_uses_a_vision_capable_site_model(self):
         self.vision_config()

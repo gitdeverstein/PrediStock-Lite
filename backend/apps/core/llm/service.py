@@ -1,10 +1,12 @@
 """Opérations sur la configuration IA : enregistrer une clé, actualiser, choisir le modèle, effacer.
 
-Règles : la clé n'est enregistrée qu'après une détection de modèles réussie ; le modèle choisi doit appartenir à la
-liste détectée ; un modèle unique est choisi d'office et ne se change pas ; le journal d'audit ne contient jamais la
-clé (qui, quand, fournisseur, action).
+Règles : la clé n'est enregistrée qu'après une détection de modèles réussie ; chaque usage (`ocr`, `chat`) a son
+propre modèle, qui doit appartenir à la liste détectée ; l'OCR n'accepte qu'un modèle dont la lecture d'images est
+confirmée (sinon le modèle est affecté au chat) ; un modèle unique est affecté d'office aux usages qu'il supporte et ne
+se change pas ; le journal d'audit ne contient jamais la clé (qui, quand, fournisseur, action).
 """
 import logging
+import os
 import time
 from dataclasses import dataclass
 
@@ -20,10 +22,12 @@ from .usage import record_usage
 
 audit_logger = logging.getLogger('predistock.llm.audit')
 
+FEATURES = ('ocr', 'chat')  # liste fermée des usages ; en ajouter un (prévisions…) ne demande aucune migration
+
 
 class LLMConfigError(Exception):
     """Échec contrôlé. `code` : encryption_unavailable, no_models, not_configured, single_model, unknown_model,
-    key_unreadable, privacy_not_accepted."""
+    unknown_feature, vision_untested, key_unreadable, privacy_not_accepted."""
 
     def __init__(self, code):
         super().__init__(code)
@@ -53,19 +57,39 @@ def _plain_key(config):
         raise LLMConfigError('key_unreadable') from None
 
 
+def _assignment(model_id, user=None):
+    return {'model': model_id, 'at': timezone.now().isoformat(), 'by': getattr(user, 'pk', None)}
+
+
 def _apply_detection(config, models):
-    """Met à jour la liste détectée et le modèle choisi (d'office s'il n'y en a qu'un)."""
+    """Met à jour la liste détectée et les affectations : un modèle disparu (ou qui ne lit plus les images, pour l'OCR)
+    perd son usage, signalé dans `lost_features` ; un modèle unique est affecté d'office aux usages qu'il supporte."""
     ids = [model['id'] for model in models]
-    previous = config.selected_model
     config.detected_models = models
     config.detected_at = timezone.now()
     config.vision_probes = {model_id: result for model_id, result in (config.vision_probes or {}).items() if model_id in ids}
-    if len(ids) == 1:
-        config.selected_model, config.selection_lost = ids[0], False
-    elif previous in ids:
-        config.selection_lost = False
-    else:
-        config.selected_model, config.selection_lost = '', bool(previous)
+    by_id = {model['id']: model for model in models}
+    assignments = dict(config.assignments or {})
+    lost = set(config.lost_features or [])
+    for feature in FEATURES:
+        entry = assignments.get(feature)
+        if not isinstance(entry, dict):
+            assignments.pop(feature, None)
+            continue
+        model = by_id.get(entry.get('model'))
+        if model is None or (feature == 'ocr' and vision_of(config, model)['state'] != capabilities.YES):
+            del assignments[feature]
+            lost.add(feature)
+    if len(models) == 1:
+        only = models[0]
+        for feature in FEATURES:
+            if feature == 'ocr' and vision_of(config, only)['state'] != capabilities.YES:
+                continue
+            if assignments.get(feature, {}).get('model') != only['id']:
+                assignments[feature] = _assignment(only['id'])
+            lost.discard(feature)
+    config.assignments = assignments
+    config.lost_features = [feature for feature in FEATURES if feature in lost and feature not in assignments]
 
 
 def save_key(provider_id, raw_key, user):
@@ -84,9 +108,8 @@ def save_key(provider_id, raw_key, user):
         config.provider = provider_id
         config.encrypted_key = crypto.encrypt(key)
         config.key_last4 = key[-4:]
-        config.selected_model = config.selected_model if same_provider else ''
         if not same_provider:
-            config.vision_probes = {}
+            config.vision_probes, config.assignments, config.lost_features = {}, {}, []
         config.rate_limits, config.rate_limits_at = {}, None
         if not same_provider:
             # Un autre fournisseur reçoit les données : l'interrupteur du chat et l'acceptation sont à refaire.
@@ -110,17 +133,60 @@ def refresh_models(user):
     return config
 
 
-def select_model(model_id, user):
+def assign_model(model_id, feature, user, *, redirect_unconfirmed=False):
+    """Affecte un modèle détecté à un usage (`ocr` ou `chat`) et dit ce qui s'est réellement passé.
+
+    OCR : accepté si la lecture d'images est confirmée (API, test ou table) ; refusé et redirigé vers le chat si le
+    modèle ne lit pas les images (`reason='no_vision'`) ; si elle n'est pas confirmée, refus (`vision_untested`) tant que
+    l'administrateur n'a pas testé le modèle, ou redirection vers le chat (`reason='unconfirmed'`) s'il y renonce
+    (`redirect_unconfirmed=True`). Jamais de succès silencieux en cas de redirection.
+    """
+    if feature not in FEATURES:
+        raise LLMConfigError('unknown_feature')
     config = _require_config()
-    ids = [model['id'] for model in config.detected_models]
-    if len(ids) == 1:
+    models = config.detected_models
+    if len(models) == 1:
         raise LLMConfigError('single_model')
-    if model_id not in ids:
+    model = next((m for m in models if m['id'] == model_id), None)
+    if model is None:
         raise LLMConfigError('unknown_model')
-    config.selected_model, config.selection_lost = model_id, False
+    target, reason = feature, None
+    if feature == 'ocr':
+        state = vision_of(config, model)['state']
+        if state == capabilities.NO:
+            target, reason = 'chat', 'no_vision'
+        elif state == capabilities.UNKNOWN:
+            if not redirect_unconfirmed:
+                raise LLMConfigError('vision_untested')
+            target, reason = 'chat', 'unconfirmed'
+    replaced = config.assigned_model(target)
+    config.assignments = {**(config.assignments or {}), target: _assignment(model_id, user)}
+    config.lost_features = [name for name in (config.lost_features or []) if name != target]
     config.updated_by = user
     config.save()
-    _audit('select_model', user, config.provider)
+    _audit(f'assign_{target}' + ('_redirected' if reason else ''), user, config.provider)
+    suggestions = [m['id'] for m in models if m['id'] != model_id and vision_of(config, m)['state'] == capabilities.YES]
+    return {'assigned': [{'feature': target, 'model': model_id}], 'redirected': reason is not None, 'reason': reason,
+            'suggestions': suggestions[:5] if reason else [], 'replaced': replaced if replaced != model_id else ''}
+
+
+def select_model(model_id, user):
+    """Compatibilité (écran antérieur à l'affectation par usage) : choisit le modèle du chat."""
+    assign_model(model_id, 'chat', user)
+    return LLMConfig.load()
+
+
+def unassign_model(feature, user):
+    if feature not in FEATURES:
+        raise LLMConfigError('unknown_feature')
+    config = _require_config()
+    if len(config.detected_models) == 1:
+        raise LLMConfigError('single_model')
+    config.assignments = {name: entry for name, entry in (config.assignments or {}).items() if name != feature}
+    config.lost_features = [name for name in (config.lost_features or []) if name != feature]
+    config.updated_by = user
+    config.save()
+    _audit(f'unassign_{feature}', user, config.provider)
     return config
 
 
@@ -162,12 +228,12 @@ def public_state():
              'chat_forced_by_env': bool(settings.CHAT_LLM_ENABLED)}
     if config is None:
         return state
-    selected = bool(config.selected_model)
+    chat_model = config.assigned_model('chat')
     state.update({
         # Ce qui quitte le serveur, pour l'avertissement de confidentialité affiché à l'administrateur.
         'data_sent': {'chat': 'question_text', 'ocr': 'document_images'},
         'chat_enabled': config.chat_enabled,
-        'chat_active': selected and (config.chat_enabled or bool(settings.CHAT_LLM_ENABLED)),
+        'chat_active': bool(chat_model) and (config.chat_enabled or bool(settings.CHAT_LLM_ENABLED)),
         'privacy_accepted_at': config.privacy_accepted_at.isoformat() if config.privacy_accepted_at else None,
         'rate_limits': {'supported': config.provider != 'gemini', 'values': config.rate_limits,
                         'at': config.rate_limits_at.isoformat() if config.rate_limits_at else None,
@@ -175,13 +241,23 @@ def public_state():
         'provider': config.provider,
         'provider_label': PROVIDERS[config.provider].label,
         'key_hint': f'…{config.key_last4}',
-        'selected_model': config.selected_model,
+        'selected_model': chat_model,  # compatibilité : modèle du chat
+        'assignments': {feature: ({'model': entry.get('model', ''), 'at': entry.get('at')}
+                                  if isinstance((entry := (config.assignments or {}).get(feature)), dict) else None)
+                        for feature in FEATURES},
+        'lost_features': list(config.lost_features or []),
+        'ocr_forced_by_env': _ocr_forced_by_env(),
         'models': [_public_model(config, model) for model in config.detected_models],
         'detected_at': config.detected_at.isoformat() if config.detected_at else None,
         'single_model': len(config.detected_models) == 1,
         'selection_lost': config.selection_lost,
     })
     return state
+
+
+def _ocr_forced_by_env():
+    """`OCR_PROVIDER` explicite dans l'environnement : l'OCR ne passe alors jamais par la configuration du site."""
+    return (os.getenv('OCR_PROVIDER', 'auto').strip().lower() or 'auto') != 'auto'
 
 
 def _public_model(config, model):
@@ -196,7 +272,7 @@ def get_active_config():
 
 
 def active_credentials():
-    """(fournisseur, clé en clair, modèle choisi), ou None. Réservé aux appels serveur (`call_llm`)."""
+    """(fournisseur, clé en clair, modèle du chat), ou None. Réservé aux appels serveur (`call_llm`)."""
     config = LLMConfig.load()
     if config is None or not config.selected_model:
         return None
@@ -235,14 +311,15 @@ def vision_of(config, model):
     return capabilities.supports_vision(config.provider, model, config.vision_probes)
 
 
-def _resolve(require_vision, fallback, site_only):
-    """Configuration du site d'abord ; sinon `fallback` (variables d'environnement) fourni par l'appelant."""
+def _resolve(feature, require_vision, fallback, site_only):
+    """Modèle affecté à l'usage dans la configuration du site d'abord ; sinon `fallback` (variables d'environnement)."""
     config = LLMConfig.load()
-    if config is not None and config.selected_model:
-        chosen = next((m for m in config.detected_models if m.get('id') == config.selected_model), None)
-        if not require_vision or (chosen is not None and vision_of(config, chosen)['state'] == capabilities.YES):
+    model_id = config.assigned_model(feature) if config is not None else ''
+    if model_id:
+        chosen = next((m for m in config.detected_models if m.get('id') == model_id), None)
+        if chosen is not None and (not require_vision or vision_of(config, chosen)['state'] == capabilities.YES):
             try:
-                return config.provider, crypto.decrypt(config.encrypted_key), config.selected_model, 'site'
+                return config.provider, crypto.decrypt(config.encrypted_key), model_id, 'site'
             except crypto.DecryptionFailed:
                 pass
     if fallback and not site_only:
@@ -260,8 +337,8 @@ def _remember_rate_limits(provider, limits):
         pass
 
 
-def has_credentials(fallback=None, require_vision=False, site_only=False):
-    return _resolve(require_vision, fallback, site_only) is not None
+def has_credentials(fallback=None, require_vision=False, site_only=False, feature='chat'):
+    return _resolve(feature, require_vision, fallback, site_only) is not None
 
 
 def call_llm(feature, prompt, *, image=None, json_output=False, max_output_tokens=None, temperature=None,
@@ -270,10 +347,11 @@ def call_llm(feature, prompt, *, image=None, json_output=False, max_output_token
 
     - `fallback` : (fournisseur, clé, modèle) issu des variables d'environnement, utilisé seulement sans configuration
       du site exploitable ; `site_only=True` l'interdit (l'OCR explicite ne change jamais de service).
+    - Le modèle est celui affecté à l'usage `feature` (`ocr`, `chat`) dans la configuration du site.
     - `require_vision` : la configuration du site n'est utilisée que si son modèle lit les images (inconnu = non).
     - Lève uniquement `LLMCallError`.
     """
-    resolved = _resolve(require_vision, fallback, site_only)
+    resolved = _resolve(feature, require_vision, fallback, site_only)
     if resolved is None:
         raise LLMCallError('not_configured')
     return _invoke(feature, resolved, prompt, image=image, json_output=json_output, max_output_tokens=max_output_tokens,
@@ -335,5 +413,5 @@ def probe_vision(model_id, user):
 
 
 __all__ = ['audit_failure', 'LLMConfigError', 'LLMCallError', 'LLMResult', 'call_llm', 'has_credentials', 'get_active_config',
-           'ProviderError', 'save_key', 'refresh_models', 'select_model', 'delete_key', 'probe_vision', 'vision_of',
+           'ProviderError', 'save_key', 'refresh_models', 'select_model', 'assign_model', 'unassign_model', 'FEATURES', 'delete_key', 'probe_vision', 'vision_of',
            'public_state', 'active_credentials', 'set_chat_enabled', 'chat_ai_enabled', 'suggest_provider']

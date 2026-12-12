@@ -11,7 +11,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
 from apps.core.permissions import IsAdministrator
-from apps.core.throttling import LLMConfigThrottle
+from apps.core.throttling import LLMConfigThrottle, LLMProbeThrottle
 from apps.core.utils import StandardResponse
 
 from . import service, usage
@@ -28,12 +28,15 @@ ERRORS = {
     'bad_response': (502, "Réponse inattendue du fournisseur."),
     'timeout': (502, "Le fournisseur n'a pas répondu à temps."),
     'incomplete': (502, "Réponse incomplète du fournisseur."),
+    'rejected': (502, "Requête refusée par le fournisseur."),
     'encryption_unavailable': (503, "Saisie impossible : LLM_CONFIG_ENCRYPTION_KEY est absente ou invalide dans "
                                     "backend/.env (voir .env.example)."),
     'no_models': (400, "Cette clé ne donne accès à aucun modèle de génération de texte."),
     'not_configured': (404, "Aucune clé enregistrée."),
     'single_model': (409, "Un seul modèle est disponible pour cette clé : il est déjà sélectionné."),
     'unknown_model': (400, "Ce modèle ne figure pas dans la liste détectée. Actualisez la liste."),
+    'unknown_feature': (400, "Usage inconnu : ocr ou chat."),
+    'vision_untested': (409, "La lecture d'images de ce modèle n'est pas confirmée : testez-la avant de l'affecter à l'OCR."),
     'key_unreadable': (409, "La clé enregistrée est illisible (clé de chiffrement modifiée). Saisissez-la de nouveau."),
     'privacy_not_accepted': (400, "Vous devez accepter que le texte tapé dans le chat soit envoyé au fournisseur."),
 }
@@ -119,6 +122,63 @@ class ModelView(AdminAPIView):
         return StandardResponse.render(data=_state(), message="Modèle sélectionné.")
 
 
+class AssignmentSerializer(serializers.Serializer):
+    model = serializers.CharField(max_length=200)
+    feature = serializers.ChoiceField(choices=service.FEATURES)
+    redirect_unconfirmed = serializers.BooleanField(required=False, default=False)
+
+
+class AssignmentView(AdminAPIView):
+    """Affecte un modèle à l'OCR ou au chat ; `data.result` dit ce qui s'est réellement passé (redirection, raison,
+    suggestions), jamais un succès silencieux."""
+
+    def put(self, request):
+        serializer = AssignmentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            result = service.assign_model(data['model'], data['feature'], request.user,
+                                          redirect_unconfirmed=data['redirect_unconfirmed'])
+        except LLMConfigError as error:
+            return _error(error.code)
+        state = _state()
+        state['result'] = result
+        return StandardResponse.render(data=state, message="Modèle affecté à l'usage." if not result['redirected']
+                                       else "Modèle affecté au chat (non adapté à l'OCR).")
+
+
+class UnassignView(AdminAPIView):
+    def delete(self, request, feature):
+        try:
+            service.unassign_model(feature, request.user)
+        except LLMConfigError as error:
+            return _error(error.code)
+        return StandardResponse.render(data=_state(), message="Usage désaffecté.")
+
+
+class ProbeSerializer(serializers.Serializer):
+    model = serializers.CharField(max_length=200)
+
+
+class ProbeVisionView(AdminAPIView):
+    """Test de lecture d'images d'un modèle détecté (consomme quelques tokens, compté sous la fonction `probe`)."""
+    throttle_classes = [LLMProbeThrottle]
+
+    def post(self, request):
+        serializer = ProbeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        model = serializer.validated_data['model']
+        try:
+            result = service.probe_vision(model, request.user)
+        except (ProviderError, LLMConfigError) as error:
+            service.audit_failure('probe_vision', request.user, getattr(service.get_active_config(), 'provider', ''),
+                                  error.code)
+            return _error(error.code)
+        state = _state()
+        state['probe'] = result
+        return StandardResponse.render(data=state, message="Test de lecture d'images terminé.")
+
+
 class ChatSerializer(serializers.Serializer):
     enabled = serializers.BooleanField()
     accept_privacy = serializers.BooleanField(required=False, default=False)
@@ -153,4 +213,4 @@ class StatusView(APIView):
 
     def get(self, request):
         config = service.get_active_config()
-        return StandardResponse.render(data={'configured': bool(config and config.selected_model)})
+        return StandardResponse.render(data={'configured': bool(config and config.assignments)})

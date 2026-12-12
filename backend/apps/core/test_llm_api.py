@@ -60,7 +60,8 @@ class LlmApiTests(TestCase):
         anonymous = APIClient()
         for method, path in (('get', 'config/'), ('post', 'config/key/'), ('delete', 'config/key/'),
                              ('post', 'config/refresh/'), ('put', 'config/model/'), ('put', 'config/chat/'),
-                             ('get', 'usage/'), ('get', 'status/')):
+                             ('put', 'config/assignment/'), ('delete', 'config/assignment/ocr/'),
+                             ('post', 'config/probe-vision/'), ('get', 'usage/'), ('get', 'status/')):
             with self.subTest(path=path, method=method):
                 self.assertEqual(getattr(anonymous, method)(BASE + path, {}, format='json').status_code, 401)
 
@@ -68,7 +69,8 @@ class LlmApiTests(TestCase):
         self.client.force_authenticate(self.simple)
         for method, path in (('get', 'config/'), ('post', 'config/key/'), ('delete', 'config/key/'),
                              ('post', 'config/refresh/'), ('put', 'config/model/'), ('put', 'config/chat/'),
-                             ('get', 'usage/')):
+                             ('put', 'config/assignment/'), ('delete', 'config/assignment/ocr/'),
+                             ('post', 'config/probe-vision/'), ('get', 'usage/')):
             with self.subTest(path=path, method=method), patch('requests.get', side_effect=AssertionError('network')):
                 self.assertEqual(getattr(self.client, method)(BASE + path, {}, format='json').status_code, 403)
         self.assertEqual(self.data(self.client.get(BASE + 'status/')), {'configured': False})
@@ -236,7 +238,7 @@ class LlmApiTests(TestCase):
             self.client.delete(BASE + 'config/key/')
         text = '\n'.join(logs.output)
         for expected in ('action=save_key provider=gemini', 'action=save_key_failed provider=gemini',
-                         'code=invalid_key', 'action=select_model', 'action=delete_key', f'user={self.admin.pk}'):
+                         'code=invalid_key', 'action=assign_chat', 'action=delete_key', f'user={self.admin.pk}'):
             self.assertIn(expected, text)
         self.assertNotIn(KEY, text)
         self.assertNotIn(KEY[-4:], text)

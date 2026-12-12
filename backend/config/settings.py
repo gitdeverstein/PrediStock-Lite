@@ -228,7 +228,7 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'login_address': '30/min', 'login_account': '10/min',
         'registration': '30/hour', 'processing': '20/hour', 'chat': '30/min',
-        'admin_setup': '5/hour', 'llm_config': '10/hour',
+        'admin_setup': '5/hour', 'llm_config': '10/hour', 'llm_probe': '10/hour',
     },
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'apps.core.authentication.BearerOrTokenAuthentication',

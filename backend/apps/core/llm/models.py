@@ -13,10 +13,12 @@ class LLMConfig(models.Model):
     provider = models.CharField(max_length=20, choices=PROVIDER_CHOICES)
     encrypted_key = models.TextField()
     key_last4 = models.CharField(max_length=4)
-    selected_model = models.CharField(max_length=200, blank=True)
     detected_models = models.JSONField(default=list)
     detected_at = models.DateTimeField(null=True, blank=True)
-    selection_lost = models.BooleanField(default=False)
+    # Un modèle par usage : {"ocr"|"chat": {"model": identifiant, "at": date ISO, "by": id de l'administrateur ou null}}.
+    assignments = models.JSONField(default=dict, blank=True)
+    # Usages dont le modèle a disparu (ou ne lit plus les images) à la dernière actualisation et qui n'ont pas été réaffectés.
+    lost_features = models.JSONField(default=list, blank=True)
     # Résultats du test de lecture d'image par modèle : {identifiant: {"state": "yes"|"no", "at": date ISO}}.
     vision_probes = models.JSONField(default=dict, blank=True)
     # Interrupteur du recours IA du chat (en plus de la variable CHAT_LLM_ENABLED) ; désactivé par défaut. L'activer
@@ -46,6 +48,20 @@ class LLMConfig(models.Model):
     @classmethod
     def load(cls):
         return cls.objects.filter(pk=1).first()
+
+    def assigned_model(self, feature):
+        """Identifiant du modèle affecté à un usage (`ocr`, `chat`), ou '' s'il n'y en a pas."""
+        entry = (self.assignments or {}).get(feature)
+        return entry.get('model', '') if isinstance(entry, dict) else ''
+
+    @property
+    def selected_model(self):
+        """Compatibilité : le modèle du chat (avant l'affectation par usage, il n'y avait qu'un modèle choisi)."""
+        return self.assigned_model('chat')
+
+    @property
+    def selection_lost(self):
+        return bool(self.lost_features)
 
 
 class LLMUsage(models.Model):

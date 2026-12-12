@@ -123,8 +123,10 @@ class ProbeVisionTests(TestCase):
 
     def test_unknown_model_is_unknown_until_tested(self):
         self.assertEqual(self.state(), {'state': 'unknown', 'source': None})
-        service.select_model('weird-a', self.admin)
-        self.assertFalse(service.has_credentials(require_vision=True, site_only=True))
+        with self.assertRaises(LLMConfigError) as ctx:
+            service.assign_model('weird-a', 'ocr', self.admin)
+        self.assertEqual(ctx.exception.code, 'vision_untested')
+        self.assertFalse(service.has_credentials(require_vision=True, site_only=True, feature='ocr'))
 
     def test_reading_the_code_marks_the_model_as_vision_capable(self):
         result, post = self.run_probe(anthropic_ok(f'REF {self.CODE}'))
@@ -136,10 +138,10 @@ class ProbeVisionTests(TestCase):
         self.assertLessEqual(sent['max_tokens'], service.PROBE_MAX_TOKENS)
 
     def test_a_probed_model_opens_the_ocr_gate(self):
-        service.select_model('weird-a', self.admin)
-        self.assertFalse(service.has_credentials(require_vision=True, site_only=True))
+        self.assertFalse(service.has_credentials(require_vision=True, site_only=True, feature='ocr'))
         self.run_probe(anthropic_ok(self.CODE))
-        self.assertTrue(service.has_credentials(require_vision=True, site_only=True))
+        self.assertEqual(service.assign_model('weird-a', 'ocr', self.admin)['assigned'], [{'feature': 'ocr', 'model': 'weird-a'}])
+        self.assertTrue(service.has_credentials(require_vision=True, site_only=True, feature='ocr'))
 
     def test_a_wrong_answer_marks_the_model_as_text_only(self):
         result, _ = self.run_probe(anthropic_ok('Je ne vois aucune image.'))

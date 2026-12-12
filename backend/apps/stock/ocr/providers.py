@@ -137,7 +137,7 @@ def _ocr_with_site_config(img_bytes: bytes, media_type: str):
     passe alors aux variables d'environnement. Lève RuntimeError(code) si l'appel échoue. Mesuré par `call_llm`.
     """
     from apps.core.llm.service import LLMCallError, call_llm, has_credentials
-    if not has_credentials(require_vision=True, site_only=True):
+    if not has_credentials(require_vision=True, site_only=True, feature='ocr'):
         return None
     try:
         result = call_llm("ocr", VISION_PROMPT, image=(img_bytes, media_type), json_output=True,
