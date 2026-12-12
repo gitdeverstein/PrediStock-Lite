@@ -32,6 +32,8 @@ const PILOT_FILES = [
   "src/pages/achat-vente/AnalysePage.tsx",
   "src/pages/Settings.tsx",
   "src/components/settings/BackupCard.tsx",
+  "src/components/settings/FullImportCard.tsx",
+  "src/components/settings/FullImportDialog.tsx",
   "src/components/settings/LlmSettings.tsx",
   "src/components/settings/LlmKeyCard.tsx",
   "src/components/settings/LlmModelCard.tsx",

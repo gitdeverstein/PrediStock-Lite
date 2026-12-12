@@ -1392,6 +1392,164 @@
           "limit": "OCR compatibility comes from the provider, from our list or from a test on one image: it is not guaranteed for every document."
         }
       }
+    },
+    "data": {
+      "title": "Data",
+      "description": "Fill the application from the full-import Excel workbook.",
+      "import": "Import full data set",
+      "cancel": "Cancel",
+      "close": "Close",
+      "back": "Back",
+      "nothingChanged": "No data was changed.",
+      "analyzing": {
+        "title": "Checking the file…",
+        "message": "The workbook is being checked. Nothing is written yet."
+      },
+      "invalid": {
+        "title": "Import not possible",
+        "other": "Choose another file"
+      },
+      "issues": {
+        "label": "File errors",
+        "sheet": "Sheet “{{sheet}}”",
+        "row": "Row {{row}}:",
+        "more_one": "… and {{count, number}} more error.",
+        "more_other": "… and {{count, number}} more errors."
+      },
+      "choice": {
+        "title": "Erase the existing data, or only add data?",
+        "message": "The file is valid. Choose how to import it.",
+        "summaryReplace": "Erase: {{erased}} to delete, {{added}} to import.",
+        "summaryAppend": "Add: {{added}} to add, {{skipped}} to skip.",
+        "content": "File content",
+        "replace": "1. Erase the data",
+        "append": "2. Add the data",
+        "cancel": "3. Cancel",
+        "nothingToAdd": "There is nothing new to add.",
+        "appendBlocked": "Adding is not possible with the current data."
+      },
+      "cancelled": {
+        "title": "Import cancelled"
+      },
+      "replace": {
+        "title": "Replace the data",
+        "warning": "Warning: {{products}} and {{sales}}, with their related data, will be permanently replaced.",
+        "empty": "The database holds no data to replace.",
+        "products_one": "{{count, number}} product",
+        "products_other": "{{count, number}} products",
+        "sales_one": "{{count, number}} sale",
+        "sales_other": "{{count, number}} sales",
+        "kept": "Accounts are kept. A backup will be created.",
+        "erased": "Will be erased",
+        "typeWord": "Type {{word}} to confirm",
+        "submit": "Erase and import"
+      },
+      "append": {
+        "title": "Add the data",
+        "warning": "{{added}} to add; {{skipped}} to skip. Your current data is kept.",
+        "items_one": "{{count, number}} item",
+        "items_other": "{{count, number}} items",
+        "duplicates_one": "{{count, number}} duplicate",
+        "duplicates_other": "{{count, number}} duplicates",
+        "added": "Will be added",
+        "submit": "Add"
+      },
+      "writing": {
+        "title": "Please wait…",
+        "keepOpen": "Do not close the application.",
+        "progress": "Import progress",
+        "noWorker": "The task has not started. Check that the “qcluster” process is running.",
+        "steps": {
+          "waiting": "Preparing…",
+          "validation": "Checking the file",
+          "sauvegarde": "Backup",
+          "suppression": "Deleting the old data",
+          "insertion": "Adding the data"
+        }
+      },
+      "success": {
+        "title": "Import complete",
+        "replaced": "Old data overwritten, import successful.",
+        "appended": "Data added successfully.",
+        "added": "Added",
+        "nothing": "No new item.",
+        "backup": "Backup: {{name}}",
+        "skipped_one": "{{count, number}} item skipped",
+        "skipped_other": "{{count, number}} items skipped",
+        "download": "Download the list",
+        "skippedFile": "skipped-items.csv",
+        "downloadFailed": "The download failed.",
+        "dashboard": "Open the dashboard"
+      },
+      "failure": {
+        "title": "The import failed",
+        "intact": "Your previous data is intact.",
+        "retry": "Try again"
+      },
+      "errors": {
+        "missing_file": "No file received.",
+        "file_too_large": "The file is larger than 10 MB.",
+        "invalid_workbook": "The workbook contains errors.",
+        "token_expired": "The preview has expired: the file must be checked again.",
+        "confirmation_required": "The confirmation is missing.",
+        "replace_disabled": "Replacing data is disabled on this server.",
+        "backup_disabled": "Backups are disabled: replacing data is refused.",
+        "import_running": "An import is already running.",
+        "not_found": "This import cannot be found.",
+        "throttled": "Too many requests. Try again later.",
+        "network": "The server cannot be reached.",
+        "unknown": "The request failed."
+      },
+      "counts": {
+        "added": {
+          "Categories": "Categories",
+          "Fournisseurs": "Suppliers",
+          "Produits": "Products",
+          "Variantes": "Variants",
+          "Lots": "Batches",
+          "Seuils": "Threshold history",
+          "Achats": "Purchase orders",
+          "Lignes_achat": "Purchase lines",
+          "Ventes": "Sales",
+          "Lignes_vente": "Sale lines",
+          "Mouvements": "Stock movements",
+          "Remboursements": "Refunds",
+          "Paiements": "Payments",
+          "Inventaires": "Inventories",
+          "Lignes_inventaire": "Inventory lines"
+        },
+        "erased": {
+          "commandes_transactionpaiement": "Payments",
+          "commandes_remboursement": "Refunds",
+          "commandes_produitdonneevente": "Sale lines",
+          "commandes_contenudans": "Purchase lines",
+          "commandes_donneevente": "Sales",
+          "commandes_boncommande": "Purchase orders",
+          "stock_inventaire": "Inventory lines",
+          "stock_historiqueinventaire": "Inventories",
+          "stock_historiqueseuilstock": "Threshold history",
+          "stock_mouvementstock": "Stock movements",
+          "forecasting_recommandation_utilisateurs_appliquants": "Applied recommendations",
+          "forecasting_recommandation": "Recommendations",
+          "forecasting_prediction": "Forecasts",
+          "forecasting_rupturestock": "Predicted stock-outs",
+          "forecasting_modele": "Forecasting models",
+          "forecasting_forecastrun": "Forecast runs",
+          "forecasting_importrow": "Import rows",
+          "forecasting_executionpipeline": "Import runs",
+          "forecasting_dataimport": "Import files",
+          "notifications_alerte": "Alerts",
+          "notifications_notification": "Notifications",
+          "core_backgroundjob": "Background tasks",
+          "catalogue_supplier_products": "Product–supplier links",
+          "catalogue_productimage": "Product images",
+          "catalogue_productbatch": "Batches",
+          "catalogue_produitdv": "Variants",
+          "catalogue_product": "Products",
+          "catalogue_supplier": "Suppliers",
+          "catalogue_category": "Categories"
+        }
+      }
     }
   },
   "suppliers": {

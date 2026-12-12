@@ -1392,6 +1392,164 @@
           "limit": "La compatibilité OCR vient du fournisseur, de notre liste ou d'un test sur une image : elle n'est pas garantie sur tous les documents."
         }
       }
+    },
+    "data": {
+      "title": "Données",
+      "description": "Remplir l’application à partir du classeur Excel d’import complet.",
+      "import": "Importer des données complètes",
+      "cancel": "Annuler",
+      "close": "Fermer",
+      "back": "Retour",
+      "nothingChanged": "Aucune donnée n’a été modifiée.",
+      "analyzing": {
+        "title": "Analyse du fichier…",
+        "message": "Le classeur est vérifié. Rien n’est encore écrit."
+      },
+      "invalid": {
+        "title": "Importation impossible",
+        "other": "Choisir un autre fichier"
+      },
+      "issues": {
+        "label": "Erreurs du fichier",
+        "sheet": "Feuille « {{sheet}} »",
+        "row": "Ligne {{row}} :",
+        "more_one": "… et {{count, number}} autre erreur.",
+        "more_other": "… et {{count, number}} autres erreurs."
+      },
+      "choice": {
+        "title": "Effacer les données existantes ou ajouter seulement les données ?",
+        "message": "Le fichier est valide. Choisissez comment l’importer.",
+        "summaryReplace": "Effacer : {{erased}} à supprimer, {{added}} à importer.",
+        "summaryAppend": "Ajouter : {{added}} à ajouter, {{skipped}} à ignorer.",
+        "content": "Contenu du fichier",
+        "replace": "1. Effacer les données",
+        "append": "2. Ajouter les données",
+        "cancel": "3. Annuler",
+        "nothingToAdd": "Il n’y a rien de nouveau à ajouter.",
+        "appendBlocked": "L’ajout est impossible avec les données actuelles."
+      },
+      "cancelled": {
+        "title": "Importation annulée"
+      },
+      "replace": {
+        "title": "Remplacer les données",
+        "warning": "Attention : {{products}} et {{sales}}, ainsi que les données liées, seront définitivement remplacés.",
+        "empty": "La base ne contient aucune donnée à remplacer.",
+        "products_one": "{{count, number}} produit",
+        "products_other": "{{count, number}} produits",
+        "sales_one": "{{count, number}} vente",
+        "sales_other": "{{count, number}} ventes",
+        "kept": "Les comptes sont conservés. Une sauvegarde sera créée.",
+        "erased": "Sera effacé",
+        "typeWord": "Saisissez {{word}} pour confirmer",
+        "submit": "Effacer et importer"
+      },
+      "append": {
+        "title": "Ajouter les données",
+        "warning": "{{added}} à ajouter ; {{skipped}} à ignorer. Vos données actuelles sont conservées.",
+        "items_one": "{{count, number}} élément",
+        "items_other": "{{count, number}} éléments",
+        "duplicates_one": "{{count, number}} doublon",
+        "duplicates_other": "{{count, number}} doublons",
+        "added": "Sera ajouté",
+        "submit": "Ajouter"
+      },
+      "writing": {
+        "title": "Veuillez patienter…",
+        "keepOpen": "Ne fermez pas l’application.",
+        "progress": "Avancement de l’importation",
+        "noWorker": "Le traitement n’a pas démarré. Vérifiez que le processus « qcluster » est lancé.",
+        "steps": {
+          "waiting": "Préparation…",
+          "validation": "Vérification du fichier",
+          "sauvegarde": "Sauvegarde",
+          "suppression": "Suppression des anciennes données",
+          "insertion": "Ajout des données"
+        }
+      },
+      "success": {
+        "title": "Importation réussie",
+        "replaced": "Anciennes données écrasées, importation réussie.",
+        "appended": "Données ajoutées avec succès.",
+        "added": "Ajouté",
+        "nothing": "Aucun nouvel élément.",
+        "backup": "Sauvegarde : {{name}}",
+        "skipped_one": "{{count, number}} élément ignoré",
+        "skipped_other": "{{count, number}} éléments ignorés",
+        "download": "Télécharger la liste",
+        "skippedFile": "elements-ignores.csv",
+        "downloadFailed": "Le téléchargement a échoué.",
+        "dashboard": "Voir le tableau de bord"
+      },
+      "failure": {
+        "title": "L’importation a échoué",
+        "intact": "Vos données précédentes sont intactes.",
+        "retry": "Réessayer"
+      },
+      "errors": {
+        "missing_file": "Aucun fichier reçu.",
+        "file_too_large": "Le fichier dépasse 10 Mo.",
+        "invalid_workbook": "Le classeur contient des erreurs.",
+        "token_expired": "La prévisualisation a expiré : le fichier doit être vérifié de nouveau.",
+        "confirmation_required": "La confirmation est manquante.",
+        "replace_disabled": "Le remplacement des données est désactivé sur ce serveur.",
+        "backup_disabled": "Les sauvegardes sont désactivées : le remplacement des données est refusé.",
+        "import_running": "Un import est déjà en cours.",
+        "not_found": "Cet import est introuvable.",
+        "throttled": "Trop de demandes. Réessayez plus tard.",
+        "network": "Le serveur est injoignable.",
+        "unknown": "La demande a échoué."
+      },
+      "counts": {
+        "added": {
+          "Categories": "Catégories",
+          "Fournisseurs": "Fournisseurs",
+          "Produits": "Produits",
+          "Variantes": "Variantes",
+          "Lots": "Lots",
+          "Seuils": "Historique des seuils",
+          "Achats": "Achats",
+          "Lignes_achat": "Lignes d’achat",
+          "Ventes": "Ventes",
+          "Lignes_vente": "Lignes de vente",
+          "Mouvements": "Mouvements de stock",
+          "Remboursements": "Remboursements",
+          "Paiements": "Paiements",
+          "Inventaires": "Inventaires",
+          "Lignes_inventaire": "Lignes d’inventaire"
+        },
+        "erased": {
+          "commandes_transactionpaiement": "Paiements",
+          "commandes_remboursement": "Remboursements",
+          "commandes_produitdonneevente": "Lignes de vente",
+          "commandes_contenudans": "Lignes d’achat",
+          "commandes_donneevente": "Ventes",
+          "commandes_boncommande": "Achats",
+          "stock_inventaire": "Lignes d’inventaire",
+          "stock_historiqueinventaire": "Inventaires",
+          "stock_historiqueseuilstock": "Historique des seuils",
+          "stock_mouvementstock": "Mouvements de stock",
+          "forecasting_recommandation_utilisateurs_appliquants": "Recommandations appliquées",
+          "forecasting_recommandation": "Recommandations",
+          "forecasting_prediction": "Prévisions",
+          "forecasting_rupturestock": "Ruptures prévues",
+          "forecasting_modele": "Modèles de prévision",
+          "forecasting_forecastrun": "Exécutions de prévision",
+          "forecasting_importrow": "Lignes d’import",
+          "forecasting_executionpipeline": "Exécutions d’import",
+          "forecasting_dataimport": "Fichiers d’import",
+          "notifications_alerte": "Alertes",
+          "notifications_notification": "Notifications",
+          "core_backgroundjob": "Traitements",
+          "catalogue_supplier_products": "Liens produits-fournisseurs",
+          "catalogue_productimage": "Images de produit",
+          "catalogue_productbatch": "Lots",
+          "catalogue_produitdv": "Variantes",
+          "catalogue_product": "Produits",
+          "catalogue_supplier": "Fournisseurs",
+          "catalogue_category": "Catégories"
+        }
+      }
     }
   },
   "suppliers": {
