@@ -29,17 +29,13 @@ const Chatbot = ({ open: isOpen, onOpenChange }: { open: boolean; onOpenChange: 
   const [isLoading, setIsLoading] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-  const scrollToBottom = () => {
-    if (scrollAreaRef.current) {
-      const scrollContainer = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
-      if (scrollContainer) {
-        scrollContainer.scrollTop = scrollContainer.scrollHeight;
-      }
-    }
-  };
-
+  // Une réponse plus haute que le panneau est montrée depuis son début : la première phrase est la réponse.
   useEffect(() => {
-    scrollToBottom();
+    const viewport = scrollAreaRef.current?.querySelector('[data-radix-scroll-area-viewport]');
+    const last = viewport?.querySelector('[role=log]')?.lastElementChild;
+    if (!viewport || !last) return;
+    const lastTop = last.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop;
+    viewport.scrollTop = Math.min(viewport.scrollHeight, lastTop);
   }, [messages]);
 
   const handleSendMessage = async (content: string) => {
@@ -117,8 +113,9 @@ const Chatbot = ({ open: isOpen, onOpenChange }: { open: boolean; onOpenChange: 
         <div id="chat-panel" ref={panelRef} role="region" aria-label={t("chat.region")} tabIndex={-1} onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); close(); } }} className="fixed bottom-24 right-4 z-50 flex h-[600px] max-h-[calc(100dvh-8rem)] w-[min(500px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl outline-none sm:right-6">
           <ChatHeader onClose={close} />
           
-          <ScrollArea ref={scrollAreaRef} className="flex-1 p-4 [&_[data-radix-scroll-area-viewport]>div]:!block" aria-live="polite">
-            <div className="space-y-4">
+          <ScrollArea ref={scrollAreaRef} className="flex-1 p-4 [&_[data-radix-scroll-area-viewport]>div]:!block">
+            {/* role=log : les lecteurs d'écran annoncent chaque nouveau message, sans relire l'historique. */}
+            <div role="log" aria-label={t("chat.region")} className="space-y-4">
               {messages.map((message, index) => (
                 <ChatMessage
                   key={message.id}

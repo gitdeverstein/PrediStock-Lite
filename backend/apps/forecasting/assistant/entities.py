@@ -20,6 +20,9 @@ VOCABULARY = {
     'produit', 'produits', 'article', 'articles', 'stock', 'stocks', 'categorie', 'categories', 'fournisseur',
     'fournisseurs', 'vente', 'ventes', 'achat', 'achats', 'prix', 'product', 'products', 'item', 'items',
     'commande', 'commandes', 'alerte', 'alertes', 'reference', 'references',
+    'rupture', 'ruptures', 'seuil', 'sous', 'dessous', 'aucun', 'sans', 'mouvement', 'mouvements', 'valeur', 'liste',
+    'prevision', 'previsions', 'retour', 'retours', 'out', 'below', 'threshold', 'movement', 'movements', 'value', 'list',
+    'forecast', 'order', 'supplier', 'sales',
 }
 # Nom long cité par un seul mot qui le distingue (« riz » pour « Riz Makalioka premium sac de … ») : retenu, avec un
 # score fixe inférieur à toute vraie couverture, de sorte que deux produits en « riz » restent à égalité (précision).
@@ -81,6 +84,7 @@ class Match:
     score: float
     full: bool
     used: frozenset = field(default_factory=frozenset)
+    numbers: int = 0    # nombres du nom présents dans le message
 
 
 def match_names(text, entries, close_map=None):
@@ -104,6 +108,7 @@ def match_names(text, entries, close_map=None):
     for entry in entries:
         for name_word in set(entry.words):
             frequency[name_word] = frequency.get(name_word, 0) + 1
+    rejected = []   # noms trop peu couverts, repris s'ils partagent les mots d'un nom retenu
     for entry in entries:
         if (entry.kind, entry.pk) in full_pks:
             continue
@@ -121,6 +126,8 @@ def match_names(text, entries, close_map=None):
         partial = False
         if not hit or len(hit) * 2 < len(entry.words):
             if not (entry.kind == 'product' and distinctive):
+                if hit and entry.kind == 'product' and not hit <= VOCABULARY:
+                    rejected.append(Match(entry, PARTIAL_SCORE, False, frozenset(hit)))
                 continue
             partial = True
         if not exact and len(hit) < len(entry.words):
@@ -128,8 +135,14 @@ def match_names(text, entries, close_map=None):
         if hit <= VOCABULARY:
             continue  # seuls des mots courants : le nom doit être cité en entier (« Produit 01 »)
         score = PARTIAL_SCORE if partial else len(hit) / len(entry.words)
-        score += 0.1 * sum(n in word_set for n in entry.numbers)  # « 1 L » plutôt que « 2 L »
-        matches.append(Match(entry, score, False, frozenset(hit)))
+        numbers = sum(n in word_set for n in entry.numbers)
+        score += 0.1 * numbers  # « 1 L » plutôt que « 2 L »
+        matches.append(Match(entry, score, False, frozenset(hit), numbers))
+    # « riz » retenu pour « Riz long sac » désigne aussi « Riz long premium » : il faudra demander lequel.
+    named = [m.used for m in matches if not m.full and m.entry.kind == 'product']
+    matches += [other for other in rejected
+                # Mots écrits tels quels : « sable » ne propose pas un « câble ».
+                if any(other.used >= used and used <= set(other.entry.words) for used in named)]
     return sorted(matches, key=lambda m: m.score, reverse=True)
 
 
@@ -139,7 +152,9 @@ def best(matches, kind):
     if not of_kind:
         return None, []
     top = of_kind[0]
-    ties = [m for m in of_kind[1:] if abs(m.score - top.score) < 0.05 and not top.full]
+    # À égalité : même score, ou un nom qui contient tous les mots que la personne a donnés.
+    ties = [] if top.full else [m for m in of_kind[1:]
+                                if abs(m.score - top.score) < 0.05 or (m.used >= top.used and m.numbers >= top.numbers)]
     return top, ties
 
 

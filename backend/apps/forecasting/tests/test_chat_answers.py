@@ -4,6 +4,7 @@ from datetime import timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from django.core.cache import cache
 from django.db import DatabaseError
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
@@ -74,6 +75,9 @@ class ChatFixture(TestCase):
             Prediction.objects.create(product=cls.rice5, date_prediction=today + timedelta(days=offset),
                                       stock_prevu=2 - offset, rupture=offset >= 3, horizon=offset, modele_utilise='test')
 
+    def setUp(self):
+        cache.clear()   # le compteur de limitation du chat ne passe pas d'un test à l'autre
+
     def ask(self, message, user=None, **extra):
         client = APIClient()
         client.force_authenticate(user or self.user)
@@ -90,18 +94,19 @@ class ExactFiguresTests(ChatFixture):
     def test_stock_value_counts_priced_products_only(self):
         data = self.data('valeur du stock')
         self.assertEqual(data['rows'], [('Épicerie test', 4, Decimal(18000))])
-        self.assertIn(f'Valeur totale : 18{NNBSP}000 Ar.', data['user_friendly_response'])
-        self.assertIn('2 produit(s) sans prix', data['user_friendly_response'])
+        self.assertIn(f'Valeur du stock : 18{NNBSP}000 Ar', data['user_friendly_response'])
+        self.assertIn('2 produits sans prix ne sont pas comptés', data['user_friendly_response'])
 
     def test_sales_of_the_month_by_status(self):
         data = self.data("chiffre d'affaires du mois")
         self.assertEqual(sorted(data['rows']), [('En attente', 1, Decimal(500)), ('Livré', 1, Decimal(3000))])
-        self.assertIn(f'1 vente(s) pour 3{NNBSP}000 Ar', data['user_friendly_response'])
+        self.assertIn(f'1 vente pour 3{NNBSP}000 Ar', data['user_friendly_response'])
 
     def test_comparison_with_last_month(self):
         data = self.data('compare les ventes de ce mois et du mois dernier')
         self.assertEqual(data['rows'], [('ce mois-ci', 1, Decimal(3000)), ('le mois dernier', 1, Decimal(2000))])
-        self.assertIn('Évolution : +50,00 %', data['user_friendly_response'])
+        self.assertIn('en hausse', data['user_friendly_response'])
+        self.assertIn('+50,0\u00a0%', data['user_friendly_response'])
 
     def test_pending_purchase_orders(self):
         self.assertEqual(self.data('commandes fournisseurs en attente')['rows'], [('En attente', 1, Decimal(1000))])
@@ -111,7 +116,7 @@ class ExactFiguresTests(ChatFixture):
     def test_refunds_and_unsettled_total(self):
         self.assertEqual([row[4] for row in self.data('remboursements non réglés')['rows']], [Decimal(300)])
         text = self.data('liste des retours')['user_friendly_response']
-        self.assertIn('2 remboursement(s) pour 500 Ar, dont 300 Ar non réglés', text)
+        self.assertIn('2 remboursements pour 500 Ar, dont 300 Ar non réglés', text)
 
     def test_active_alerts_most_urgent_first(self):
         rows = self.data('alertes actives')['rows']
@@ -189,7 +194,7 @@ class DialogueTests(ChatFixture):
     def test_english_question_gets_an_english_answer(self):
         data = self.data('stock value')
         self.assertEqual((data['language'], data['columns'][0]), ('en', 'Category'))
-        self.assertIn('Total value: 18,000 Ar.', data['user_friendly_response'])
+        self.assertIn('Stock value: 18,000 Ar', data['user_friendly_response'])
 
     def test_interface_language_is_used_when_the_message_is_neutral(self):
         data = self.data('riz test 1 kg', language='en')

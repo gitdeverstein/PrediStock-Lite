@@ -11,6 +11,7 @@ from django.utils import timezone
 from . import llm, queries, responses
 
 MAX_CHOICES = 3
+MAX_NAME_CHOICES = 5
 SOURCE = 'PrediStock'
 SOURCE_WITH_AI = 'PrediStock + IA'
 unknown_log = logging.getLogger('predistock.chat.unknown')
@@ -28,13 +29,14 @@ def _payload(kind, text, language, **extra):
 
 
 def _entity_choices(u, message):
-    """Précision sur un nom : le message d'origine, complété par le nom complet choisi."""
+    """Précision sur un nom : le message d'origine, complété par le nom complet choisi.
+    Rend (type, choix, nombre de noms possibles)."""
     for kind in ('product', 'supplier', 'category'):
         names = u.ambiguous.get(kind)
         if names:
             base = message.strip().rstrip('?!. ')
-            return kind, [{'label': name, 'message': f'{base} ({name})'} for name in names[:MAX_CHOICES]]
-    return None, []
+            return kind, [{'label': name, 'message': f'{base} ({name})'} for name in names[:MAX_NAME_CHOICES]], len(names)
+    return None, [], 0
 
 
 def guidance(u, language, understood=True):
@@ -50,6 +52,24 @@ def guidance(u, language, understood=True):
                     understood=False)
 
 
+# Pour chaque limite : les questions proposées à la place.
+ISSUE_SUGGESTIONS = {
+    'action': ('STOCK', 'PRODUCTS', 'MOVEMENTS'), 'year': ('SALES', 'COMPARE', 'TOP_SALES'),
+    'unfiltered': ('SALES', 'TOP_SALES', 'PRODUCTS'), 'unknown_name': ('PRODUCTS', 'CATEGORY', 'STOCK'), 'which_product': ('PRODUCTS', 'STOCK', 'CATEGORY'),
+    'thanks': responses.STARTERS, 'why': responses.STARTERS, 'out_of_scope': responses.STARTERS, 'profit': ('SALES', 'COMPARE', 'STOCK_VALUE'),
+}
+
+
+def limit(u):
+    """Dire ce qui ne peut pas être fait, puis proposer la suite."""
+    code, detail = u.issue
+    if code == 'unfiltered':
+        detail = responses.TEXTS[u.language][detail]
+    link = '/products' if code in ('action', 'unknown_name') else None
+    return _payload('guidance', responses.TEXTS[u.language][code].format(detail=detail), u.language, understood=False,
+                    suggestions=responses.suggestions(ISSUE_SUGGESTIONS[code], u.language), link=link)
+
+
 def _log_unknown(u, outcome):
     """Question non comprise par le moteur local, sans identifiant d'utilisateur : sert à enrichir le vocabulaire."""
     unknown_log.info('language=%s ai=%s question=%s', u.language, outcome, u.text[:200])
@@ -58,6 +78,8 @@ def _log_unknown(u, outcome):
 def reply(u, message, user, index=None):
     """Données de la réponse (format `data` de l'API). Peut lever DatabaseError."""
     lang = u.language
+    if u.issue:
+        return limit(u)
     if u.intent == 'HELP':
         return guidance(u, lang)
     if not u.intent:
@@ -67,9 +89,12 @@ def reply(u, message, user, index=None):
         if interpreted is None:
             return guidance(u, lang, understood=False)
         u = interpreted
-    kind, choices = _entity_choices(u, message)
+    kind, choices, total = _entity_choices(u, message)
     if choices:
-        return _payload('clarification', responses.TEXTS[lang][f'clarify_{kind}'], lang, choices=choices,
+        text = responses.TEXTS[lang][f'clarify_{kind}'].format(n=total)
+        if total > len(choices):
+            text += responses.TEXTS[lang]['clarify_other']
+        return _payload('clarification', text, lang, choices=choices,
                         context={'intent': u.intent, 'product_id': None})
     if u.competing:
         product = u.entities.get('product')
@@ -77,6 +102,10 @@ def reply(u, message, user, index=None):
         return _payload('clarification', responses.TEXTS[lang]['clarify_intent'], lang,
                         choices=responses.suggestions(options[:MAX_CHOICES], lang, product),
                         context={'intent': u.intent, 'product_id': u.ids.get('product')})
+    scope = queries.unapplied_filter(u)
+    if scope:
+        u.issue = ('unfiltered', scope)  # un total non filtré serait lu comme celui de la catégorie
+        return limit(u)
     result = queries.run(u, user)
     columns = result.columns
     return _payload(

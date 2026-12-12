@@ -23,8 +23,8 @@ INTENT_PATTERNS = {
         (r'\bliste des produits\b|\bcatalogue\b|\ball products\b|\btous les (?:produits|articles)\b', 1.5),
         (r'\baffiche\b|\bmontre\b|\bshow me\b', 0.5), (r'\blist[e]?\b', 0.3), (r'\b(?:produits|articles|products)\b', 0.5),
     ],
-    'CATEGORY': [(r'\bcategorie\b', 2)],
-    'SUPPLIER': [(r'\bfournisseur\b', 2), (r'\bcoordonnees\b|\bcontact\b', 2), (r'\binfos?\b|\binformations?\b', 0.5)],
+    'CATEGORY': [(r'(?<!dans la )(?<!de la )\bcategorie\b', 2)],   # « dans la catégorie X » est un filtre
+    'SUPPLIER': [(r'\bfournisseur\b', 2), (r'\bfournisseur (?:est ce qu )?(?:on |nous |je )?achet\w*', 2), (r'\bcoordonnees\b|\bcontact\b', 2), (r'\binfos?\b|\binformations?\b', 0.5)],
     'PREDICTION': [(r'\bprevision\b', 2), (r'\ba venir\b|\bprochains jours\b', 1),
                    (r'\bon aura\b|\bnous aurons\b|\bil y aura\b|\bwill we have\b|\bwe will have\b', 2.5),
                    (r'\b(?:quel|combien) sera\b|\bsera le stock\b|\bwill (?:the )?stock be\b|\bwill be left\b', 2.5)],
@@ -41,9 +41,12 @@ INTENT_PATTERNS = {
           r'|\bnot moved\b|\brien vendu\b|\bpas vendus?\b|\bpas bouge\b|\bdorment\b|\bjamais sortis?\b|\bjamais vendus?\b|\bnever sold\b'
           r'|\bimmobiles?\b|\bne se vend(?:ent)? pas\b|\b(?:hasn|haven|didn|hadn) t (?:sold|sell|moved)\b|\bno sales? for\b|\bnot sold\b|\bsans (?:aucune )?ventes?\b|\baucune vente depuis\b'), 4),
     ],
-    'COMPARE': [(r'\bcompar\w*\b|\bpar rapport\b|\bvs\b|\bversus\b|\bevolution\b|\bplus qu au\b', 4)],
+    'COMPARE': [(r'\bcompar\w*\b|\bpar rapport\b|\bvs\b|\bversus\b|\bevolution\b|\bplus qu au\b', 4),
+                (r'\bvendus? (?:plus|moins) qu\w*\b|\bventes? (?:ont (?:elles )?|a |sont (?:elles )?en )?(?:augment|baiss|diminu|progress|hausse)\w*'
+                 r'|\bsell more than\b|\bsold more\b|\bsales (?:are |have |did )?(?:up\b|down\b|increas|decreas|drop)\w*', 4)],
     'SALES': [(r'\bventes?\b|\bvendu\b|\bvend\b|\bsales\b|\bsold\b|\bsell\b', 1.5), (r'\bchiffreaffaires\b', 3), (r'\bchiffre\b|\bencaisse\w*\b', 2)],
     'PURCHASES': [
+        (r'\bcommandes? en attente\b|\bpending (?:purchase )?orders?\b', 2.5),
         (r'\bcommandes? fournisseur\b|\bbons? de commande\b', 3),
         (r'\bdepenses?\b|\bspend\w*\b|\bspent\b', 2.5),
         (r'\bcommandes? (?:\w+ ){0,2}(?:aux|a|chez) fournisseurs?\b', 4),

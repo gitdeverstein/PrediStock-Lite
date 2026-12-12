@@ -6,7 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CHAT_VISIBLE_ROWS, formatChatCell, isNumericColumn, splitReplyText } from "@/lib/chat-format";
 import { cn } from "@/lib/utils";
-import type { ChatOption, ChatReply } from "@/services/chatbotService";
+import { formatReadAt, type ChatOption, type ChatReply } from "@/services/chatbotService";
 
 export interface Message {
   id: string;
@@ -79,7 +79,7 @@ function ResultTable({ reply }: { reply: ChatReply }) {
                 <th
                   key={reply.columnKeys[column] || label}
                   scope="col"
-                  className={cn("whitespace-nowrap px-2 py-2 font-medium text-muted-foreground sm:px-3", isNumericColumn(reply.columnKeys[column]) ? "text-right" : "text-left")}
+                  className={cn("px-2 py-2 align-bottom font-medium text-muted-foreground sm:px-3", isNumericColumn(reply.columnKeys[column]) ? "text-right" : "text-left")}
                 >
                   {label}
                 </th>
@@ -115,9 +115,7 @@ function ResultTable({ reply }: { reply: ChatReply }) {
 
 function sourceLabel(reply: ChatReply, t: TFunction, language: string): string | null {
   if (!reply.source) return null;
-  const date = reply.asOf ? new Date(reply.asOf) : null;
-  const shown = date && Number.isFinite(date.getTime()) ? date.toLocaleString(language === "en" ? "en-US" : "fr-FR") : "";
-  return t("chat.source", { source: reply.source, date: shown });
+  return t("chat.source", { source: reply.source, date: formatReadAt(reply.asOf, language) });
 }
 
 const ChatMessage = ({ message, interactive = false, onSend, onNavigate }: ChatMessageProps) => {

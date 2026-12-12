@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from django.utils import timezone
 
-SHOWN_IN_TEXT = 10
+SHOWN_IN_TEXT = 5
 MONEY_COLUMNS = {'price', 'value', 'amount', 'line_amount'}
 TRANSLATED_COLUMNS = {'status', 'verdict', 'movement_type', 'priority', 'refund_type', 'settlement', 'period'}
 
@@ -20,7 +20,7 @@ LABELS = {
         'movement_type': 'Mouvement', 'quantity': 'Quantité', 'reason': 'Motif', 'last_movement': 'Dernier mouvement',
         'period': 'Période', 'sales_count': 'Nombre de ventes', 'amount': 'Montant (Ar)', 'orders': 'Bons de commande',
         'refund_type': 'Origine', 'settlement': 'Règlement', 'measured_delay': 'Délai constaté (jours)',
-        'rupture_date': 'Rupture prévue le', 'lowest_forecast': 'Stock prévu minimum', 'verdict': 'Verdict',
+        'threshold_date': 'Sous le seuil le', 'rupture_date': 'Rupture prévue le', 'lowest_forecast': 'Stock prévu minimum', 'verdict': 'Verdict',
         'created': 'Créée le', 'alert_type': 'Alerte',
     },
     'en': {
@@ -33,7 +33,7 @@ LABELS = {
         'movement_type': 'Movement', 'quantity': 'Quantity', 'reason': 'Reason', 'last_movement': 'Last movement',
         'period': 'Period', 'sales_count': 'Sales', 'amount': 'Amount (Ar)', 'orders': 'Purchase orders',
         'refund_type': 'Source', 'settlement': 'Settlement', 'measured_delay': 'Measured delay (days)',
-        'rupture_date': 'Stock-out expected on', 'lowest_forecast': 'Lowest forecast stock', 'verdict': 'Verdict',
+        'threshold_date': 'Below threshold on', 'rupture_date': 'Stock-out expected on', 'lowest_forecast': 'Lowest forecast stock', 'verdict': 'Verdict',
         'created': 'Created on', 'alert_type': 'Alert',
     },
 }
@@ -65,11 +65,11 @@ MONTH_NAMES = {
 PERIODS = {
     'fr': {'today': "aujourd'hui", 'yesterday': 'hier', 'tomorrow': 'demain', 'this_week': 'cette semaine',
            'last_week': 'la semaine dernière', 'next_week': 'la semaine prochaine', 'this_month': 'ce mois-ci',
-           'last_month': 'le mois dernier', 'this_year': 'cette année', 'since_monday': 'depuis lundi',
+           'last_month': 'le mois dernier', 'this_year': 'cette année', 'all_time': 'depuis le début', 'since_monday': 'depuis lundi',
            'last_days': 'sur les {n} derniers jours', 'next_days': 'dans les {n} prochains jours', 'month': 'en {month}'},
     'en': {'today': 'today', 'yesterday': 'yesterday', 'tomorrow': 'tomorrow', 'this_week': 'this week',
            'last_week': 'last week', 'next_week': 'next week', 'this_month': 'this month', 'last_month': 'last month',
-           'this_year': 'this year', 'since_monday': 'since Monday', 'last_days': 'over the last {n} days',
+           'this_year': 'this year', 'all_time': 'since the beginning', 'since_monday': 'since Monday', 'last_days': 'over the last {n} days',
            'next_days': 'in the next {n} days', 'month': 'in {month}'},
 }
 
@@ -129,11 +129,11 @@ NO_MATCH = {
         'THRESHOLD': 'Tous les produits sont au-dessus de leur seuil minimum.', 'PRODUCTS': 'Aucun produit ne correspond à ce filtre.',
         'CATEGORY': 'Aucune catégorie ne correspond.', 'SUPPLIER': 'Aucun fournisseur ne correspond.',
         'PREDICTION': 'Aucune prévision sur cette période pour ce choix.',
-        'TOP_SALES': 'Aucune vente livrée sur cette période.', 'RECOMMANDATION': 'Aucune recommandation pour ce produit.',
+        'TOP_SALES': 'Aucune vente livrée{period}.', 'RECOMMANDATION': 'Aucune recommandation en attente.',
         'STOCK_VALUE': 'Aucun produit actif ne correspond.', 'MOVEMENTS': 'Aucun mouvement de stock pour ce choix.',
         'DORMANT': 'Tous les produits actifs ont bougé depuis {days} jours.',
         'ALERTS': 'Aucune alerte active.', 'REFUNDS': 'Aucun remboursement pour ce choix.',
-        'SHORTAGE_RISK': 'Aucune rupture prévue entre le {start} et le {end}.', 'SALES': 'Aucune vente sur cette période.',
+        'SHORTAGE_RISK': 'Aucune rupture prévue entre le {start} et le {end}.', 'SALES': 'Aucune vente{period}.',
         'PURCHASES': 'Aucun bon de commande pour ce choix.', 'COMPARE': 'Aucune période reconnue à comparer.',
         'SUPPLIER_PERF': 'Aucun fournisseur actif ne correspond.',
     },
@@ -141,11 +141,11 @@ NO_MATCH = {
         'STOCK': 'No matching active product.', 'RUPTURE': 'No stock-out, current or expected.',
         'THRESHOLD': 'All products are above their minimum threshold.', 'PRODUCTS': 'No product matches this filter.',
         'CATEGORY': 'No matching category.', 'SUPPLIER': 'No matching supplier.',
-        'PREDICTION': 'No forecast for this period and selection.', 'TOP_SALES': 'No delivered sale in this period.',
-        'RECOMMANDATION': 'No recommendation for this product.', 'STOCK_VALUE': 'No matching active product.',
+        'PREDICTION': 'No forecast for this period and selection.', 'TOP_SALES': 'No delivered sale{period}.',
+        'RECOMMANDATION': 'No pending recommendation.', 'STOCK_VALUE': 'No matching active product.',
         'MOVEMENTS': 'No stock movement for this selection.', 'DORMANT': 'Every active product moved in the last {days} days.',
         'ALERTS': 'No active alert.', 'REFUNDS': 'No refund for this selection.',
-        'SHORTAGE_RISK': 'No stock-out expected between {start} and {end}.', 'SALES': 'No sale in this period.',
+        'SHORTAGE_RISK': 'No stock-out expected between {start} and {end}.', 'SALES': 'No sale{period}.',
         'PURCHASES': 'No purchase order for this selection.', 'COMPARE': 'No period recognised to compare.',
         'SUPPLIER_PERF': 'No matching active supplier.',
     },
@@ -184,17 +184,33 @@ TEXTS = {
                      'achats, alertes, remboursements et fournisseurs. Par exemple :'),
         'not_understood': "Je n'ai pas compris la question. Voici des formulations proches que je sais traiter :",
         'unavailable': 'Les données métier sont temporairement indisponibles.',
-        'clarify_product': 'Plusieurs produits correspondent. Lequel voulez-vous dire ?',
-        'clarify_supplier': 'Plusieurs fournisseurs correspondent. Lequel voulez-vous dire ?',
-        'clarify_category': 'Plusieurs catégories correspondent. Laquelle voulez-vous dire ?',
+        'clarify_product': '{n} produits correspondent. Lequel voulez-vous dire ?',
+        'clarify_supplier': '{n} fournisseurs correspondent. Lequel voulez-vous dire ?',
+        'clarify_category': '{n} catégories correspondent. Laquelle voulez-vous dire ?',
+        'clarify_other': ' Sinon, écrivez le nom complet.',
         'clarify_intent': 'Votre question peut se lire de plusieurs façons. Que voulez-vous savoir ?',
+        'action': 'Je peux consulter les données, pas les modifier. La modification se fait depuis la page concernée.',
+        'year': "Je ne sais pas encore filtrer sur l'année {detail}. Je peux répondre sur cette année ou sur une période récente.",
+        'unknown_name': 'Je ne trouve aucun produit, fournisseur ou catégorie nommé « {detail} ».',
+        'which_product': 'De quel produit parlez-vous ? Donnez-moi son nom.',
+        'unfiltered': 'Je ne sais pas encore détailler ce chiffre par {detail}. Je peux donner le total de la boutique, ou celui d’un produit précis.',
+        'category': 'catégorie', 'supplier': 'fournisseur',
+        'thanks': 'Avec plaisir. Une autre question ?',
+        'why': 'Je montre les données enregistrées, je n’en explique pas les causes.',
+        'profit': 'Je ne calcule ni bénéfice ni marge. Je peux donner le chiffre d’affaires et la valeur du stock.',
+        'out_of_scope': 'Cela sort de ce que je sais faire : je réponds sur les données de PrediStock.',
         'more_rows': '… et {n} autre(s) ligne(s).', 'truncated': "_Affichage limité à {n} lignes : d'autres résultats existent._",
-        'unpriced': ' {n} produit(s) sans prix ne sont pas comptés.', 'total_value': 'Valeur totale : {total}.',
-        'sales_total': 'Ventes livrées {period} : {count} vente(s) pour {amount}.',
-        'sales_total_product': 'Livré {period} : {count} unité(s) pour {amount}.',
-        'purchases_total': '{count} bon(s) de commande pour {amount}.',
-        'refunds_total': '{count} remboursement(s) pour {amount}, dont {unsettled} non réglés.',
-        'compare_change': 'Évolution : {change} %.', 'compare_no_base': "Pas d'évolution calculable : aucune vente sur la période de référence.",
+        'unpriced': (' {n} produit sans prix n’est pas compté.', ' {n} produits sans prix ne sont pas comptés.'),
+        'total_value': 'Valeur du stock : {total} (stock actuel × prix).',
+        'sales_total': 'Ventes livrées {period} : {count} pour {amount}.', 'sale': ('vente', 'ventes'),
+        'sales_total_product': '{product}, livré {period} : {count} pour {amount}.', 'as_of': '(au {date})',
+        'order': ('bon de commande', 'bons de commande'), 'purchases_total': '{count}{period} pour {amount}.',
+        'refund': ('remboursement', 'remboursements'), 'refunds_total': '{count}{period} pour {amount}, dont {unsettled} non réglés.',
+        'refunds_unsettled': '{count}{period} non réglés pour {amount}.',
+        'compare_up': 'les ventes sont en hausse de {diff} ({change}\u00a0%)', 'compare_down': 'les ventes sont en baisse de {diff} ({change}\u00a0%)',
+        'compare_flat': 'les ventes sont stables', 'compare_side': '{amount} ({count}) du {start} au {end}',
+        'compare': '{trend} : {current}, contre {previous}.', 'yes': 'Oui : ', 'no': 'Non : ',
+        'compare_no_base': "Pas d'évolution calculable : aucune vente du {start} au {end}. Sur la période demandée : {current}.",
         'no_forecast_note': "Aucune prévision n'est calculée : seules les ruptures actuelles sont vérifiées.",
         'verdict_out_now': '{product} est déjà en rupture (stock actuel : {stock}).',
         'verdict_rupture_expected': 'Oui : une rupture de {product} est prévue le {date} (stock prévu minimum : {low}).',
@@ -207,17 +223,33 @@ TEXTS = {
                      'refunds and suppliers. For example:'),
         'not_understood': "I didn't understand the question. Here are close questions I can answer:",
         'unavailable': 'Business data is temporarily unavailable.',
-        'clarify_product': 'Several products match. Which one do you mean?',
-        'clarify_supplier': 'Several suppliers match. Which one do you mean?',
-        'clarify_category': 'Several categories match. Which one do you mean?',
+        'clarify_product': '{n} products match. Which one do you mean?',
+        'clarify_supplier': '{n} suppliers match. Which one do you mean?',
+        'clarify_category': '{n} categories match. Which one do you mean?',
+        'clarify_other': ' Otherwise, type the full name.',
         'clarify_intent': 'Your question can be read in several ways. What would you like to know?',
+        'action': 'I can read the data but not change it. Make the change from the relevant page.',
+        'year': "I can't filter on {detail} yet. I can answer for this year or a recent period.",
+        'unknown_name': 'I can\'t find any product, supplier or category named "{detail}". Names are those of your catalogue.',
+        'which_product': 'Which product do you mean? Give me its name.',
+        'unfiltered': "I can't break this figure down by {detail} yet. I can give the total for the shop, or for one product.",
+        'category': 'category', 'supplier': 'supplier',
+        'thanks': "You're welcome. Another question?",
+        'why': 'I show the recorded data; I do not explain the causes.',
+        'profit': 'I do not compute profit or margin. I can give revenue and stock value.',
+        'out_of_scope': 'That is outside what I can do: I answer about PrediStock data.',
         'more_rows': '… and {n} more row(s).', 'truncated': '_Display limited to {n} rows: more results exist._',
-        'unpriced': ' {n} product(s) without a price are not counted.', 'total_value': 'Total value: {total}.',
-        'sales_total': 'Delivered sales {period}: {count} sale(s) for {amount}.',
-        'sales_total_product': 'Delivered {period}: {count} unit(s) for {amount}.',
-        'purchases_total': '{count} purchase order(s) for {amount}.',
-        'refunds_total': '{count} refund(s) for {amount}, of which {unsettled} unsettled.',
-        'compare_change': 'Change: {change} %.', 'compare_no_base': 'No change can be computed: no sale in the reference period.',
+        'unpriced': (' {n} product without a price is not counted.', ' {n} products without a price are not counted.'),
+        'total_value': 'Stock value: {total} (current stock × price).',
+        'sales_total': 'Delivered sales {period}: {count} for {amount}.', 'sale': ('sale', 'sales'),
+        'sales_total_product': '{product}, delivered {period}: {count} for {amount}.', 'as_of': '(as of {date})',
+        'order': ('purchase order', 'purchase orders'), 'purchases_total': '{count}{period} for {amount}.',
+        'refund': ('refund', 'refunds'), 'refunds_total': '{count}{period} for {amount}, of which {unsettled} unsettled.',
+        'refunds_unsettled': 'Unsettled: {count}{period} for {amount}.',
+        'compare_up': 'sales are up by {diff} ({change} %)', 'compare_down': 'sales are down by {diff} ({change} %)',
+        'compare_flat': 'sales are unchanged', 'compare_side': '{amount} ({count}) from {start} to {end}',
+        'compare': '{trend}: {current}, against {previous}.', 'yes': 'Yes: ', 'no': 'No: ',
+        'compare_no_base': 'No change can be computed: no sale from {start} to {end}. Over the requested period: {current}.',
         'no_forecast_note': 'No forecast is computed: only current stock-outs are checked.',
         'verdict_out_now': '{product} is already out of stock (current stock: {stock}).',
         'verdict_rupture_expected': 'Yes: {product} is expected to run out on {date} (lowest forecast stock: {low}).',
@@ -225,6 +257,88 @@ TEXTS = {
         'verdict_no_forecast': "I can't tell: no forecast is computed for {product} over this period. Current stock: {stock}.",
     },
 }
+
+# Première ligne d'une liste : son total réel, pas seulement les lignes affichées. (singulier, pluriel)
+HEADS = {
+    'fr': {
+        'STOCK': ('{total} produit : {out} en rupture, {low} sous le seuil.',
+                  '{total} produits : {out} en rupture, {low} sous le seuil. Les stocks les plus bas d’abord.'),
+        'THRESHOLD': ('{total} produit est sous son seuil minimum.', '{total} produits sont sous leur seuil minimum.'),
+        'PRODUCTS': ('{total} produit actif{category}.', '{total} produits actifs{category}.'),
+        'DORMANT': ('{total} produit sans aucun mouvement depuis {days} jours.',
+                    '{total} produits sans aucun mouvement depuis {days} jours.'),
+        'MOVEMENTS': ('{total} mouvement de stock{period}.', '{total} mouvements de stock{period}, les plus récents d’abord.'),
+        'PREDICTION': ('{total} produit avec une prévision{period}, dont {risk} en rupture prévue.',
+                       '{total} produits avec une prévision{period}, dont {risk} en rupture prévue.'),
+        'RECOMMANDATION': ('{total} recommandation en attente, dont {high} de priorité haute.',
+                           '{total} recommandations en attente, dont {high} de priorité haute.'),
+        'ALERTS': ('{total} alerte non résolue.', '{total} alertes non résolues, les plus urgentes d’abord.'),
+        'SHORTAGE_RISK': ('{total} produit risque de manquer entre le {start} et le {end}.',
+                          '{total} produits risquent de manquer entre le {start} et le {end}.'),
+        'out': ('{out} produit en rupture de stock', '{out} produits en rupture de stock'),
+        'soon': ('{soon} autre avec une rupture prévue', '{soon} autres avec une rupture prévue'),
+        'soon_only': ('{soon} produit avec une rupture prévue', '{soon} produits avec une rupture prévue'),
+        'category': ' dans la catégorie {category}',
+    },
+    'en': {
+        'STOCK': ('{total} product: {out} out of stock, {low} below threshold.',
+                  '{total} products: {out} out of stock, {low} below threshold. Lowest stock first.'),
+        'THRESHOLD': ('{total} product is below its minimum threshold.', '{total} products are below their minimum threshold.'),
+        'PRODUCTS': ('{total} active product{category}.', '{total} active products{category}.'),
+        'DORMANT': ('{total} product with no movement for {days} days.', '{total} products with no movement for {days} days.'),
+        'MOVEMENTS': ('{total} stock movement{period}.', '{total} stock movements{period}, latest first.'),
+        'PREDICTION': ('{total} product with a forecast{period}, {risk} expected to run out.',
+                       '{total} products with a forecast{period}, {risk} expected to run out.'),
+        'RECOMMANDATION': ('{total} pending recommendation, {high} high priority.',
+                           '{total} pending recommendations, {high} high priority.'),
+        'ALERTS': ('{total} unresolved alert.', '{total} unresolved alerts, most urgent first.'),
+        'SHORTAGE_RISK': ('{total} product is at risk of running out between {start} and {end}.',
+                          '{total} products are at risk of running out between {start} and {end}.'),
+        'out': ('{out} product out of stock', '{out} products out of stock'),
+        'soon': ('{soon} more expected to run out', '{soon} more expected to run out'),
+        'soon_only': ('{soon} product expected to run out', '{soon} products expected to run out'),
+        'category': ' in the {category} category',
+    },
+}
+
+# Réponses en une phrase, quand la demande porte sur une seule chose.
+ONE = {
+    'fr': {
+        'stock_ok': '{product} : {stock} en stock (seuil minimum : {threshold}).',
+        'stock_low': '{product} : {stock} en stock, sous le seuil minimum de {threshold}.',
+        'stock_out': '{product} : en rupture de stock (seuil minimum : {threshold}).',
+        'price': '{product} : {price} par {unit}.', 'no_price': "{product} n'a pas de prix renseigné.",
+        'value': '{product} : {value} en stock ({stock} × {price}).',
+        'rupture_out': 'Oui : {product} est en rupture de stock.',
+        'rupture_soon': 'Pas encore : {product} a {stock} en stock, rupture prévue le {date}.',
+        'rupture_no': 'Non : {product} n’est pas en rupture ({stock} en stock).',
+        'under': 'Oui : {product} est sous son seuil ({stock} pour un minimum de {threshold}).',
+        'above': 'Non : {product} est au-dessus de son seuil ({stock}, minimum {threshold}).',
+        'supplier': '{product} vient de {supplier} (délai annoncé : {days} jours).',
+        'supplier_nodelay': '{product} vient de {supplier}.',
+        'no_supplier': "Aucun fournisseur n'est enregistré pour {product}.",
+        'category': '{product} est dans la catégorie {category}.', 'no_category': "{product} n'a pas de catégorie.",
+        'count': ('{n} produit actif au catalogue.', '{n} produits actifs au catalogue.'),
+    },
+    'en': {
+        'stock_ok': '{product}: {stock} in stock (minimum threshold: {threshold}).',
+        'stock_low': '{product}: {stock} in stock, below the minimum threshold of {threshold}.',
+        'stock_out': '{product}: out of stock (minimum threshold: {threshold}).',
+        'price': '{product}: {price} per {unit}.', 'no_price': '{product} has no price recorded.',
+        'value': '{product}: {value} in stock ({stock} × {price}).',
+        'rupture_out': 'Yes: {product} is out of stock.',
+        'rupture_soon': 'Not yet: {product} has {stock} in stock and is expected to run out on {date}.',
+        'rupture_no': 'No: {product} is not out of stock ({stock} in stock).',
+        'under': 'Yes: {product} is below its threshold ({stock} for a minimum of {threshold}).',
+        'above': 'No: {product} is above its threshold ({stock}, minimum {threshold}).',
+        'supplier': '{product} comes from {supplier} (stated lead time: {days} days).',
+        'supplier_nodelay': '{product} comes from {supplier}.',
+        'no_supplier': 'No supplier is recorded for {product}.',
+        'category': '{product} is in the {category} category.', 'no_category': '{product} has no category.',
+        'count': ('{n} active product in the catalogue.', '{n} active products in the catalogue.'),
+    },
+}
+_PRICE = re.compile(r'\bprix\b|\bprice\b|\bcoutent?\b|\bcosts?\b')
 
 # Questions types, comprises par le moteur (vérifié par les tests) : suggestions, précisions et aide.
 EXAMPLES = {
@@ -326,6 +440,20 @@ def day(value, language='fr'):
     return value.strftime('%Y-%m-%d' if _lang(language) == 'en' else '%d/%m/%Y')
 
 
+def plural(value, language):
+    """Indice du pluriel : « 0 produit » en français, « 0 products » en anglais."""
+    return int(value >= 2 if _lang(language) == 'fr' else value != 1)
+
+
+def quantity(value, unit, language):
+    """Quantité avec l'unité du produit : « 19,75 Kg », « 2 pièces »."""
+    text = number(value, language)
+    if unit == 'pièce':
+        words = ('pièce', 'pièces') if _lang(language) == 'fr' else ('unit', 'units')
+        unit = words[plural(value, language)]
+    return f'{text} {unit}' if unit else text
+
+
 def cell(column, value, language):
     """Valeur affichable d'une case : traduite, datée ou formatée."""
     if value is None:
@@ -359,7 +487,7 @@ def column_labels(columns, language):
 def _intro(u, result, language):
     lang = _lang(language)
     key = 'TOP_SALES_ASC' if u.intent == 'TOP_SALES' and u.entities.get('order') == 'asc' else u.intent
-    period = period_label(result.summary.get('period'), lang)
+    period = period_label(result.summary.get('period') or ('all_time' if u.intent == 'TOP_SALES' else None), lang)
     return INTRO[lang][key].format(
         period=f' {period}' if period else '', days=result.summary.get('days', ''),
         start=_maybe_day(result.summary.get('start'), lang), end=_maybe_day(result.summary.get('end'), lang))
@@ -369,29 +497,98 @@ def _maybe_day(value, language='fr'):
     return day(value, language) if value else ''
 
 
+def counted(n, key, language):
+    """« 1 vente », « 44 ventes »."""
+    return f'{number(n, language)} {TEXTS[_lang(language)][key][plural(n, language)]}'
+
+
+def _spaced(code, language):
+    label = period_label(code, language)
+    return f' {label}' if label else ''
+
+
+def _sales_sentence(u, result, language):
+    lang, s, texts = _lang(language), result.summary, TEXTS[_lang(language)]
+    period = period_label(s.get('period'), lang)
+    if s.get('period') in ('this_week', 'this_month', 'this_year'):
+        period = f"{period} {texts['as_of'].format(date=day(s['today'], lang))}"
+    item = s.get('item')
+    if item:
+        count = quantity(s['count'], item['unite_mesure'], lang)
+        head = texts['sales_total_product'].format(product=item['name'], period=period, count=count,
+                                                   amount=money(s['amount'], lang))
+    else:
+        head = texts['sales_total'].format(period=period, count=counted(s['count'], 'sale', lang),
+                                           amount=money(s['amount'], lang))
+    others = []
+    for status, n, amount in result.rows:
+        if status != 'Livré':
+            count = quantity(n, item['unite_mesure'], lang) if item else counted(n, 'sale', lang)
+            others.append(f"{cell('status', status, lang)}{' ' if lang == 'fr' else ''}: {count} ({money(amount, lang)})")
+    return f"{head} {(' ; ' if lang == 'fr' else '; ').join(others)}." if others else head
+
+
+def _purchases_sentence(result, language):
+    lang, s = _lang(language), result.summary
+    head = TEXTS[lang]['purchases_total'].format(count=counted(s['count'], 'order', lang), amount=money(s['amount'], lang),
+                                                 period=_spaced(s.get('period'), lang))
+    detail = [f"{cell('status', status, lang)}{' ' if lang == 'fr' else ''}: {number(n, lang)} ({money(amount, lang)})"
+              for status, n, amount in result.rows]
+    if len(result.rows) == 1:   # un seul statut : son nombre et son montant sont déjà dans la première phrase
+        return f"{head} {cell('status', result.rows[0][0], lang)}."
+    return f"{head} {(' ; ' if lang == 'fr' else '; ').join(detail)}."
+
+
+def _comparison_sentence(u, result, language):
+    lang, s, texts = _lang(language), result.summary, TEXTS[_lang(language)]
+    item = s.get('item')
+    sides = []
+    for (_, count, amount), (start, end) in zip(result.rows, s['ranges']):
+        count = quantity(count, item['unite_mesure'], lang) if item else counted(count, 'sale', lang)
+        sides.append(texts['compare_side'].format(amount=money(amount, lang), count=count, start=day(start, lang),
+                                                  end=day(end, lang)))
+    prefix = f"{item['name']} : " if item and lang == 'fr' else f"{item['name']}: " if item else ''
+    if 'change' not in s:
+        start, end = s['ranges'][1]
+        text = texts['compare_no_base'].format(start=day(start, lang), end=day(end, lang), current=sides[0])
+        return prefix + (text[0].lower() + text[1:] if prefix else text)
+    # Écart des montants tels qu'affichés (à l'ariary) : les trois chiffres de la phrase se recoupent.
+    diff = Decimal(result.rows[0][2]).quantize(Decimal(1)) - Decimal(result.rows[1][2]).quantize(Decimal(1))
+    key = 'compare_up' if diff > 0 else 'compare_down' if diff < 0 else 'compare_flat'
+    sign = '+' if diff > 0 else '-'
+    change = sign + _one_decimal(abs(s['change']), lang)
+    trend = texts[key].format(diff=money(abs(diff), lang), change=change)
+    asked_up, asked_down = _ASKED_UP.search(u.text), _ASKED_DOWN.search(u.text)
+    if asked_up or asked_down:
+        trend = texts['yes' if (diff > 0 if asked_up else diff < 0) else 'no'] + trend
+    elif not prefix:
+        trend = trend[0].upper() + trend[1:]
+    return prefix + texts['compare'].format(trend=trend, current=sides[0], previous=sides[1])
+
+
+def _one_decimal(value, language):
+    text = f'{float(value):,.1f}'
+    return text.replace(',', '\u202f').replace('.', ',') if _lang(language) == 'fr' else text
+
+
 def _summary(u, result, language):
-    """Phrase chiffrée placée avant le tableau, ou réponse complète pour une question fermée."""
+    """Phrase chiffrée placée avant le tableau."""
     lang, s, texts = _lang(language), result.summary, TEXTS[_lang(language)]
     if u.intent == 'STOCK_VALUE':
         text = texts['total_value'].format(total=money(s['total'], lang))
-        return text + (texts['unpriced'].format(n=s['unpriced']) if s.get('unpriced') else '')
-    if u.intent == 'SALES':
-        key = 'sales_total_product' if s.get('by_product') else 'sales_total'
-        return texts[key].format(period=period_label(s.get('period'), lang), count=number(s['count'], lang),
-                                 amount=money(s['amount'], lang))
-    if u.intent == 'PURCHASES' and result.rows:
-        return texts['purchases_total'].format(count=number(s['count'], lang), amount=money(s['amount'], lang))
+        unpriced = s.get('unpriced')
+        return text + (texts['unpriced'][plural(unpriced, lang)].format(n=unpriced) if unpriced else '')
     if u.intent == 'REFUNDS' and result.rows:
-        return texts['refunds_total'].format(count=number(s['count'], lang), amount=money(s['amount'], lang),
-                                             unsettled=money(s['unsettled'], lang))
-    if u.intent == 'COMPARE' and len(result.rows) == 2:
-        if 'change' not in s:
-            return texts['compare_no_base']
-        sign = '+' if s['change'] > 0 else ''
-        return texts['compare_change'].format(change=sign + number(round(float(s['change']), 1), lang))
+        key = 'refunds_unsettled' if u.entities.get('state') == 'unsettled' else 'refunds_total'
+        return texts[key].format(count=counted(s['count'], 'refund', lang), amount=money(s['amount'], lang),
+                                 unsettled=money(s['unsettled'], lang), period=_spaced(s.get('period'), lang))
     if u.intent == 'RUPTURE' and not s.get('forecast_available', True):
         return texts['no_forecast_note']
     return ''
+
+
+_ASKED_UP = re.compile(r'\bplus qu|\baugment|\bprogress|\bhausse\b|\bmore than\b|\bsold more\b|\bsales (?:are |have |did )?(?:up\b|increas)')
+_ASKED_DOWN = re.compile(r'\bmoins qu|\bbaiss|\bdiminu|\bsales (?:are |have |did )?(?:down\b|decreas|drop)')
 
 
 def _verdict(result, language):
@@ -407,22 +604,97 @@ def _empty(u, result, language):
     lang = _lang(language)
     table = NO_DATA[lang] if result.empty_reason == 'no_data' and u.intent in NO_DATA[lang] else NO_MATCH[lang]
     text = table.get(u.intent, 'Aucun résultat.' if lang == 'fr' else 'No result.')
-    return text.format(days=result.summary.get('days', ''), start=_maybe_day(result.summary.get('start'), lang),
+    period = period_label(result.summary.get('period'), lang)
+    return text.format(period=f' {period}' if period else '', days=result.summary.get('days', ''), start=_maybe_day(result.summary.get('start'), lang),
                        end=_maybe_day(result.summary.get('end'), lang))
+
+
+def _sentence(u, result, language):
+    """Réponse en une phrase, ou None quand la demande appelle une liste."""
+    lang = _lang(language)
+    texts = ONE[lang]
+    if u.intent == 'COUNT':
+        n = result.rows[0][0]
+        return texts['count'][plural(n, lang)].format(n=number(n, lang))
+    item = result.summary.get('item')
+    if u.intent == 'SALES' and result.rows:
+        return _sales_sentence(u, result, lang)
+    if u.intent == 'PURCHASES' and result.rows:
+        return _purchases_sentence(result, lang)
+    if u.intent == 'COMPARE' and len(result.rows) == 2:
+        return _comparison_sentence(u, result, lang)
+    if not item:
+        return None
+    name, unit = item['name'], item['unite_mesure']
+    stock, limit = item['current_stock'] or 0, item['stock_threshold'] or 0
+    values = {'product': name, 'stock': quantity(stock, unit, lang), 'threshold': quantity(limit, unit, lang)}
+    if u.intent == 'STOCK_VALUE' and item['price']:
+        return texts['value'].format(value=money(stock * item['price'], lang), price=money(item['price'], lang), **values)
+    if u.intent == 'STOCK' and _PRICE.search(u.text):
+        if not item['price']:
+            return texts['no_price'].format(**values)
+        single = ('pièce' if lang == 'fr' else 'unit') if unit == 'pièce' else unit
+        return texts['price'].format(price=money(item['price'], lang), unit=single, **values)
+    if u.intent == 'STOCK':
+        key = 'stock_out' if stock <= 0 else 'stock_low' if stock < limit else 'stock_ok'
+        return texts[key].format(**values)
+    if u.intent == 'THRESHOLD':
+        return texts['under' if stock < limit else 'above'].format(**values)
+    if u.intent == 'RUPTURE':
+        if stock <= 0:
+            return texts['rupture_out'].format(**values)
+        if result.rows:
+            return texts['rupture_soon'].format(date=_maybe_day(result.rows[0][4], lang), **values)
+        text = texts['rupture_no'].format(**values)
+        return text if result.summary.get('forecast_available', True) else f"{text} {TEXTS[lang]['no_forecast_note']}"
+    if u.intent == 'SUPPLIER' and 'supplier' not in u.ids and result.rows:
+        _, supplier, days = result.rows[0]
+        key = 'no_supplier' if not supplier else 'supplier' if days is not None else 'supplier_nodelay'
+        return texts[key].format(supplier=supplier, days=days, **values)
+    if u.intent == 'CATEGORY' and result.rows:
+        category = result.rows[0][1]
+        return texts['category' if category else 'no_category'].format(category=category, **values)
+    return None
+
+
+def _head(u, result, language):
+    """Première ligne d'une liste, ou None pour les intentions qui gardent leur introduction."""
+    lang, s = _lang(language), result.summary
+    heads = HEADS[lang]
+    if u.intent == 'RUPTURE':
+        out, soon = s.get('out', 0), s.get('soon', 0)
+        parts = [heads['out'][plural(out, lang)].format(out=out)] if out else []
+        if soon:
+            parts.append(heads['soon' if out else 'soon_only'][plural(soon, lang)].format(soon=soon))
+        text = f"{', '.join(parts)}."
+        return text if s.get('forecast_available', True) else f"{text} {TEXTS[lang]['no_forecast_note']}"
+    if u.intent not in heads or 'total' not in s:
+        return None
+    total, category = s['total'], s.get('category')
+    return heads[u.intent][plural(total, lang)].format(
+        total=number(total, lang), out=s.get('out'), low=s.get('low'), days=s.get('days'), risk=s.get('risk'),
+        high=s.get('high'), period=_spaced(s.get('period'), lang), start=_maybe_day(s.get('start'), lang),
+        end=_maybe_day(s.get('end'), lang), category=heads['category'].format(category=category) if category else '')
 
 
 def facts(u, result, language):
     """Texte complet d'une réponse factuelle."""
+    sentence = _sentence(u, result, _lang(language))
+    if sentence:
+        return sentence
     if not result.rows:
         return _empty(u, result, language)
     lang = _lang(language)
     if u.intent == 'SHORTAGE_RISK' and 'verdict' in result.summary:
         return _verdict(result, lang)
     labels = column_labels(result.columns, lang)
-    lines = [_intro(u, result, lang)]
-    summary = _summary(u, result, lang)
-    if summary:
-        lines.insert(0 if u.intent in ('SALES', 'STOCK_VALUE') else 1, summary)
+    summary, head = _summary(u, result, lang), _head(u, result, lang)
+    if head:
+        lines = [head]
+    elif u.intent in ('STOCK_VALUE', 'REFUNDS'):
+        lines = [summary]
+    else:
+        lines = [_intro(u, result, lang), *([summary] if summary else [])]
     lines.append('')
     for row in result.rows[:SHOWN_IN_TEXT]:
         lines.append('• ' + '  |  '.join(f'**{label}** : {cell(column, value, lang)}'

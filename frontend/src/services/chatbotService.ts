@@ -86,13 +86,18 @@ export function parseChatReply(payload: unknown): ChatReply | null {
   };
 }
 
+/** Date de lecture des données, à la minute : les secondes n'apprennent rien. */
+export function formatReadAt(asOf: string | null, language: string): string {
+  const date = asOf ? new Date(asOf) : null;
+  return date && Number.isFinite(date.getTime())
+    ? date.toLocaleString(language === 'en' ? 'en-US' : 'fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+    : '';
+}
+
 const sourceLine = (reply: ChatReply): string => {
   if (!reply.source) return '';
-  const date = reply.asOf ? new Date(reply.asOf) : null;
-  const shown = date && Number.isFinite(date.getTime())
-    ? date.toLocaleString(i18next.resolvedLanguage === 'en' ? 'en-US' : 'fr-FR')
-    : '';
-  return `\n\n${i18next.t('chat.source', { source: reply.source, date: shown })}`;
+  const date = formatReadAt(reply.asOf, i18next.resolvedLanguage ?? 'fr');
+  return `\n\n${i18next.t('chat.source', { source: reply.source, date })}`;
 };
 
 export const sendChatMessage = async (message: string, history: { role: 'user' | 'assistant'; content: string }[] = []): Promise<ChatResponse> => {

@@ -3,7 +3,9 @@ les noms connus arrivent par un `NameIndex` (construit depuis la base par l'appe
 import re
 from dataclasses import dataclass, field
 
-from . import context, intents
+from django.utils import timezone
+
+from . import context, intents, limits
 from .entities import (
     best,
     close,
@@ -111,6 +113,7 @@ class Understanding:
     language: str = 'fr'
     competing: list = field(default_factory=list)      # intentions presque à égalité avec la retenue
     via_llm: bool = False                              # intention donnée par l'IA, puis validée et résolue localement
+    issue: tuple | None = None                         # (code, détail) : à dire plutôt que de répondre à côté
 
     def as_dict(self):
         return {'intent': self.intent, 'entities': self.entities}
@@ -180,6 +183,8 @@ def understand(message, history=(), index=None, product_id=None, language='fr'):
             intent = next((i for kind, i in DEFAULT_FOR_KIND if kind in entities), None)
     if intent == 'CATEGORY' and 'category' in entities and 'product' not in entities:
         intent, explicit = 'PRODUCTS', None  # « produits de la catégorie épicerie » : pas de concurrence à signaler
+    if intent == 'COUNT' and {'category', 'supplier'} & entities.keys() and 'product' not in entities:
+        intent, explicit = 'PRODUCTS', None  # « combien de produits dans la catégorie X » : ceux-là, pas tout le catalogue
     if intent in PAST_INTENTS and entities.get('period') == 'next_7_days' and not re.search(r'\bdans\b|\bprochain|\bnext\b', text):
         entities['period'] = 'this_week'  # « sorties de la semaine » : la semaine en cours, pas les 7 jours à venir
     if intent == 'COMPARE':
@@ -190,4 +195,5 @@ def understand(message, history=(), index=None, product_id=None, language='fr'):
         name for name, value in alternatives if value >= intents.EXPLICIT and value >= COMPETING_RATIO * top]
     return Understanding(intent, intents.confidence(ranked) if explicit else (0.5 if intent else 0.0),
                          alternatives, entities, ids, ambiguous, follow_up, text,
-                         detect_language(message) or language, competing)
+                         detect_language(message) or language, competing,
+                         issue=limits.issue(basic(message), entities, follow_up, index, timezone.localdate()))

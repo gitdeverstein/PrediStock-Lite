@@ -18,7 +18,7 @@ SYNONYMS = [
     ((r'sous le seuil|(?:en |au )?dessous du seuil|(?:passent |passe )?sous le minimum|(?:en |au )?dessous du minimum|inferieur au seuil|sous seuil|stock (?:trop )?(?:bas|faible|minimum|min)|bas stock|reorder level|niveau de reapprovisionnement'
      r'|low stock|below (?:their |the )?minimum|below threshold|niveau minimal|niveau minimum|(?:minimal|minimum) level'), 'sousseuil'),
     (r'meilleures? ventes?|(?:les )?plus vendu[es]?s?|partent? le plus vite|part le plus vite|best sellers?|top ventes|plus populaires?|most popular|palmares|rapportent? le plus|most profitable|se vendr?ent le (?:mieux|plus)|se vend le (?:mieux|plus)|top selling|best selling|vendent le plus|sells? (?:the )?(?:best|most)', 'topventes'),
-    (r'chiffre d affaires|\bca\b|revenue|turnover', 'chiffreaffaires'),
+    (r'chif+res? d ?af+aires?|\bca\b|revenue|turnover|recettes?(?= (?:du|de la|de ce|de cette|d aujourd))', 'chiffreaffaires'),
     (r'qui (?:nous )?(?:fournit|livre|vend)|d ou (?:vient|viennent|provient)|where does \w+(?: \w+)? come from|who supplies|supplied by|who delivers|chez qui|aupres de qui|where do we buy', 'fournisseur'),
     (r'lead times?|delais? de livraison|delivery times?|temps de livraison', 'delai'),
     (r'prevus?|prevues?|previsions?|previ|forecasts?|predictions?|estimations?|estimates?|previsionnels?|previsionnelles?', 'prevision'),
@@ -61,7 +61,9 @@ def tokens(text):
 _EN = {'the', 'what', 'which', 'how', 'is', 'are', 'do', 'does', 'we', 'our', 'of', 'for', 'show', 'list', 'will',
        'much', 'many', 'last', 'this', 'next', 'sales', 'products', 'product', 'level', 'items', 'supplier', 'suppliers',
        'can', 'you', 'who', 'supplies', 'categories', 'help', 'have', 'out', 'run', 'value', 'worth', 'refunds',
-       'alerts', 'purchases', 'movements', 'forecast', 'week', 'month', 'year', 'today', 'yesterday', 'best', 'sellers'}
+       'alerts', 'purchases', 'movements', 'forecast', 'week', 'month', 'year', 'today', 'yesterday', 'best', 'sellers',
+       'delete', 'remove', 'add', 'update', 'create', 'price',
+       'thank', 'thanks', 'why'}
 _FR = {'le', 'la', 'les', 'de', 'des', 'du', 'quel', 'quels', 'quelle', 'quelles', 'combien', 'est', 'sont', 'pour',
        'et', 'nous', 'avons', 'moi', 'ce', 'cette', 'mois', 'semaine', 'produits', 'ventes', 'je', 'tu', 'qui', 'sur',
        'en', 'au', 'aux', 'l', 'd', 'un', 'une', 'prevu', 'faible', 'minimum', 'aide', 'bonjour', 'valeur', 'stocks'}

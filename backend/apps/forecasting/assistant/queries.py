@@ -86,6 +86,14 @@ def _active_products(u):
     return products
 
 
+def _by_scope(queryset, u, product):
+    """Applique la catégorie et le fournisseur cités, à travers la relation `product`."""
+    for kind in ('category', 'supplier'):
+        if kind in u.ids:
+            queryset = queryset.filter(**{f'{product}__{kind}_id': u.ids[kind]})
+    return queryset
+
+
 def _future_predictions(today):
     return Prediction.objects.filter(date_prediction__gte=today, product__is_active=True)
 
@@ -96,10 +104,14 @@ def count(u, user, today):
 
 
 def stock(u, user, today):
-    status = Case(When(current_stock__lt=F('stock_threshold'), then=Value('below_threshold')), default=Value('ok'))
-    rows, more = _take(_active_products(u).annotate(status=status).order_by('current_stock', 'name')
+    status = Case(When(current_stock__lte=0, then=Value('out_of_stock')),
+                  When(current_stock__lt=F('stock_threshold'), then=Value('below_threshold')), default=Value('ok'))
+    selected = _active_products(u)
+    summary = selected.aggregate(total=Count('id'), out=Count('id', filter=Q(current_stock__lte=0)),
+                                 low=Count('id', filter=Q(current_stock__gt=0, current_stock__lt=F('stock_threshold'))))
+    rows, more = _take(selected.annotate(status=status).order_by('current_stock', 'name')
                        .values_list('name', 'current_stock', 'stock_threshold', 'status'))
-    return _result(['product', 'stock', 'threshold', 'status'], rows, more, link=_product_link(u, '/stock'))
+    return _result(['product', 'stock', 'threshold', 'status'], rows, more, summary=summary, link=_product_link(u, '/stock'))
 
 
 def rupture(u, user, today):
@@ -108,28 +120,32 @@ def rupture(u, user, today):
     rows = [(name, current, limit, 'out_of_stock', None) for name, current, limit in empty]
     seen = {row[0] for row in rows}
     future = _future_predictions(today)
-    predicted = future.filter(rupture=True)
-    if 'product' in u.ids:
-        predicted = predicted.filter(product_id=u.ids['product'])
+    # Mêmes filtres que les produits épuisés (produit, catégorie, fournisseur).
+    predicted = future.filter(rupture=True, product_id__in=_active_products(u).values('pk'))
     predicted = (predicted.values('product__name', 'product__current_stock', 'product__stock_threshold')
                  .annotate(first=Min('date_prediction')).order_by('product__name')[:LIMIT])
     rows += [(p['product__name'], p['product__current_stock'], p['product__stock_threshold'], 'predicted', p['first'])
              for p in predicted if p['product__name'] not in seen]
     rows.sort(key=lambda row: (row[3] != 'out_of_stock', row[4] or today, row[0]))
     return _result(['product', 'stock', 'threshold', 'status', 'rupture_date'], rows[:LIMIT], len(rows) > LIMIT,
-                   link='/stock', summary={'forecast_available': future.exists()})
+                   link='/stock', summary={
+                       'forecast_available': future.exists(), 'out': _active_products(u).filter(current_stock__lte=0).count(),
+                       'soon': _active_products(u).filter(current_stock__gt=0, pk__in=_future_predictions(today)
+                                                          .filter(rupture=True).values('product_id')).count()})
 
 
 def threshold(u, user, today):
     gap = ExpressionWrapper(F('stock_threshold') - F('current_stock'), output_field=MONEY)
-    rows, more = _take(_active_products(u).filter(current_stock__lt=F('stock_threshold')).annotate(gap=gap)
-                       .order_by('-gap', 'name').values_list('name', 'current_stock', 'stock_threshold', 'gap'))
-    return _result(['product', 'stock', 'threshold', 'gap'], rows, more, link='/stock')
+    selected = _active_products(u).filter(current_stock__lt=F('stock_threshold'))
+    rows, more = _take(selected.annotate(gap=gap).order_by('-gap', 'name')
+                       .values_list('name', 'current_stock', 'stock_threshold', 'gap'))
+    return _result(['product', 'stock', 'threshold', 'gap'], rows, more, summary={'total': selected.count()}, link='/stock')
 
 
 def products(u, user, today):
     rows, more = _take(_active_products(u).order_by('name').values_list('name', 'category__name', 'current_stock', 'price'))
     return _result(['product', 'category', 'stock', 'price'], rows, more, link='/products',
+                   summary={'total': _active_products(u).count(), 'category': u.entities.get('category')},
                    no_data=not Product.objects.filter(is_active=True).exists())
 
 
@@ -180,8 +196,7 @@ def movements(u, user, today):
     moves = _live_movements().filter(produit__isnull=False)
     if 'product' in u.ids:
         moves = moves.filter(produit_id=u.ids['product'])
-    if 'category' in u.ids:
-        moves = moves.filter(produit__category_id=u.ids['category'])
+    moves = _by_scope(moves, u, 'produit')
     direction = u.entities.get('movement')
     if direction:
         moves = moves.filter(movement_type='IN' if direction == 'in' else 'OUT')
@@ -191,7 +206,7 @@ def movements(u, user, today):
     rows, more = _take(moves.order_by('-date', '-timestamp')
                        .values_list('date', 'produit__name', 'movement_type', 'quantity', 'reason'))
     return _result(['date', 'product', 'movement_type', 'quantity', 'reason'], rows, more,
-                   summary={'period': code}, link='/buy-sell/mouvements', no_data=not MouvementStock.objects.exists())
+                   summary={'period': code, 'total': moves.count()}, link='/buy-sell/mouvements', no_data=not MouvementStock.objects.exists())
 
 
 def dormant(u, user, today):
@@ -199,9 +214,11 @@ def dormant(u, user, today):
     recent = _live_movements().filter(produit=OuterRef('pk'), date__gte=today - timedelta(days=days))
     last = Max('mouvements_stock__date', filter=Q(mouvements_stock__annule__isnull=True,
                                                    mouvements_stock__annulation__isnull=True))
-    rows, more = _take(_active_products(u).filter(~Exists(recent)).annotate(last=last)
-                       .order_by(F('last').asc(nulls_first=True), 'name').values_list('name', 'current_stock', 'last'))
-    return _result(['product', 'stock', 'last_movement'], rows, more, summary={'days': days}, link='/stock')
+    selected = _active_products(u).filter(~Exists(recent))
+    rows, more = _take(selected.annotate(last=last).order_by(F('last').asc(nulls_first=True), 'name')
+                       .values_list('name', 'current_stock', 'last'))
+    return _result(['product', 'stock', 'last_movement'], rows, more,
+                   summary={'days': days, 'total': selected.count()}, link='/stock')
 
 
 # ── Prévisions et alertes ────────────────────────────────────────────
@@ -213,11 +230,26 @@ def prediction(u, user, today):
         selected = selected.filter(date_prediction__range=(max(period[0], today), period[1]))
     if 'product' in u.ids:
         selected = selected.filter(product_id=u.ids['product'])
+    else:
+        return _prediction_by_product(u, selected, code, no_data=not future.exists())
     status = Case(When(rupture=True, then=Value('predicted')), default=Value('ok'))
     rows, more = _take(selected.annotate(status=status).order_by('date_prediction', 'stock_prevu', 'product__name')
                        .values_list('product__name', 'date_prediction', 'stock_prevu', 'status'))
     return _result(['product', 'date', 'forecast_stock', 'status'], rows, more, summary={'period': code},
                    link=_product_link(u, '/forecasting'), no_data=not future.exists())
+
+
+def _prediction_by_product(u, selected, code, no_data):
+    """Sans produit cité : une ligne par produit, les ruptures d'abord (des lignes par jour n'apprendraient rien)."""
+    selected = selected.filter(product_id__in=_active_products(u).values('pk'))
+    per_product = (selected.values('product_id', 'product__name', 'product__current_stock')
+                   .annotate(low=Min('stock_prevu'), first=Min('date_prediction', filter=Q(rupture=True))))
+    rows, more = _take(per_product.order_by(F('first').asc(nulls_last=True), 'low', 'product__name')
+                       .values_list('product__name', 'product__current_stock', 'low', 'first'))
+    rows = [(*row, 'predicted' if row[3] else 'ok') for row in rows]
+    summary = {'period': code, 'total': per_product.count(), 'risk': per_product.filter(first__isnull=False).count()}
+    return _result(['product', 'stock', 'lowest_forecast', 'rupture_date', 'status'], rows, more, summary=summary,
+                   link='/forecasting', no_data=no_data)
 
 
 RISK_COLUMNS = ['product', 'stock', 'lowest_forecast', 'rupture_date', 'verdict']
@@ -246,8 +278,8 @@ def shortage_risk(u, user, today):
                found['first'] if found else None, verdict)
         return _result(RISK_COLUMNS, [row], summary=summary, link=_product_link(u, '/forecasting'))
     at_risk = per_product.filter(first__isnull=False)
-    if 'category' in u.ids:
-        at_risk = at_risk.filter(product__category_id=u.ids['category'])
+    at_risk = _by_scope(at_risk, u, 'product')
+    summary['total'] = at_risk.count()
     rows, more = _take(at_risk.order_by('first', 'product__name')
                        .values_list('product__name', 'product__current_stock', 'low', 'first'))
     return _result(RISK_COLUMNS, [(*row, 'rupture_expected') for row in rows], more, summary=summary,
@@ -255,27 +287,32 @@ def shortage_risk(u, user, today):
 
 
 def recommandation(u, user, today):
-    selected = Recommandation.objects.filter(product__isnull=False)
+    """Ce qui reste à faire, avec de quoi le justifier : stock, seuil et date de passage sous le seuil."""
+    selected = Recommandation.objects.filter(product__isnull=False, est_applique=False)
     if 'product' in u.ids:
         selected = selected.filter(product_id=u.ids['product'])
+    selected = _by_scope(selected, u, 'product')
     rank = Case(When(priority='HAUTE', then=1), When(priority='MOYENNE', then=2), default=3, output_field=IntegerField())
-    status = Case(When(est_applique=True, then=Value('applied')), default=Value('pending'))
-    rows, more = _take(selected.annotate(rank=rank, status=status)
+    rows, more = _take(selected.annotate(rank=rank)
                        .order_by('rank', F('date_prediction').asc(nulls_last=True), 'pk')
-                       .values_list('product__name', 'type_recommandation', 'quantite_suggeree', 'priority',
-                                    'date_prediction', 'status'))
-    return _result(['product', 'type', 'suggested_qty', 'priority', 'date', 'status'], rows, more,
-                   link='/forecasting', no_data=not Recommandation.objects.exists())
+                       .values_list('product__name', 'quantite_suggeree', 'product__current_stock',
+                                    'product__stock_threshold', 'date_prediction', 'priority'))
+    summary = {'total': selected.count(), 'high': selected.filter(priority='HAUTE').count()}
+    # La quantité d'abord : c'est la réponse, et un écran étroit ne montre que les premières colonnes.
+    return _result(['product', 'suggested_qty', 'stock', 'threshold', 'threshold_date', 'priority'], rows, more,
+                   summary=summary, link='/forecasting', no_data=not Recommandation.objects.exists())
 
 
 def alerts(u, user, today):
     active = visible_alerts(user).filter(est_resolu=False)
     if 'product' in u.ids:
         active = active.filter(produit_id=u.ids['product'])
+    active = _by_scope(active, u, 'produit')
     rank = Case(When(priorite='critique', then=1), When(priorite='haute', then=2), default=3, output_field=IntegerField())
     rows, more = _take(active.annotate(rank=rank).order_by('rank', '-creer_le')
                        .values_list('creer_le', 'produit__name', 'type_alert', 'priorite'))
-    return _result(['created', 'product', 'alert_type', 'priority'], rows, more, link='/alerts')
+    return _result(['created', 'product', 'alert_type', 'priority'], rows, more, summary={'total': active.count()},
+                   link='/alerts')
 
 
 # ── Documents (règles de lecture centrales) ──────────────────────────
@@ -297,8 +334,7 @@ def top_sales(u, user, today):
     code, period = _period(u, today)
     _, lines = _sales_in(user, period)
     lines = lines.filter(donnee_vente__status=DELIVERED)
-    if 'category' in u.ids:
-        lines = lines.filter(produit__category_id=u.ids['category'])
+    lines = _by_scope(lines, u, 'produit')
     ordering = ('quantity', 'produit_id') if u.entities.get('order') == 'asc' else ('-quantity', 'produit_id')
     size = min(max(int(u.entities.get('n') or TOP_DEFAULT), 1), LIMIT)
     found = (lines.values('produit_id', 'produit__name').annotate(quantity=Sum('quantite'), amount=Sum(_line_amount()))
@@ -332,7 +368,7 @@ def sales(u, user, today):
                     .values_list('status', 'n', 'amount'))
         columns = ['status', 'sales_count', 'amount']
     delivered = next((row for row in rows if row[0] == DELIVERED), (DELIVERED, 0, Decimal(0)))
-    summary = {'period': code, 'count': delivered[1] or 0, 'amount': delivered[2] or Decimal(0),
+    summary = {'period': code, 'today': today, 'count': delivered[1] or 0, 'amount': delivered[2] or Decimal(0),
                'by_product': 'product' in u.ids}
     return _result(columns, rows, summary=summary, link='/buy-sell/ventes', no_data=not access.visible_sales(user).exists())
 
@@ -340,12 +376,18 @@ def sales(u, user, today):
 def compare(u, user, today):
     first = u.entities.get('period') or 'this_month'
     second = u.entities.get('period2') or ('last_month' if first == 'this_month' else None)
-    rows = []
+    rows, ranges = [], []
+    current = bounds(first, today)
     for code in (first, second):
         period = bounds(code, today)
-        if period:
-            rows.append((code, *_sales_totals(u, user, period)))
-    summary = {'by_product': 'product' in u.ids}
+        if not period:
+            continue
+        if current and current[0] <= today < current[1]:
+            # Période en cours : on compare le même nombre de jours, sinon la baisse n'est qu'apparente.
+            period = (period[0], min(period[1], period[0] + (today - current[0])))
+        rows.append((code, *_sales_totals(u, user, period)))
+        ranges.append(period)
+    summary = {'by_product': 'product' in u.ids, 'ranges': ranges}
     if len(rows) == 2 and rows[1][2]:
         summary['change'] = (rows[0][2] - rows[1][2]) * 100 / rows[1][2]
     columns = ['period', 'quantity' if 'product' in u.ids else 'sales_count', 'amount']
@@ -377,6 +419,7 @@ def refunds(u, user, today):
         selected = selected.filter(date_remboursement__date__range=period)
     if 'product' in u.ids:
         selected = selected.filter(produit_id=u.ids['product'])
+    selected = _by_scope(selected, u, 'produit')
     if u.entities.get('state') == 'unsettled':
         selected = selected.filter(statut_reglement='Non réglé')
     totals = selected.aggregate(n=Count('id'), amount=Sum('montant'),
@@ -429,7 +472,25 @@ QUERIES = {
 }
 
 
+# Totaux calculés sur des documents entiers : ils ne se découpent pas selon ces filtres.
+UNSCOPED = {'SALES': ('category', 'supplier'), 'COMPARE': ('category', 'supplier'), 'PURCHASES': ('category',)}
+
+
+def unapplied_filter(u):
+    """Filtre cité que la requête ne saurait pas appliquer, ou None. Un produit cité suffit à lui seul."""
+    if 'product' in u.ids:
+        return None
+    return next((kind for kind in UNSCOPED.get(u.intent, ()) if kind in u.ids), None)
+
+
 def run(u, user, today=None):
     """`Result` pour l'intention comprise, ou None si elle n'a pas de requête (HELP)."""
     query = QUERIES.get(u.intent)
-    return query(u, user, today or timezone.localdate()) if query else None
+    if not query:
+        return None
+    result = query(u, user, today or timezone.localdate())
+    if 'product' in u.ids:
+        # Fiche du produit cité : la réponse en une phrase a besoin de son unité, de son stock et de son prix.
+        result.summary['item'] = (Product.objects.filter(pk=u.ids['product'])
+                                  .values('name', 'unite_mesure', 'price', 'current_stock', 'stock_threshold').first())
+    return result

@@ -2,7 +2,7 @@ import { formatDateWith, formatNumber } from '@/components/achat-vente/format';
 import type { ChatCell } from '@/services/chatbotService';
 
 /** Nombre de lignes montrées avant « Voir plus ». */
-export const CHAT_VISIBLE_ROWS = 10;
+export const CHAT_VISIBLE_ROWS = 5;
 
 const MONEY_KEYS = new Set(['price', 'value', 'amount', 'line_amount']);
 const NUMBER_KEYS = new Set([
@@ -10,7 +10,7 @@ const NUMBER_KEYS = new Set([
   'forecast_stock', 'quantity_sold', 'suggested_qty', 'quantity', 'sales_count', 'orders', 'measured_delay',
   'lowest_forecast',
 ]);
-const DATE_KEYS = new Set(['date', 'rupture_date', 'last_movement', 'created']);
+const DATE_KEYS = new Set(['date', 'rupture_date', 'threshold_date', 'last_movement', 'created']);
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** Colonne chiffrée : alignée à droite dans le tableau. */
