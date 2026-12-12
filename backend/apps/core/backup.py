@@ -4,7 +4,8 @@
   contrôlée par `PRAGMA integrity_check`, puis rangée avec les médias et un manifeste dans une archive zip.
 - L'archive est écrite sous un nom temporaire puis renommée : un dossier synchronisé n'envoie jamais un fichier partiel.
 - Sans changement depuis la dernière archive, rien n'est écrit (les tables techniques sont ignorées dans l'empreinte).
-- Rotation : tout est gardé 24 h, puis une archive par jour pendant `BACKUP_KEEP_DAYS` jours.
+- Rotation : tout est gardé 24 h, puis une archive par jour pendant `BACKUP_KEEP_DAYS` jours. Une archive
+  « avant import » (créée avant de remplacer les données) n'est jamais supprimée automatiquement.
 - Automatique, sans réglage : le serveur web lance `start_auto_backup()` au démarrage (`config/wsgi.py`, `config/asgi.py`)
   et sauvegarde toutes les `BACKUP_INTERVAL_MINUTES` ; la destination par défaut est choisie dans `settings.py`.
 
@@ -33,7 +34,9 @@ from django.utils import timezone
 from .models import BackupRun
 
 FORMAT_VERSION = 1
-ARCHIVE_RE = re.compile(r'^predistock-(\d{8}-\d{6})(?:-\d+)?\.zip$')
+#: Suffixe d'une archive que la rotation ne supprime jamais.
+PROTECTED_LABEL = 'avant-import'
+ARCHIVE_RE = re.compile(rf'^predistock-(\d{{8}}-\d{{6}})(?:-\d+)?(-{PROTECTED_LABEL})?\.zip$')
 # Tables qui changent sans action de l'utilisateur : elles ne déclenchent pas de nouvelle archive.
 VOLATILE_TABLE_PREFIXES = ('core_backuprun', 'django_q_', 'django_session', 'sqlite_')
 
@@ -113,16 +116,20 @@ def _media_files():
     return sorted((path.relative_to(root).as_posix(), path) for path in root.rglob('*') if path.is_file())
 
 
-def _archive_path(folder: Path, stamp: datetime):
+def _archive_path(folder: Path, stamp: datetime, label: str = ''):
     base = f'predistock-{stamp:%Y%m%d-%H%M%S}'
-    candidate, n = folder / f'{base}.zip', 2
+    suffix = f'-{label}' if label else ''
+    candidate, n = folder / f'{base}{suffix}.zip', 2
     while candidate.exists():
-        candidate, n = folder / f'{base}-{n}.zip', n + 1
+        candidate, n = folder / f'{base}-{n}{suffix}.zip', n + 1
     return candidate
 
 
-def create_backup(trigger=BackupRun.Trigger.AUTO):
-    """Crée une archive si les données ont changé (toujours pour une sauvegarde manuelle). Ne lève pas d'exception."""
+def create_backup(trigger=BackupRun.Trigger.AUTO, label=''):
+    """Crée une archive si les données ont changé (toujours pour une sauvegarde manuelle). Ne lève pas d'exception.
+
+    `label=PROTECTED_LABEL` : archive exclue de la rotation.
+    """
     run = BackupRun.objects.create(status=BackupRun.Status.FAILED, trigger=trigger)
     try:
         folder = destination()
@@ -145,7 +152,7 @@ def create_backup(trigger=BackupRun.Trigger.AUTO):
                 BackupRun.objects.filter(status=BackupRun.Status.UNCHANGED).exclude(pk=run.pk).delete()
                 return BackupResult(BackupRun.Status.UNCHANGED, path=str(folder / last.file_name))
             stamp = _now()
-            target = _archive_path(folder, stamp)
+            target = _archive_path(folder, stamp, label)
             partial = folder / f'.{target.name}.tmp'
             manifest = {
                 'format': FORMAT_VERSION, 'created_at': stamp.isoformat(timespec='seconds'),
@@ -213,7 +220,7 @@ def apply_retention(folder: Path, now: datetime):
     dated = []
     for path in folder.iterdir():
         match = ARCHIVE_RE.match(path.name)
-        if match and path.is_file():
+        if match and not match.group(2) and path.is_file():
             dated.append((datetime.strptime(match.group(1), '%Y%m%d-%H%M%S'), path))
     removed, kept_days = [], set()
     for stamp, path in sorted(dated, reverse=True):
