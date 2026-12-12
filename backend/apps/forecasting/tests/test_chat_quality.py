@@ -7,7 +7,7 @@ from django.test import SimpleTestCase
 from django.utils import timezone
 
 from apps.catalogue.models import Category, Product
-from apps.commandes.models import DonneeVente
+from apps.commandes.models import BonCommande, ContenuDans, DonneeVente, ProduitDonneeVente
 from apps.forecasting.assistant import NameIndex, responses, understand
 from apps.forecasting.assistant.periods import bounds
 from apps.forecasting.assistant.responses import day
@@ -257,7 +257,7 @@ class ReplayRegressionTests(SimpleTestCase):
         index = NameIndex.from_names(corpus)
         unknown = [item['q'] for item in corpus['questions']
                    if (understand(item['q'], item.get('history', []), index).issue or ('',))[0] == 'unknown_name']
-        self.assertEqual(unknown, ['what is the current stock of flour'])   # aucun produit « flour » dans le corpus
+        self.assertEqual(unknown, [])   # « flour » désigne la farine du catalogue
 
     def test_a_near_word_does_not_join_the_choices(self):
         found = understand('sable', index=self.INDEX)
@@ -322,7 +322,7 @@ class ReviewFilterTests(ChatFixture):
 
 
 class UnappliedFilterTests(ChatFixture):
-    """Une catégorie ou un fournisseur cité est appliqué, ou le chat dit qu'il ne sait pas : jamais ignoré."""
+    """Une catégorie ou un fournisseur cité est toujours appliqué."""
 
     @classmethod
     def setUpTestData(cls):
@@ -330,14 +330,6 @@ class UnappliedFilterTests(ChatFixture):
         cls.drinks = Category.objects.create(name='Boissons')
         Product.objects.create(name='Jus test', sku='T-JU', price=1, current_stock=9, stock_threshold=1,
                                category=cls.drinks)
-
-    def test_totals_that_cannot_be_broken_down_are_refused(self):
-        for message in ('ventes de la catégorie Boissons ce mois', 'compare les ventes de la catégorie Boissons',
-                        'achats de la catégorie Boissons'):
-            with self.subTest(message=message):
-                data = self.data(message)
-                self.assertEqual((data['kind'], data.get('rows', [])), ('guidance', []))
-                self.assertIn('Je ne sais pas encore détailler', data['user_friendly_response'])
 
     def test_lists_stay_inside_the_category(self):
         for message in ('mouvements de stock Boissons', 'top des ventes Boissons', 'alertes Boissons',
@@ -350,3 +342,177 @@ class UnappliedFilterTests(ChatFixture):
     def test_counting_the_products_of_a_category(self):
         data = self.data('combien de produits dans la catégorie Boissons ?')
         self.assertTrue(data['user_friendly_response'].startswith('1 produit'), data['user_friendly_response'])
+
+
+class NamesInTheOtherLanguageTests(SimpleTestCase):
+    INDEX = NameIndex.from_names({'products': ['Riz long vrac', 'Farine de blé sac', 'Café moulu sac']})
+
+    def test_english_words_for_common_goods_reach_the_french_names(self):
+        for message, product in (('how much rice do we have?', 'Riz long vrac'),
+                                 ('will we run out of flour next week?', 'Farine de blé sac'),
+                                 ('price of coffee', 'Café moulu sac')):
+            with self.subTest(message=message):
+                found = understand(message, index=self.INDEX)
+                self.assertEqual((found.entities.get('product'), found.issue), (product, None))
+
+    def test_the_catalogue_name_wins_over_the_translation(self):
+        index = NameIndex.from_names({'products': ['Rice cooker', 'Riz long vrac']})
+        self.assertEqual(understand('stock of rice cooker', index=index).entities['product'], 'Rice cooker')
+
+    def test_a_good_that_is_not_sold_is_named_as_asked(self):
+        self.assertEqual(understand('stock of sugar', index=self.INDEX).issue, ('unknown_name', 'sugar'))
+
+
+class WordingVariantTests(SimpleTestCase):
+    INDEX = NameIndex.from_names({'products': ['Café moulu sac'], 'suppliers': ['Grossiste test']})
+
+    def test_priority_restocking_is_answered_with_the_recommendations(self):
+        for message in ("qu'est-ce que je dois réapprovisionner en priorité ?", 'what should I restock first?'):
+            with self.subTest(message=message):
+                found = understand(message, index=self.INDEX)
+                self.assertEqual((found.intent, found.competing), ('RECOMMANDATION', []))
+
+    def test_a_misspelled_key_word_is_still_read(self):
+        for message, intent in (('fournisseurr du café', 'SUPPLIER'), ('founisseur du café', 'SUPPLIER'),
+                                ('mouvemnts du café', 'MOVEMENTS'), ('que dois-je commander ?', 'RECOMMANDATION')):
+            with self.subTest(message=message):
+                self.assertEqual(understand(message, index=self.INDEX).intent, intent)
+
+    def test_sales_of_a_supplier_are_sales(self):
+        self.assertEqual(understand('ventes du fournisseur Grossiste test ce mois', index=self.INDEX).intent, 'SALES')
+
+
+class ScopedTotalsTests(ChatFixture):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.drinks = Category.objects.create(name='Boissons')
+        juice = Product.objects.create(name='Jus test', sku='T-JU', price=100, current_stock=9, category=cls.drinks)
+        sale = DonneeVente.objects.create(utilisateur=cls.user, status='Livré', montant_total=1190)
+        ProduitDonneeVente.objects.create(donnee_vente=sale, produit=juice, quantite=2, prix_unitaire=100,
+                                          remise_applique=10)
+        ProduitDonneeVente.objects.create(donnee_vente=sale, produit=cls.rice1, quantite=1, prix_unitaire=1000)
+        order = BonCommande.objects.create(utilisateur=cls.user, montant_total=900)
+        ContenuDans.objects.create(bon_commande=order, produit=juice, quantite=5, prix_unitaire=80)
+        ContenuDans.objects.create(bon_commande=order, produit=cls.rice1, quantite=1, prix_unitaire=500)
+
+    def text(self, message):
+        return self.data(message)['user_friendly_response']
+
+    def test_sales_of_a_category_count_only_its_lines(self):
+        text = self.text('ventes de la catégorie Boissons ce mois')
+        self.assertIn('1 vente pour 190 Ar', text)
+        self.assertIn('catégorie Boissons', text)
+        self.assertIn('lignes', text)
+
+    def test_comparison_of_a_category(self):
+        text = self.text('compare les ventes de la catégorie Boissons')
+        self.assertIn('190 Ar', text)
+        self.assertIn('catégorie Boissons', text)
+
+    def test_purchases_of_a_category_count_only_its_lines(self):
+        text = self.text('achats de la catégorie Boissons')
+        self.assertIn('1 bon de commande', text)
+        self.assertIn('400 Ar', text)
+        self.assertIn('catégorie Boissons', text)
+
+    def test_sales_of_a_supplier(self):
+        text = self.text('ventes du fournisseur Grossiste test ce mois')
+        self.assertIn('fournisseur Grossiste test', text)
+        self.assertNotIn('1 190', text.replace(NNBSP, ' '))
+
+
+class WhyTests(ChatFixture):
+    def after(self, previous, message='pourquoi ?'):
+        return self.data(message, history=[{'role': 'user', 'content': previous}])
+
+    def test_why_after_a_comparison_shows_what_moved(self):
+        data = self.after('compare les ventes de ce mois et du mois dernier')
+        self.assertEqual(data['column_keys'], ['product', 'previous_amount', 'amount', 'change'])
+        self.assertEqual(data['rows'][0][0], 'Riz test 1 kg')
+        self.assertIn('Je ne connais pas les causes', data['user_friendly_response'])
+
+    def test_the_columns_of_an_explanation_are_named(self):
+        data = self.after('compare les ventes de ce mois et du mois dernier')
+        self.assertEqual(data['columns'], ['Produit', 'Période précédente (Ar)', 'Montant (Ar)', 'Écart (Ar)'])
+
+    def test_why_within_a_category_says_so(self):
+        data = self.after('compare les ventes de la catégorie Épicerie test')
+        self.assertIn('catégorie Épicerie test', data['user_friendly_response'])
+
+    def test_why_does_not_pick_one_of_several_products(self):
+        data = self.after('stock de riz')
+        self.assertEqual(data['kind'], 'guidance')
+
+    def test_why_after_a_product_question_gives_the_figures_behind_it(self):
+        data = self.after('vais-je manquer de Riz test 5 kg ?')
+        text = data['user_friendly_response']
+        self.assertEqual(data['kind'], 'facts')
+        for part in ('Riz test 5 kg', 'en stock 2', 'seuil minimum 5', '30 derniers jours'):
+            self.assertIn(part, text)
+
+    def test_why_in_the_question_itself(self):
+        data = self.data('pourquoi les ventes ont baissé ?')
+        self.assertIn('Je ne connais pas les causes', data['user_friendly_response'])
+
+    def test_why_with_nothing_to_explain(self):
+        data = self.data('pourquoi ?')
+        self.assertEqual(data['kind'], 'guidance')
+        self.assertIn('après une comparaison', data['user_friendly_response'])
+
+
+class SecondReviewTests(SimpleTestCase):
+    INDEX = NameIndex.from_names({'products': ['Riz test 1 kg', 'Café moulu sac'], 'suppliers': ['Grossiste test']})
+    HISTORY = [{'role': 'user', 'content': 'stock de Riz test 1 kg'}]
+
+    def test_why_does_not_override_the_other_limits(self):
+        for message, code in (('pourquoi le stock de licorne est bas ?', 'unknown_name'),
+                              ('pourquoi les ventes ont baissé en 2019 ?', 'year'),
+                              ('pourquoi mon bénéfice baisse ?', 'profit')):
+            with self.subTest(message=message):
+                self.assertEqual(understand(message, self.HISTORY, self.INDEX).issue[0], code)
+
+    def test_why_with_its_own_subject_leaves_the_previous_product(self):
+        found = understand('pourquoi les ventes ont baissé ?', self.HISTORY, self.INDEX)
+        self.assertNotIn('product', found.entities)
+
+    def test_a_supplier_does_not_turn_another_question_into_sales(self):
+        for message, intent in (('top 5 des ventes du fournisseur Grossiste test', 'TOP_SALES'),
+                                ('remboursements sur les ventes du fournisseur Grossiste test', 'REFUNDS')):
+            with self.subTest(message=message):
+                self.assertEqual(understand(message, index=self.INDEX).intent, intent)
+
+    def test_a_real_word_is_not_corrected(self):
+        self.assertNotEqual(understand('quelle provision de café ?', index=self.INDEX).intent, 'PREDICTION')
+
+
+class SecondReviewAnswerTests(ChatFixture):
+    def why(self, *previous, message='pourquoi ?'):
+        return self.data(message, history=[{'role': 'user', 'content': item} for item in previous])
+
+    def test_why_asks_which_product_when_several_match(self):
+        data = self.data('pourquoi le riz test est en rupture ?')
+        self.assertEqual(data['kind'], 'clarification')
+
+    def test_why_does_not_jump_over_an_ambiguous_question(self):
+        self.assertEqual(self.why('ventes ce mois', 'stock de riz ?')['kind'], 'guidance')
+
+    def test_why_explains_the_period_that_was_asked(self):
+        start, end = bounds('last_month', timezone.localdate())
+        for previous in ('ventes du mois dernier', 'compare le mois dernier et ce mois'):
+            with self.subTest(previous=previous):
+                text = self.why(previous)['user_friendly_response']
+                self.assertIn(day(start), text)
+
+    def test_why_covers_a_rolling_period(self):
+        self.assertEqual(self.why('ventes des 30 derniers jours')['kind'], 'facts')
+
+    def test_the_direction_follows_the_compared_totals(self):
+        # Une remise globale fait baisser le total alors que les lignes montent.
+        DonneeVente.objects.filter(status='Livré', montant_total=3000).update(montant_total=100)
+        text = self.why('compare les ventes de ce mois et du mois dernier')['user_friendly_response']
+        self.assertIn('la baisse', text)
+        self.assertIn('montants des lignes', text)
+
+    def test_the_english_refusal_says_how_to_get_the_figures(self):
+        self.assertIn('after a sales comparison', self.data('why?', language='en')['user_friendly_response'])

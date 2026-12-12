@@ -35,8 +35,8 @@ const Chatbot = ({ open: isOpen, onOpenChange }: { open: boolean; onOpenChange: 
     const last = viewport?.querySelector('[role=log]')?.lastElementChild;
     if (!viewport || !last) return;
     const lastTop = last.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop;
-    viewport.scrollTop = Math.min(viewport.scrollHeight, lastTop);
-  }, [messages]);
+    viewport.scrollTop = isLoading ? viewport.scrollHeight : Math.min(viewport.scrollHeight, lastTop);
+  }, [messages, isLoading]);
 
   const handleSendMessage = async (content: string) => {
     const userMessage: Message = {
@@ -125,14 +125,17 @@ const Chatbot = ({ open: isOpen, onOpenChange }: { open: boolean; onOpenChange: 
                   onNavigate={() => onOpenChange(false)}
                 />
               ))}
+            </div>
+            {/* Hors du journal : une zone d'annonce imbriquée serait lue deux fois ou pas du tout. */}
+            <div role="status">
               {isLoading && (
-                <div className="flex gap-3" role="status">
+                <div className="mt-4 flex gap-3">
                   <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-(--md-prediction) text-xs font-semibold text-(--md-on-prediction)">AI</span>
                   <div className="rounded-2xl rounded-bl-md bg-(--md-surface-container-high) px-4 py-3">
                     <span className="sr-only">{t("chat.typing")}</span>
                     <div aria-hidden="true" className="flex gap-1">
                       {[0, 150, 300].map(delay => (
-                        <span key={delay} className="size-2 animate-bounce rounded-full bg-muted-foreground motion-reduce:animate-none" style={{ animationDelay: `${delay}ms` }} />
+                        <span key={delay} className="size-2 animate-pulse rounded-full bg-muted-foreground motion-reduce:animate-none" style={{ animationDelay: `${delay}ms` }} />
                       ))}
                     </div>
                   </div>

@@ -94,6 +94,13 @@ def _by_scope(queryset, u, product):
     return queryset
 
 
+def _scope(u):
+    """Catégorie ou fournisseur qui restreint un total. Un produit cité est plus précis et suffit à lui seul."""
+    if 'product' in u.ids:
+        return {}
+    return {kind: u.entities.get(kind, '') for kind in ('category', 'supplier') if kind in u.ids}
+
+
 def _future_predictions(today):
     return Prediction.objects.filter(date_prediction__gte=today, product__is_active=True)
 
@@ -350,6 +357,9 @@ def _sales_totals(u, user, period):
     if 'product' in u.ids:
         totals = (lines.filter(donnee_vente__status=DELIVERED, produit_id=u.ids['product'])
                   .aggregate(n=Sum('quantite'), amount=Sum(_line_amount())))
+    elif _scope(u):
+        totals = (_by_scope(lines, u, 'produit').filter(donnee_vente__status=DELIVERED)
+                  .aggregate(n=Count('donnee_vente_id', distinct=True), amount=Sum(_line_amount())))
     else:
         totals = sales_qs.filter(status=DELIVERED).aggregate(n=Count('id'), amount=Sum('montant_total'))
     return totals['n'] or 0, totals['amount'] or Decimal(0)
@@ -363,21 +373,24 @@ def sales(u, user, today):
                     .annotate(n=Sum('quantite'), amount=Sum(_line_amount())).order_by('donnee_vente__status')
                     .values_list('donnee_vente__status', 'n', 'amount'))
         columns = ['status', 'quantity', 'line_amount']
+    elif _scope(u):
+        rows = list(_by_scope(lines, u, 'produit').values('donnee_vente__status')
+                    .annotate(n=Count('donnee_vente_id', distinct=True), amount=Sum(_line_amount()))
+                    .order_by('donnee_vente__status').values_list('donnee_vente__status', 'n', 'amount'))
+        columns = ['status', 'sales_count', 'amount']
     else:
         rows = list(sales_qs.values('status').annotate(n=Count('id'), amount=Sum('montant_total')).order_by('status')
                     .values_list('status', 'n', 'amount'))
         columns = ['status', 'sales_count', 'amount']
     delivered = next((row for row in rows if row[0] == DELIVERED), (DELIVERED, 0, Decimal(0)))
     summary = {'period': code, 'today': today, 'count': delivered[1] or 0, 'amount': delivered[2] or Decimal(0),
-               'by_product': 'product' in u.ids}
+               'by_product': 'product' in u.ids, 'scope': _scope(u)}
     return _result(columns, rows, summary=summary, link='/buy-sell/ventes', no_data=not access.visible_sales(user).exists())
 
 
-def compare(u, user, today):
-    first = u.entities.get('period') or 'this_month'
-    second = u.entities.get('period2') or ('last_month' if first == 'this_month' else None)
-    rows, ranges = [], []
-    current = bounds(first, today)
+def _compared(first, second, today):
+    """[(code, (début, fin))] des périodes comparées."""
+    found, current = [], bounds(first, today)
     for code in (first, second):
         period = bounds(code, today)
         if not period:
@@ -385,9 +398,18 @@ def compare(u, user, today):
         if current and current[0] <= today < current[1]:
             # Période en cours : on compare le même nombre de jours, sinon la baisse n'est qu'apparente.
             period = (period[0], min(period[1], period[0] + (today - current[0])))
+        found.append((code, period))
+    return found
+
+
+def compare(u, user, today):
+    first = u.entities.get('period') or 'this_month'
+    second = u.entities.get('period2') or ('last_month' if first == 'this_month' else None)
+    rows, ranges = [], []
+    for code, period in _compared(first, second, today):
         rows.append((code, *_sales_totals(u, user, period)))
         ranges.append(period)
-    summary = {'by_product': 'product' in u.ids, 'ranges': ranges}
+    summary = {'by_product': 'product' in u.ids, 'ranges': ranges, 'scope': _scope(u)}
     if len(rows) == 2 and rows[1][2]:
         summary['change'] = (rows[0][2] - rows[1][2]) * 100 / rows[1][2]
     columns = ['period', 'quantity' if 'product' in u.ids else 'sales_count', 'amount']
@@ -403,10 +425,20 @@ def purchases(u, user, today):
         orders = orders.filter(fournisseur_id=u.ids['supplier'])
     if u.entities.get('state') == 'pending':
         orders = orders.filter(status='En attente')
-    rows = list(orders.values('status').annotate(n=Count('id'), amount=Sum('montant_total')).order_by('status')
-                .values_list('status', 'n', 'amount'))
+    scope = {kind: name for kind, name in _scope(u).items() if kind == 'category'}
+    if scope:
+        # Un bon peut mêler plusieurs catégories : seules les lignes de celle-ci sont comptées.
+        line = ExpressionWrapper(F('quantite') * F('prix_unitaire'), output_field=MONEY)
+        grouped = (access.visible_purchase_lines(user)
+                   .filter(bon_commande__in=orders.values('pk'), produit__category_id=u.ids['category'])
+                   .values('bon_commande__status').annotate(n=Count('bon_commande_id', distinct=True), amount=Sum(line))
+                   .order_by('bon_commande__status').values_list('bon_commande__status', 'n', 'amount'))
+    else:
+        grouped = (orders.values('status').annotate(n=Count('id'), amount=Sum('montant_total')).order_by('status')
+                   .values_list('status', 'n', 'amount'))
+    rows = list(grouped)
     summary = {'period': code, 'count': sum(row[1] for row in rows),
-               'amount': sum((row[2] or Decimal(0) for row in rows), Decimal(0))}
+               'amount': sum((row[2] or Decimal(0) for row in rows), Decimal(0)), 'scope': scope}
     return _result(['status', 'orders', 'amount'], rows, summary=summary, link='/buy-sell/achats',
                    no_data=not access.visible_purchases(user).exists())
 
@@ -463,6 +495,87 @@ def supplier_perf(u, user, today):
                    summary={'period': code}, link='/suppliers', no_data=True)
 
 
+# ── « Pourquoi ? » : les chiffres derrière une réponse, jamais une cause supposée ──
+PREVIOUS = {'this_month': 'last_month', 'this_week': 'last_week', 'today': 'yesterday'}
+STOCK_QUESTIONS = {'STOCK', 'SHORTAGE_RISK', 'RUPTURE', 'THRESHOLD', 'RECOMMANDATION', 'PREDICTION'}
+EXPLAINED = 5
+
+
+def _before(period):
+    """Période de même durée qui précède ; un mois civil entier est suivi du mois civil précédent."""
+    start, end = period
+    last = start - timedelta(days=1)
+    if start.day == 1 and (end + timedelta(days=1)).day == 1:
+        return last.replace(day=1), last
+    return last - (end - start), last
+
+
+def _explained_periods(u, today):
+    """[récente, ancienne] : la période demandée face à celle qui la précède, ou les deux périodes citées."""
+    first = u.entities.get('period') or 'this_month'
+    second = u.entities.get('period2') or PREVIOUS.get(first)
+    if second:
+        periods = [period for _, period in _compared(first, second, today)]
+    else:
+        current = bounds(first, today)
+        periods = [current, _before(current)] if current and current[0] <= today else []
+    return sorted(periods, reverse=True) if len(periods) == 2 and periods[0] != periods[1] else None
+
+
+def _explain_sales(u, user, today):
+    """Produits qui pèsent le plus dans l'écart des ventes livrées entre deux périodes."""
+    periods = _explained_periods(u, today)
+    if not periods:
+        return None
+    amounts, names = [], {}
+    for period in periods:
+        lines = _sales_in(user, period)[1].filter(donnee_vente__status=DELIVERED)
+        if 'product' in u.ids:
+            lines = lines.filter(produit_id=u.ids['product'])
+        found = _by_scope(lines, u, 'produit').values('produit_id', 'produit__name').annotate(amount=Sum(_line_amount()))
+        amounts.append({row['produit_id']: row['amount'] for row in found})
+        names.update({row['produit_id']: row['produit__name'] for row in found})
+    now, before = amounts
+    moved = {pk: now.get(pk, Decimal(0)) - before.get(pk, Decimal(0)) for pk in names}
+    # Le sens est celui des totaux que la comparaison affiche (remises globales comprises), pas celui des lignes.
+    total = _sales_totals(u, user, periods[0])[1] - _sales_totals(u, user, periods[1])[1]
+    sign = (total > 0) - (total < 0)
+    weighing = [pk for pk in moved if moved[pk] * sign > 0] or [pk for pk in moved if moved[pk]]
+    weighing.sort(key=lambda pk: (-abs(moved[pk]), names[pk]))
+    rows = [(names[pk], before.get(pk, Decimal(0)), now.get(pk, Decimal(0)), moved[pk]) for pk in weighing[:EXPLAINED]]
+    if not rows:
+        return None
+    summary = {'explain': 'sales', 'ranges': periods, 'total': total, 'scope': _scope(u)}
+    return _result(['product', 'previous_amount', 'amount', 'change'], rows, summary=summary, link='/buy-sell/analyse')
+
+
+def _explain_product(u, today):
+    item = (Product.objects.filter(pk=u.ids['product'])
+            .values('name', 'unite_mesure', 'current_stock', 'stock_threshold').first())
+    if not item:
+        return None
+    out = (_live_movements().filter(produit_id=u.ids['product'], movement_type='OUT',
+                                    date__gte=today - timedelta(days=DORMANT_DEFAULT))
+           .aggregate(total=Sum('quantity'))['total'] or Decimal(0))
+    ahead = (_future_predictions(today)
+             .filter(product_id=u.ids['product'], date_prediction__lte=today + timedelta(days=RISK_HORIZON))
+             .aggregate(low=Min('stock_prevu'), first=Min('date_prediction', filter=Q(rupture=True))))
+    row = (item['name'], item['current_stock'], item['stock_threshold'], ahead['low'], ahead['first'])
+    summary = {'explain': 'product', 'item': item, 'out': out, 'days': DORMANT_DEFAULT}
+    return _result(['product', 'stock', 'threshold', 'lowest_forecast', 'rupture_date'], [row], summary=summary,
+                   link=_product_link(u, '/forecasting'))
+
+
+def explain(u, user, today=None):
+    """`Result` qui éclaire la question précédente, ou None s'il n'y a rien à montrer."""
+    today = today or timezone.localdate()
+    if u.intent in ('SALES', 'COMPARE'):
+        return _explain_sales(u, user, today)
+    if u.intent in STOCK_QUESTIONS and 'product' in u.ids:
+        return _explain_product(u, today)
+    return None
+
+
 QUERIES = {
     'COUNT': count, 'STOCK': stock, 'RUPTURE': rupture, 'THRESHOLD': threshold, 'PRODUCTS': products,
     'CATEGORY': category, 'SUPPLIER': supplier, 'PREDICTION': prediction, 'TOP_SALES': top_sales,
@@ -470,17 +583,6 @@ QUERIES = {
     'COMPARE': compare, 'SALES': sales, 'PURCHASES': purchases, 'ALERTS': alerts, 'REFUNDS': refunds,
     'SUPPLIER_PERF': supplier_perf, 'SHORTAGE_RISK': shortage_risk,
 }
-
-
-# Totaux calculés sur des documents entiers : ils ne se découpent pas selon ces filtres.
-UNSCOPED = {'SALES': ('category', 'supplier'), 'COMPARE': ('category', 'supplier'), 'PURCHASES': ('category',)}
-
-
-def unapplied_filter(u):
-    """Filtre cité que la requête ne saurait pas appliquer, ou None. Un produit cité suffit à lui seul."""
-    if 'product' in u.ids:
-        return None
-    return next((kind for kind in UNSCOPED.get(u.intent, ()) if kind in u.ids), None)
 
 
 def run(u, user, today=None):

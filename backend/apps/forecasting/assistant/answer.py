@@ -39,6 +39,14 @@ def _entity_choices(u, message):
     return None, [], 0
 
 
+def _clarification(u, kind, choices, total):
+    text = responses.TEXTS[u.language][f'clarify_{kind}'].format(n=total)
+    if total > len(choices):
+        text += responses.TEXTS[u.language]['clarify_other']
+    return _payload('clarification', text, u.language, choices=choices,
+                    context={'intent': u.intent, 'product_id': None})
+
+
 def guidance(u, language, understood=True):
     """Aide : exemples de départ, ou formulations proches des intentions entrevues."""
     lang = u.language if u else language
@@ -55,7 +63,7 @@ def guidance(u, language, understood=True):
 # Pour chaque limite : les questions proposées à la place.
 ISSUE_SUGGESTIONS = {
     'action': ('STOCK', 'PRODUCTS', 'MOVEMENTS'), 'year': ('SALES', 'COMPARE', 'TOP_SALES'),
-    'unfiltered': ('SALES', 'TOP_SALES', 'PRODUCTS'), 'unknown_name': ('PRODUCTS', 'CATEGORY', 'STOCK'), 'which_product': ('PRODUCTS', 'STOCK', 'CATEGORY'),
+    'unknown_name': ('PRODUCTS', 'CATEGORY', 'STOCK'), 'which_product': ('PRODUCTS', 'STOCK', 'CATEGORY'),
     'thanks': responses.STARTERS, 'why': responses.STARTERS, 'out_of_scope': responses.STARTERS, 'profit': ('SALES', 'COMPARE', 'STOCK_VALUE'),
 }
 
@@ -63,8 +71,6 @@ ISSUE_SUGGESTIONS = {
 def limit(u):
     """Dire ce qui ne peut pas être fait, puis proposer la suite."""
     code, detail = u.issue
-    if code == 'unfiltered':
-        detail = responses.TEXTS[u.language][detail]
     link = '/products' if code in ('action', 'unknown_name') else None
     return _payload('guidance', responses.TEXTS[u.language][code].format(detail=detail), u.language, understood=False,
                     suggestions=responses.suggestions(ISSUE_SUGGESTIONS[code], u.language), link=link)
@@ -78,6 +84,12 @@ def _log_unknown(u, outcome):
 def reply(u, message, user, index=None):
     """Données de la réponse (format `data` de l'API). Peut lever DatabaseError."""
     lang = u.language
+    if u.issue and u.issue[0] == 'why':
+        kind, choices, total = _entity_choices(u, message)
+        if choices:   # plusieurs noms possibles : demander lequel avant d'expliquer quoi que ce soit
+            return _clarification(u, kind, choices, total)
+        explained = queries.explain(u, user)
+        return _facts(u, explained, lang) if explained else limit(u)
     if u.issue:
         return limit(u)
     if u.intent == 'HELP':
@@ -91,22 +103,18 @@ def reply(u, message, user, index=None):
         u = interpreted
     kind, choices, total = _entity_choices(u, message)
     if choices:
-        text = responses.TEXTS[lang][f'clarify_{kind}'].format(n=total)
-        if total > len(choices):
-            text += responses.TEXTS[lang]['clarify_other']
-        return _payload('clarification', text, lang, choices=choices,
-                        context={'intent': u.intent, 'product_id': None})
+        return _clarification(u, kind, choices, total)
     if u.competing:
         product = u.entities.get('product')
         options = [u.intent] + [intent for intent in u.competing if intent in responses.EXAMPLES]
         return _payload('clarification', responses.TEXTS[lang]['clarify_intent'], lang,
                         choices=responses.suggestions(options[:MAX_CHOICES], lang, product),
                         context={'intent': u.intent, 'product_id': u.ids.get('product')})
-    scope = queries.unapplied_filter(u)
-    if scope:
-        u.issue = ('unfiltered', scope)  # un total non filtré serait lu comme celui de la catégorie
-        return limit(u)
-    result = queries.run(u, user)
+    return _facts(u, queries.run(u, user), lang)
+
+
+def _facts(u, result, lang):
+    """Données d'une réponse tirée d'un résultat de requête."""
     columns = result.columns
     return _payload(
         'facts', responses.facts(u, result, lang), lang, source=SOURCE_WITH_AI if u.via_llm else SOURCE,

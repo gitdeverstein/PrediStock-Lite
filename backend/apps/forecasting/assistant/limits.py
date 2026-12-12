@@ -11,9 +11,9 @@ _ACTION = re.compile(
     rf'^{_POLITE}(?:supprime[rz]?|efface[rz]?|ajoute[rz]?|cree[rz]?|modifie[rz]?|change[rz]?|annule[rz]?|enregistre[rz]?'
     r'|mets a jour|mettre a jour|delete|remove|add|create|update|edit|cancel)\b')
 # Demandes reconnues pour être refusées clairement, plutôt que de répondre « je n'ai pas compris ».
+_WHY = r'^(?:pourquoi|why)\b'
 _REFUSED = (
     ('thanks', re.compile(r'^(?:(?:super|parfait|ok) )?(?:merci(?: beaucoup| bien)?|thanks?(?: you)?(?: very much)?)$')),
-    ('why', re.compile(r'^(?:pourquoi|why)\b')),
     ('profit', re.compile(r'\b(?:benefices?|marges?|profits?|margins?)\b')),
     ('out_of_scope', re.compile(r'\b(?:meteo|weather|blague|joke|actualites?|news|recipe)\b')),
 )
@@ -66,7 +66,7 @@ def _unknown_name(text, index):
         found = pattern.search(text)
         if not found:
             continue
-        words = found.group(1).split()
+        words = re.split(r'\b(?:est|sont|is|are|was|were)\b', found.group(1))[0].split()   # « licorne est bas »
         while words and (words[-1] in _TIME or words[-1].isdigit()):
             words.pop()
         words = [word for word in words if word not in _DETERMINERS and not word.isdigit()]
@@ -75,7 +75,11 @@ def _unknown_name(text, index):
     return None
 
 
-def issue(text, entities, follow_up, index, today):
+def asks_why(text):
+    return bool(re.search(_WHY, text))
+
+
+def _limit(text, entities, follow_up, index, today):
     """(code, détail) ou None ; le code désigne le texte à afficher."""
     if _ACTION.search(text):
         return 'action', None
@@ -95,3 +99,9 @@ def issue(text, entities, follow_up, index, today):
         return 'which_product', None
     name = _unknown_name(text, index)
     return ('unknown_name', name) if name else None
+
+
+def issue(text, entities, follow_up, index, today):
+    """(code, détail) à dire plutôt que de répondre à côté, ou None.
+    « pourquoi » vient après les autres limites : un nom inconnu ou une autre année se disent d'abord."""
+    return _limit(text, entities, follow_up, index, today) or (('why', None) if asks_why(text) else None)

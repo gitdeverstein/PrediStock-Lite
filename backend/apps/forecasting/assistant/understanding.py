@@ -14,6 +14,7 @@ from .entities import (
     extract_order,
     extract_periods,
     extract_state,
+    levenshtein,
     make_entry,
     match_names,
 )
@@ -26,6 +27,17 @@ PAST_INTENTS = {'MOVEMENTS', 'SALES', 'PURCHASES', 'REFUNDS', 'TOP_SALES', 'COMP
 # Une intention concurrente à au moins ce rapport du score retenu fait demander une précision.
 COMPETING_RATIO = 0.9
 KIND_BONUS = {'product': 'STOCK', 'supplier': 'SUPPLIER', 'category': 'PRODUCTS'}
+# Denrées courantes citées en anglais alors que le catalogue est en français (sens unique, jamais l'inverse).
+GLOSSARY = dict(pair.split(':') for pair in (
+    'rice:riz flour:farine sugar:sucre oil:huile salt:sel milk:lait coffee:cafe water:eau juice:jus butter:beurre '
+    'lentils:lentilles cement:ciment paint:peinture sand:sable plaster:platre soap:savon shampoo:shampooing '
+    'toothpaste:dentifrice detergent:lessive bleach:javel battery:pile batteries:piles bulb:ampoule bulbs:ampoules '
+    'keyboard:clavier mouse:souris pen:stylo pens:stylos notebook:cahier notebooks:cahiers yogurt:yaourt '
+    'eggs:oeufs bread:pain wine:vin beer:biere').split())
+# Mots qui portent l'intention : une faute de frappe les rendrait muets.
+REAL_WORDS = frozenset(('provision', 'provisions'))   # à une lettre d'un mot clé, mais corrects
+KEYWORDS = ('fournisseur', 'remboursement', 'remboursements', 'prevision', 'mouvement', 'mouvements', 'categorie',
+            'recommandation')
 
 
 def _bigrams(word):
@@ -119,10 +131,26 @@ class Understanding:
         return {'intent': self.intent, 'entities': self.entities}
 
 
+def _localized(base, index):
+    """Traduit un mot du glossaire seulement si le catalogue connaît le mot français et pas le mot anglais."""
+    return ' '.join(
+        GLOSSARY[word] if word in GLOSSARY and word not in index.by_word and GLOSSARY[word] in index.by_word else word
+        for word in base.split())
+
+
+def _corrected(text, index):
+    """Mot clé mal tapé (une lettre d'écart) ramené à sa forme, sauf s'il appartient à un nom du catalogue."""
+    words = text.split()
+    for position, word in enumerate(words):
+        if len(word) >= 7 and word not in KEYWORDS and word not in REAL_WORDS and word not in index.by_word:
+            words[position] = next((key for key in KEYWORDS if levenshtein(word, key, 1) <= 1), word)
+    return ' '.join(words)
+
+
 def analyse(message, index):
     """Lecture d'un message seul : (classement des intentions, entités, ids, ambiguïtés, texte normalisé)."""
-    text = normalize(message)
-    base = basic(message)
+    text = _corrected(normalize(message), index)
+    base = _localized(basic(message), index)
     matches = match_names(base, *index.candidates(base))
     entities, ids, ambiguous = {}, {}, {}
     for kind in ('product', 'supplier', 'category'):
@@ -163,13 +191,19 @@ def understand(message, history=(), index=None, product_id=None, language='fr'):
     index = index or NameIndex([])
     ranked, entities, ids, ambiguous, text = analyse(message, index)
     intent, explicit = _pick(ranked, entities)
-    follow_up = context.is_follow_up(text) and bool(history or product_id)
+    # « pourquoi ? » porte sur ce qui précède, sauf si la question dit elle-même de quoi elle parle.
+    why = limits.asks_why(basic(message))
+    own = dict(entities)   # ce que la question nomme elle-même, avant toute reprise
+    # « pourquoi les ventes… » nomme son sujet ; « pourquoi vais-je en manquer ? » a besoin du produit précédent.
+    follow_up = (context.is_follow_up(text) or why and explicit not in ('SALES', 'COMPARE')) and bool(history or product_id)
     if follow_up:
         previous = (None, {}, {})
         for turn in reversed(list(history)):
             if turn.get('role') != 'user':
                 continue
-            p_ranked, p_entities, p_ids, _, _ = analyse(turn.get('content', ''), index)
+            p_ranked, p_entities, p_ids, p_ambiguous, _ = analyse(turn.get('content', ''), index)
+            if why and p_ambiguous:
+                break  # plusieurs noms possibles : n'en expliquer aucun, et ne pas remonter plus haut
             p_intent, _ = _pick(p_ranked, p_entities)
             if p_intent or p_entities:
                 previous = (p_intent, p_entities, p_ids)
@@ -196,4 +230,5 @@ def understand(message, history=(), index=None, product_id=None, language='fr'):
     return Understanding(intent, intents.confidence(ranked) if explicit else (0.5 if intent else 0.0),
                          alternatives, entities, ids, ambiguous, follow_up, text,
                          detect_language(message) or language, competing,
-                         issue=limits.issue(basic(message), entities, follow_up, index, timezone.localdate()))
+                         issue=limits.issue(_localized(basic(message), index), own if why else entities, follow_up and not why, index,
+                                        timezone.localdate()))

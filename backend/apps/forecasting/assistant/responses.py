@@ -6,13 +6,14 @@ from decimal import Decimal
 from django.utils import timezone
 
 SHOWN_IN_TEXT = 5
-MONEY_COLUMNS = {'price', 'value', 'amount', 'line_amount'}
+MONEY_COLUMNS = {'price', 'value', 'amount', 'line_amount', 'previous_amount', 'change'}
 TRANSLATED_COLUMNS = {'status', 'verdict', 'movement_type', 'priority', 'refund_type', 'settlement', 'period'}
 
 LABELS = {
     'fr': {
         'product': 'Produit', 'stock': 'Stock actuel', 'threshold': 'Seuil minimum', 'status': 'Statut', 'gap': 'Écart',
-        'count': 'Nombre total de produits actifs', 'category': 'Catégorie', 'price': 'Prix (Ar)',
+        'count': 'Nombre total de produits actifs', 'previous_amount': 'Période précédente (Ar)', 'change': 'Écart (Ar)',
+        'category': 'Catégorie', 'price': 'Prix (Ar)',
         'product_count': 'Nombre de produits', 'total_stock': 'Stock total', 'supplier': 'Fournisseur',
         'lead_time': 'Délai annoncé (jours)', 'products_supplied': 'Produits fournis', 'date': 'Date',
         'forecast_stock': 'Stock prévu', 'quantity_sold': 'Quantité vendue', 'line_amount': 'Montant des lignes (Ar)',
@@ -25,7 +26,8 @@ LABELS = {
     },
     'en': {
         'product': 'Product', 'stock': 'Current stock', 'threshold': 'Minimum threshold', 'status': 'Status', 'gap': 'Gap',
-        'count': 'Active products', 'category': 'Category', 'price': 'Price (Ar)', 'product_count': 'Products',
+        'count': 'Active products', 'previous_amount': 'Previous period (Ar)', 'change': 'Change (Ar)',
+        'category': 'Category', 'price': 'Price (Ar)', 'product_count': 'Products',
         'total_stock': 'Total stock', 'supplier': 'Supplier', 'lead_time': 'Stated lead time (days)',
         'products_supplied': 'Products supplied', 'date': 'Date', 'forecast_stock': 'Forecast stock',
         'quantity_sold': 'Quantity sold', 'line_amount': 'Line amount (Ar)', 'type': 'Type',
@@ -193,10 +195,15 @@ TEXTS = {
         'year': "Je ne sais pas encore filtrer sur l'année {detail}. Je peux répondre sur cette année ou sur une période récente.",
         'unknown_name': 'Je ne trouve aucun produit, fournisseur ou catégorie nommé « {detail} ».',
         'which_product': 'De quel produit parlez-vous ? Donnez-moi son nom.',
-        'unfiltered': 'Je ne sais pas encore détailler ce chiffre par {detail}. Je peux donner le total de la boutique, ou celui d’un produit précis.',
-        'category': 'catégorie', 'supplier': 'fournisseur',
+        'scope_category': 'la catégorie {name}', 'scope_supplier': 'le fournisseur {name}',
+        'scope_sales': 'Pour {scope} uniquement : montants des lignes, après remises de ligne (remises globales non réparties).',
+        'scope_purchases': 'Pour {scope} uniquement : montants des lignes de commande.',
+        'explain_sales': 'Je ne connais pas les causes. Voici les produits qui pèsent le plus dans {trend} des ventes livrées, du {start} au {end} contre du {before_start} au {before_end} (montants des lignes, hors remises globales) :',
+        'explain_up': 'la hausse', 'explain_down': 'la baisse', 'explain_flat': 'les variations',
+        'explain_product': 'Je ne connais pas les causes, voici les chiffres. {name} : en stock {stock}, seuil minimum {threshold} ; sorties des {days} derniers jours : {out}.',
+        'explain_low': ' Prévision : minimum {low}.', 'explain_rupture': ' Prévision : rupture le {date}.',
         'thanks': 'Avec plaisir. Une autre question ?',
-        'why': 'Je montre les données enregistrées, je n’en explique pas les causes.',
+        'why': 'Je montre les données enregistrées, je n’en explique pas les causes. Demandez « pourquoi ? » après une comparaison des ventes ou une question sur un produit : je montrerai les chiffres derrière la réponse.',
         'profit': 'Je ne calcule ni bénéfice ni marge. Je peux donner le chiffre d’affaires et la valeur du stock.',
         'out_of_scope': 'Cela sort de ce que je sais faire : je réponds sur les données de PrediStock.',
         'more_rows': '… et {n} autre(s) ligne(s).', 'truncated': "_Affichage limité à {n} lignes : d'autres résultats existent._",
@@ -232,10 +239,15 @@ TEXTS = {
         'year': "I can't filter on {detail} yet. I can answer for this year or a recent period.",
         'unknown_name': 'I can\'t find any product, supplier or category named "{detail}". Names are those of your catalogue.',
         'which_product': 'Which product do you mean? Give me its name.',
-        'unfiltered': "I can't break this figure down by {detail} yet. I can give the total for the shop, or for one product.",
-        'category': 'category', 'supplier': 'supplier',
+        'scope_category': 'category {name}', 'scope_supplier': 'supplier {name}',
+        'scope_sales': 'For {scope} only: line amounts after line discounts (global discounts not allocated).',
+        'scope_purchases': 'For {scope} only: order line amounts.',
+        'explain_sales': "I don't know the causes. These products weigh most in the {trend} of delivered sales, {start} to {end} against {before_start} to {before_end} (line amounts, global discounts excluded):",
+        'explain_up': 'rise', 'explain_down': 'drop', 'explain_flat': 'changes',
+        'explain_product': "I don't know the causes, here are the figures. {name}: {stock} in stock, minimum threshold {threshold}; issued in the last {days} days: {out}.",
+        'explain_low': ' Forecast: lowest {low}.', 'explain_rupture': ' Forecast: stock-out on {date}.',
         'thanks': "You're welcome. Another question?",
-        'why': 'I show the recorded data; I do not explain the causes.',
+        'why': 'I show the recorded data; I do not explain the causes. Ask "why?" after a sales comparison or a question about a product and I will show the figures behind it.',
         'profit': 'I do not compute profit or margin. I can give revenue and stock value.',
         'out_of_scope': 'That is outside what I can do: I answer about PrediStock data.',
         'more_rows': '… and {n} more row(s).', 'truncated': '_Display limited to {n} rows: more results exist._',
@@ -677,8 +689,41 @@ def _head(u, result, language):
         end=_maybe_day(s.get('end'), lang), category=heads['category'].format(category=category) if category else '')
 
 
+def _explanation(u, result, language):
+    lang, s, texts = _lang(language), result.summary, TEXTS[_lang(language)]
+    if s['explain'] == 'product':
+        item, (_, stock, threshold, low, first) = s['item'], result.rows[0]
+        unit = item['unite_mesure']
+        text = texts['explain_product'].format(
+            name=item['name'], stock=quantity(stock, unit, lang), threshold=quantity(threshold, unit, lang),
+            days=s['days'], out=quantity(s['out'], unit, lang))
+        if first:
+            return text + texts['explain_rupture'].format(date=day(first, lang))
+        return text if low is None else text + texts['explain_low'].format(low=quantity(low, unit, lang))
+    (start, end), (before_start, before_end) = s['ranges']
+    head = texts['explain_sales'].format(
+        trend=texts['explain_down' if s['total'] < 0 else 'explain_up' if s['total'] > 0 else 'explain_flat'], start=day(start, lang), end=day(end, lang),
+        before_start=day(before_start, lang), before_end=day(before_end, lang))
+    labels = column_labels(result.columns, lang)
+    lines = ['• ' + '  |  '.join(f'**{label}** : {cell(column, value, lang)}'
+                                 for label, column, value in zip(labels, result.columns, row)) for row in result.rows]
+    return '\n'.join([head, '', *lines])
+
+
 def facts(u, result, language):
-    """Texte complet d'une réponse factuelle."""
+    """Texte complet d'une réponse factuelle. Un total restreint dit à quoi il se limite."""
+    text = (_explanation if result.summary.get('explain') else _facts_text)(u, result, language)
+    scope = result.summary.get('scope')
+    if not scope:
+        return text
+    texts = TEXTS[_lang(language)]
+    names = ', '.join(texts[f'scope_{kind}'].format(name=name) for kind, name in scope.items())
+    note = texts['scope_purchases' if u.intent == 'PURCHASES' else 'scope_sales'].format(scope=names)
+    head, separator, rows = text.partition('\n')   # la précision suit la phrase, pas le tableau
+    return f'{head} {note}{separator}{rows}'
+
+
+def _facts_text(u, result, language):
     sentence = _sentence(u, result, _lang(language))
     if sentence:
         return sentence

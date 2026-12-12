@@ -79,7 +79,7 @@ function ResultTable({ reply }: { reply: ChatReply }) {
                 <th
                   key={reply.columnKeys[column] || label}
                   scope="col"
-                  className={cn("px-2 py-2 align-bottom font-medium text-muted-foreground sm:px-3", isNumericColumn(reply.columnKeys[column]) ? "text-right" : "text-left")}
+                  className={cn("px-2 py-2 align-bottom font-medium text-foreground sm:px-3", isNumericColumn(reply.columnKeys[column]) ? "text-right" : "text-left")}
                 >
                   {label}
                 </th>
@@ -163,10 +163,12 @@ const ChatMessage = ({ message, interactive = false, onSend, onNavigate }: ChatM
             </>
           )}
         </div>
-        <time className="mt-1 block px-1 text-xs text-muted-foreground" dateTime={message.timestamp.toISOString()}>
-          {message.timestamp.toLocaleTimeString(i18n.resolvedLanguage, { hour: '2-digit', minute: '2-digit' })}
+        <p className="mt-1 px-1 text-xs text-muted-foreground">
+          <time dateTime={message.timestamp.toISOString()}>
+            {message.timestamp.toLocaleTimeString(i18n.resolvedLanguage, { hour: '2-digit', minute: '2-digit' })}
+          </time>
           {source && <> · {source}</>}
-        </time>
+        </p>
       </div>
     </div>
   );

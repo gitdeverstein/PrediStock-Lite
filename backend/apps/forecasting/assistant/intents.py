@@ -30,6 +30,8 @@ INTENT_PATTERNS = {
                    (r'\b(?:quel|combien) sera\b|\bsera le stock\b|\bwill (?:the )?stock be\b|\bwill be left\b', 2.5)],
     'TOP_SALES': [(r'\btopventes\b', 3), (r'\btop\b', 2.5), (r'\bmoins vendus?\b|\bvendr?\w* le moins\b|\bleast (?:sold|selling)\b|\bsells? (?:the )?least\b|\bworst sellers?\b', 3)],
     'RECOMMANDATION': [
+        ((r'\b(?:reapprovisionner|restock|commander|order)\b.*\b(?:priorit\w*|en premier|d abord|first)\b'
+          r'|\bpriorit\w*\b.*\b(?:reapprovisionn\w*|restock)\b'), 4),
         (r'\brecommandation\b|\bconseill\w*\b', 3), (r'\bcommander\b', 2), (r'\bracheter\b|\brestock\b|\bre stock\b|\bpasser commande\b|\bplace an order\b|\bto order\b|\bshould (?:i|we) order\b|\ba commander\b', 2.5), (r'\bconseils?\b', 2), (r'\breapprovisionnement\b', 2),
     ],
     'STOCK_VALUE': [(r'\bargent (?:immobilise|investi|bloque)\b|\bcapital (?:immobilise|investi)\b|\bmoney (?:tied|invested)\b', 5),
@@ -44,7 +46,9 @@ INTENT_PATTERNS = {
     'COMPARE': [(r'\bcompar\w*\b|\bpar rapport\b|\bvs\b|\bversus\b|\bevolution\b|\bplus qu au\b', 4),
                 (r'\bvendus? (?:plus|moins) qu\w*\b|\bventes? (?:ont (?:elles )?|a |sont (?:elles )?en )?(?:augment|baiss|diminu|progress|hausse)\w*'
                  r'|\bsell more than\b|\bsold more\b|\bsales (?:are |have |did )?(?:up\b|down\b|increas|decreas|drop)\w*', 4)],
-    'SALES': [(r'\bventes?\b|\bvendu\b|\bvend\b|\bsales\b|\bsold\b|\bsell\b', 1.5), (r'\bchiffreaffaires\b', 3), (r'\bchiffre\b|\bencaisse\w*\b', 2)],
+    'SALES': [(r'^(?!.*\b(?:top|topventes|retours?|rembours\w*|refunds?|returns?)\b).*'
+              r'\b(?:ventes?|sales|sold)\b.*\b(?:du|from|of|for) (?:fournisseur|supplier)\b', 2),
+              (r'\bventes?\b|\bvendu\b|\bvend\b|\bsales\b|\bsold\b|\bsell\b', 1.5), (r'\bchiffreaffaires\b', 3), (r'\bchiffre\b|\bencaisse\w*\b', 2)],
     'PURCHASES': [
         (r'\bcommandes? en attente\b|\bpending (?:purchase )?orders?\b', 2.5),
         (r'\bcommandes? fournisseur\b|\bbons? de commande\b', 3),

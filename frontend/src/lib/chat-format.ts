@@ -4,7 +4,7 @@ import type { ChatCell } from '@/services/chatbotService';
 /** Nombre de lignes montrées avant « Voir plus ». */
 export const CHAT_VISIBLE_ROWS = 5;
 
-const MONEY_KEYS = new Set(['price', 'value', 'amount', 'line_amount']);
+const MONEY_KEYS = new Set(['price', 'value', 'amount', 'line_amount', 'previous_amount', 'change']);
 const NUMBER_KEYS = new Set([
   'stock', 'threshold', 'gap', 'count', 'product_count', 'total_stock', 'lead_time', 'products_supplied',
   'forecast_stock', 'quantity_sold', 'suggested_qty', 'quantity', 'sales_count', 'orders', 'measured_delay',
