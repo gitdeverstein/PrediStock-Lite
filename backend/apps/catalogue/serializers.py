@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.db import transaction
 from rest_framework import serializers
-from .models import Category, Supplier, Product, ProductImage, ProduitDv
+from .models import Category, Supplier, Product, ProduitDv
 from .signals import product_stock_level_set, variant_stock_level_set
 
 
@@ -97,10 +97,6 @@ class SupplierSerializer(serializers.ModelSerializer):
 
 
 # ─── Product ────────────────────────────────────────────────
-class ProductImageSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ProductImage
-        fields = ['id', 'image', 'created_at']
 
 
 class InfoProduitMereSerializer(serializers.ModelSerializer):

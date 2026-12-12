@@ -1,21 +1,5 @@
 import django_filters
-from .models import Modele, ExecutionPipeline, Prediction, Recommandation
-
-
-class ModeleFilter(django_filters.FilterSet):
-    nom_modele = django_filters.CharFilter(lookup_expr='icontains')
-    mae_min = django_filters.NumberFilter(field_name='mae', lookup_expr='gte')
-    mae_max = django_filters.NumberFilter(field_name='mae', lookup_expr='lte')
-    rmse_min = django_filters.NumberFilter(field_name='rmse', lookup_expr='gte')
-    rmse_max = django_filters.NumberFilter(field_name='rmse', lookup_expr='lte')
-    mape_min = django_filters.NumberFilter(field_name='mape', lookup_expr='gte')
-    mape_max = django_filters.NumberFilter(field_name='mape', lookup_expr='lte')
-    date_apres = django_filters.DateTimeFilter(field_name='date_evaluation', lookup_expr='gte')
-    date_avant = django_filters.DateTimeFilter(field_name='date_evaluation', lookup_expr='lte')
-
-    class Meta:
-        model = Modele
-        fields = {'id_modele': ['exact'], 'periode_evaluation': ['exact', 'gte', 'lte']}
+from .models import ExecutionPipeline, Prediction, Recommandation
 
 
 class ExecutionPipelineFilter(django_filters.FilterSet):

@@ -7,7 +7,7 @@ from rest_framework.authtoken.models import Token
 
 from apps.accounts.models import User
 from apps.catalogue.models import Product, Category, Supplier
-from .models import BonCommande, ContenuDans, DonneeVente, ProduitDonneeVente, Remboursement
+from .models import BonCommande, DonneeVente, ProduitDonneeVente, Remboursement
 
 
 # ─── Helpers ────────────────────────────────────────────────

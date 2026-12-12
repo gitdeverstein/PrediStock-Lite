@@ -9,7 +9,6 @@ export function normalizeApiUrl(value: string): string {
 }
 export const API_BASE_URL = normalizeApiUrl(import.meta.env.VITE_API_URL || 'http://localhost:8000');
 export const API_ORIGIN = API_BASE_URL.replace(/\/api$/, '');
-export const getAuthToken = (): string | null => null;
 export const getAuthHeaders = () => ({ 'Content-Type': 'application/json' });
 let csrfPromise: Promise<string> | undefined;
 let sessionVersion = 0;

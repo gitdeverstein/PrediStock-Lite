@@ -1,12 +1,7 @@
-import re
 from pydantic import AliasChoices, BaseModel, Field, field_validator
 from datetime import date
 from dateutil.parser import parse
 from typing import Dict
-
-
-def to_camel(s): return re.sub(r'_([a-z])', lambda m: m.group(1).upper(), s)
-def to_pascal(s): c = to_camel(s); return c[0].upper() + c[1:] if c else c
 
 
 class BaseRow(BaseModel):

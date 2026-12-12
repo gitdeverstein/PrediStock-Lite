@@ -4,7 +4,6 @@ import hashlib, json
 import pandas as pd
 from django.apps import apps
 from django.db import transaction
-from django.db.models import ForeignKey
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -111,7 +110,6 @@ class ETLRunner:
                     if modele_name == 'generer':
                         from apps.catalogue.models import Product
                         from apps.stock.services import record_movement
-                        from apps.accounts.models import User
                         product = Product.objects.get(name__iexact=validated['Product__name'])
                         obj = record_movement(produit=product,
                             movement_type=validated['MouvementStock__movement_type'],

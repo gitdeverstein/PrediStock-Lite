@@ -1,5 +1,4 @@
-import os, re, json, logging
-from difflib import get_close_matches
+import re, json, logging
 logger = logging.getLogger(__name__)
 
 HEADER_WORDS = {
@@ -8,7 +7,6 @@ HEADER_WORDS = {
     "inventaire", "id"
 }
 
-FUZZY_MATCH_CUTOFF = 0.55
 
 VISION_PROMPT = """Tu analyses une image d'inventaire manuscrit ou scanné.
 Extrais TOUTES les lignes produit visibles et retourne un JSON strict, sans texte autour, sans markdown.
@@ -139,7 +137,7 @@ def process_pdf(pdf_input):
         if all_words:
             rows_by_y = {}
             for w in all_words:
-                x0, y0, x1, y1, word = w[0], w[1], w[2], w[3], w[4]
+                x0, y0, word = w[0], w[1], w[4]
                 y_key = round(y0 / 5) * 5
                 rows_by_y.setdefault(y_key, []).append((x0, word))
 
@@ -211,12 +209,3 @@ def process_pdf(pdf_input):
 def _clean_quantity(text: str):
     cleaned = re.sub(r"[^0-9.,]", "", text)
     return cleaned if cleaned else None
-
-
-def _cleanup(file_path: str):
-    try:
-        if file_path and os.path.exists(file_path):
-            os.remove(file_path)
-    except Exception as e:
-        logger.warning(f"Impossible de supprimer {file_path} : {e}")
-

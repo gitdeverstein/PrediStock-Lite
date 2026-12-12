@@ -54,15 +54,6 @@ class LLMConfig(models.Model):
         entry = (self.assignments or {}).get(feature)
         return entry.get('model', '') if isinstance(entry, dict) else ''
 
-    @property
-    def selected_model(self):
-        """Compatibilité : le modèle du chat (avant l'affectation par usage, il n'y avait qu'un modèle choisi)."""
-        return self.assigned_model('chat')
-
-    @property
-    def selection_lost(self):
-        return bool(self.lost_features)
-
 
 class LLMUsage(models.Model):
     """Consommation agrégée par jour, fournisseur, modèle et fonction appelante (chat, ocr…).

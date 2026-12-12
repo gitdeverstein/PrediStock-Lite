@@ -14,8 +14,6 @@ export const SURFACE_LEVELS = {
   highest: "bg-surface-container-highest text-on-surface",
 } as const
 
-export type SurfaceLevel = keyof typeof SURFACE_LEVELS
-
 /** Card levels, named relative to the default card (surface-container-low, as before). */
 export const CARD_LEVELS = {
   low: SURFACE_LEVELS.lowest,

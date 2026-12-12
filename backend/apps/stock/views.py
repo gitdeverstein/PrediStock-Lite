@@ -1,4 +1,4 @@
-from rest_framework import viewsets, serializers
+from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from apps.accounts.permissions import is_administrator
@@ -8,7 +8,6 @@ from rest_framework.response import Response
 from django.db.models import Q, Sum
 from django.db.models.functions import TruncDay, TruncMonth, TruncYear
 from django_filters.rest_framework import DjangoFilterBackend
-from datetime import date
 
 from apps.core.views import GenericCRUDViewSet
 from apps.core.utils import StandardResponse

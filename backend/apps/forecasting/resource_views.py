@@ -100,7 +100,7 @@ class RecommandationViewSet(viewsets.ModelViewSet):
         if serializer.is_valid():
             if 'donnee_appui' in request.FILES:
                 serializer.validated_data['donnee_appui'] = request.FILES['donnee_appui']
-            recommandation = serializer.save()
+            serializer.save()
             return StandardResponse.render(
                 data=serializer.data,
                 message="Recommandation créée avec succès.",

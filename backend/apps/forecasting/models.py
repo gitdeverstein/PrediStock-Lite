@@ -1,4 +1,3 @@
-from datetime import datetime
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
@@ -106,10 +105,6 @@ class ExecutionPipeline(models.Model):
 
     def __str__(self):
         return str(self.name)
-
-    def marquer_complete(self):
-        self.complete_le = timezone.now()
-        self.save(update_fields=['complete_le'])
 
 
 class ImportRow(models.Model):

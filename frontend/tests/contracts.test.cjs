@@ -169,7 +169,6 @@ test('unsafe requests explicitly seed and send CSRF without exposing an auth tok
     await fixture.request({ method: 'post', headers: { set: (k,v) => headers.set(k,v), get: k => headers.get(k), delete: k => headers.delete(k) }, data: {} });
     assert.equal(headers.get('X-CSRFToken'), 'csrf-test');
     assert.equal(headers.has('Authorization'), false);
-    assert.equal(fixture.api.getAuthToken(), null);
   } finally { global.fetch = originalFetch; }
 });
 

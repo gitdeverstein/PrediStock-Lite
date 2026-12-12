@@ -316,7 +316,6 @@ class ProductViewSet(GenericCRUDViewSet):
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
         try:
-            product_id = instance.id
             product_name = instance.name
 
             for pi in instance.images.all():

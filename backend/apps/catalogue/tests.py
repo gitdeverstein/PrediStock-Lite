@@ -6,7 +6,7 @@ from rest_framework.test import APIClient
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from apps.accounts.models import User
-from .models import Category, Supplier, Product, ProductBatch, ProduitDv
+from .models import Category, Supplier, Product, ProduitDv
 
 
 # ─── Helpers ────────────────────────────────────────────────

@@ -1,91 +1,5 @@
 import logging
-from difflib import get_close_matches
-from .extraction import FUZZY_MATCH_CUTOFF
 logger = logging.getLogger(__name__)
-
-def _get_all_product_names() -> dict:
-    """
-    Construit un dictionnaire de recherche qui couvre :
-      - les Product parents      → clé = product.name.lower()
-      - les ProduitDv dérivés    → clé = produitdv.designation.lower()
-
-    Chaque valeur est un dict :
-      {
-        "type":       "product" | "produitdv",
-        "instance":   <Product> | <ProduitDv>,
-        "product":    <Product parent>,   # toujours renseigné
-      }
-
-    Cela permet à _fuzzy_match_product de retrouver aussi bien "Banane"
-    (produit parent) que "Ranjaly" ou "Cavendish" (sous-produits ProduitDv).
-    """
-    from apps.catalogue.models import Product, ProduitDv
-
-    mapping = {}
-
-    # ── Produits parents ──────────────────────────────────────
-    for product in Product.objects.filter(is_active=True):
-        key = product.name.strip().lower()
-        mapping[key] = {
-            "type":     "product",
-            "instance": product,
-            "product":  product,
-        }
-
-    # ── Sous-produits ProduitDv ───────────────────────────────
-    for dv in ProduitDv.objects.select_related("product").all():
-        key = dv.designation.strip().lower()
-        if key:
-            mapping[key] = {
-                "type":     "produitdv",
-                "instance": dv,
-                "product":  dv.product,
-            }
-
-    logger.info(
-        f"Catalogue chargé : {len(mapping)} entrée(s) "
-        f"(produits + sous-produits)."
-    )
-    return mapping
-
-
-def _fuzzy_match_product(nom_ocr: str, product_names: dict) -> dict | None:
-    """
-    Cherche nom_ocr dans le catalogue (produits parents + ProduitDv).
-
-    Retourne le dict {"type", "instance", "product"} ou None si rien trouvé.
-
-    Ordre de priorité :
-      1. Correspondance exacte
-      2. Correspondance floue (difflib, seuil FUZZY_MATCH_CUTOFF)
-      3. Inclusion partielle (ex: "Banan" → "Banane")
-    """
-    if not nom_ocr or not product_names:
-        return None
-
-    nom_lower  = nom_ocr.strip().lower()
-    candidates = list(product_names.keys())
-
-    # 1. Exact
-    if nom_lower in product_names:
-        logger.info(f"Correspondance exacte : '{nom_ocr}'")
-        return product_names[nom_lower]
-
-    # 2. Flou
-    matches = get_close_matches(nom_lower, candidates, n=1, cutoff=FUZZY_MATCH_CUTOFF)
-    if matches:
-        best = matches[0]
-        logger.info(f"Correspondance floue : '{nom_ocr}' → '{best}'")
-        return product_names[best]
-
-    # 3. Inclusion partielle
-    for candidate in candidates:
-        if (nom_lower in candidate or candidate in nom_lower) and len(nom_lower) >= 4:
-            logger.info(f"Correspondance partielle : '{nom_ocr}' → '{candidate}'")
-            return product_names[candidate]
-
-    logger.warning(f"Aucune correspondance pour '{nom_ocr}'.")
-    return None
 
 
 def _find_or_create_inventaire_line(historique, match: dict, qte_physique: int):
@@ -162,4 +76,3 @@ def _find_or_create_inventaire_line(historique, match: dict, qte_physique: int):
     )
     logger.info(f"CREATED [product/cache] '{product.name}' phy={qte_physique}")
     return "created", inv
-

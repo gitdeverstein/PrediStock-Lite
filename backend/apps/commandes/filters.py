@@ -1,6 +1,6 @@
 from django_filters.rest_framework import FilterSet
 from django_filters import filters
-from .models import BonCommande, ContenuDans, DonneeVente, ProduitDonneeVente, Remboursement, TransactionPaiement
+from .models import BonCommande, ContenuDans, DonneeVente, Remboursement
 
 
 class BCfilter(FilterSet):

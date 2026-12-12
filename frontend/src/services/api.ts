@@ -1,6 +1,6 @@
 import { API_BASE_URL } from "@/lib/api-client";
 import { apiFetch } from "@/lib/api-client";
-import { CreateUserData, UserResponse, CreateProductData, ProductResponse, CreateSupplierData, SupplierResponse, Category, CategoryCreateData, ApiResponse, User, Role } from "@/types/types";
+import { CreateUserData, UserResponse, CreateSupplierData, SupplierResponse, Category, CategoryCreateData, ApiResponse, User } from "@/types/types";
 
 import { ToastService } from "./toast.service";
 import i18next from "i18next";
@@ -271,42 +271,6 @@ async function postAdminPortal<T>(action: "login" | "register", body: LoginData 
   }
 }
 
-export const ProductService = {
-  createProduct: async (
-    productData: CreateProductData | FormData,
-  ): Promise<ProductResponse> => {
-    try {
-      let formData: FormData;
-      if (productData instanceof FormData) {
-        formData = productData;
-      } else {
-        formData = new FormData();
-        Object.entries(productData).forEach(([key, value]) => {
-          if (value !== undefined) {
-            if (value instanceof File) {
-              formData.append(key, value);
-            } else {
-              formData.append(key, String(value));
-            }
-          }
-        });
-      }
-
-      const response = await apiFetch(`${API_BASE_URL}/catalogue/products/`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-        body: formData,
-      });
-      return handleHttpErrors(response);
-    } catch (error) {
-      console.error("Création du produit échouée:", error);
-      throw error;
-    }
-  },
-};
-
 export const SupplierService = {
   createSupplier: async (
     supplierData: CreateSupplierData,
@@ -396,85 +360,6 @@ export const SupplierService = {
   },
 };
 
-  //Api Role
-export interface RoleData {
-    name?: string;
-    description?: string;
-    permissions?: string[];
-    [key: string]: unknown;
-}
-
-export const RoleService = {
-    createRole: async (roleData: RoleData): Promise<unknown> => {
-        try {
-            const response = await apiFetch(`${API_BASE_URL}/accounts/roles/`, {
-                method: "POST",
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                },
-                body: JSON.stringify(roleData),
-            });
-            return handleHttpErrors(response);
-        } catch (error) {
-            console.error("Création du rôle échouée:", error);
-            throw error;
-        }
-    },
-    updateRole: async (roleId: string, roleData: RoleData): Promise<unknown> => {
-        // console.log("Updating role with ID:", roleId, "and data:", roleData);
-        try {
-            const response = await apiFetch(`${API_BASE_URL}/accounts/roles/${roleId}/`, {
-                method: "PATCH",
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                },
-                body: JSON.stringify(roleData),
-            });
-            return handleHttpErrors(response);
-        } catch (error) {
-            console.error("Mise à jour du rôle échouée:", error);
-            throw error;
-        }
-    },
-    getAllRoles: async (): Promise<Role[]> => {
-        try {
-            const response = await apiFetch(`${API_BASE_URL}/accounts/roles/`, {
-                method: "GET",
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                }
-            });
-            const data = await handleHttpErrors(response, { notifySuccess: false });
-            return data.results || data;
-        } catch (error) {
-            console.error("Récupération des rôles échouée:", error);
-            throw error;
-        }
-    },
-    getRoles: async (): Promise<Role[]> => {
-        try {
-            const response = await apiFetch(`${API_BASE_URL}/accounts/roles/`, {
-                method: "GET",
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                },
-            });
-            const data = await handleHttpErrors(response, { notifySuccess: false });
-            return data.results || data;
-        } catch (error) {
-            console.error("Récupération des rôles échouée:", error);
-            throw error;
-        }
-    },
-}
-
 //Category API Service
 class CategoryAPI {
   private async makeRequest<T>(
@@ -547,11 +432,5 @@ class CategoryAPI {
     });
   }
 }
-
-export const getAccessToken = () => {
-  return (
-    localStorage.getItem("accessToken") || `${localStorage.getItem("token")}`
-  );
-};
 
 export const categoryAPI = new CategoryAPI();

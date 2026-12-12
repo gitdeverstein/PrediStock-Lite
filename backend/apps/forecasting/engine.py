@@ -1,6 +1,5 @@
 """Numerical forecasting: typed daily flows, chronological validation and run provenance."""
 from datetime import timedelta
-from decimal import Decimal
 import copy
 import numpy as np
 import pandas as pd

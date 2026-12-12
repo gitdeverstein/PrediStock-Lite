@@ -5,12 +5,7 @@ export interface PanierItem {
   quantite: number; // Dupliqué de nombre pour compatibilité backend
   ref?: string;
   is_direct?: boolean;
-};
-
-export interface ProduitInserer {
-  id_produit: number;
-  panier: PanierItem[];
-};
+};;
 
 export interface PDV {
   id: number;
@@ -44,25 +39,6 @@ export interface CreateUserData {
     sendInvite?: boolean;
     temporaryPassword?: boolean;
     password?: string;
-}
-
-export interface UpdateUserData {
-    first_name?: string;
-    last_name?: string;
-    email?: string;
-    phone?: string;
-    role?: string;
-    department?: string;
-    location?: string;
-    biography?: string;
-    status?: string;
-    permissions?: string[];
-    password?: string;
-    avatar?: File | string | null;
-}
-
-export interface DisableUser {
-    UserId: string;
 }
 
 export interface User {
@@ -134,12 +110,6 @@ export interface ApiResponse<T> {
   errors?: unknown;
 }
 
-export interface DetailsResponseproduit {
-  success: boolean;
-  message: string;
-  data: unknown;
-}
-
 export interface Product {
   id: number;
   product_img: string | null;
@@ -164,28 +134,6 @@ export interface Product {
   stock?: number;
 }
 
-export interface CriticalProduct {
-  id: number | string;
-  name: string;
-  stock: number;
-  current_stock: number;
-  critical: number;
-  stock_threshold: number;
-  status: 'critical' | 'warning' | 'low' | 'ok' | 'good';
-  days: number;
-  product_img?: string | null;
-}
-
-export interface CategoryResponse {
-    success: boolean;
-    message: string;
-    data?: {
-        id: string;
-        name: string;
-        description: string;
-    }
-}
-
 export interface CreateProductData {
   id?: number;
   name: string;
@@ -206,23 +154,6 @@ export interface CreateProductData {
   is_deriv?: boolean;
   parent_id?: number;
   parent_name?: string;
-}
-
-export interface ProductResponse {
-    success: boolean;
-    message: string;
-    data?: {
-        id: string;
-        name: string;
-        email: string;
-        phone: string;
-        address: string;
-        lead_time: number;
-        min_order_quantity: number;
-        max_order_quantity: number;
-        is_active: boolean;
-        created_at: string;
-    }
 }
 
 export interface SupplierResponse {
@@ -315,16 +246,6 @@ export interface HistoriqueInventaire {
   items?: InventaireItem[];
 }
 
-export interface HistoriqueSeuilStock {
-  id: number;
-  produit: number;
-  utilisateur: number;
-  ancien_seuil: number;
-  nouveau_seuil: number;
-  raison: string;
-  changer_le: string;
-}
-
 export interface StockTrendPoint {
   date?: string;
   periode?: string;
@@ -369,10 +290,6 @@ export interface Recommendation {
   };
 }
 
-export interface ChartDataPoint {
-  [key: string]: string | number | boolean | null | undefined | unknown;
-}
-
 export interface ProductStats {
   total_produits: number;
   total_stock: number;
@@ -380,43 +297,4 @@ export interface ProductStats {
   total_stock_critique: number;
   total_stock_rupture: number;
   valeur_totale_stock: number;
-}
-
-export interface DashboardStats extends ProductStats {
-  mouvements_recents: StockMouvement[];
-  predictions_futures?: Prediction[];
-  recommandations_actives?: Recommendation[];
-}
-
-export type PermissionType =
-  | 'dashboard_view'
-  | 'inventory_view'
-  | 'inventory_edit'
-  | 'inventory_import'
-  | 'forecasting_view'
-  | 'forecasting_edit'
-  | 'reports_generate'
-  | 'reports_view'
-  | 'user_management'
-  | 'role_management'
-  | 'system_settings'
-  | 'audit_logs'
-  | 'data_management'
-  | 'data_import'
-  | 'models_view'
-  | 'models_configure';
-
-export interface Role {
-  id: number | string;
-  name: string;
-  description: string;
-  prioritylevel: number;
-  is_active: boolean;
-  dashboard_analytics: string | string[];
-  inventory_management: string | string[];
-  user_management: string | string[];
-  ai_datamodels: string | string[];
-  created_at: string;
-  updated_at: string;
-  permissions?: string[];
 }

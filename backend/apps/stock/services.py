@@ -121,7 +121,6 @@ def active_movements(reference):
 
 @transaction.atomic
 def sync_line_movement(line, delivered, user=None):
-    from .models import MouvementStock
 
     # Ligne de vente (ProduitDonneeVente) si elle référence une vente, sinon ligne de bon de commande.
     # Reconnaissance par attribut : `stock` ne doit pas importer `commandes`.

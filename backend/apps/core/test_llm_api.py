@@ -12,7 +12,7 @@ from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
 from apps.accounts.models import User
-from apps.core.llm import crypto, service
+from apps.core.llm import crypto
 from apps.core.llm.models import LLMConfig, LLMUsage
 from apps.core.throttling import LLMConfigThrottle
 
@@ -80,7 +80,7 @@ class LlmApiTests(TestCase):
         self.client.force_authenticate(self.simple)
         self.client.put(BASE + 'config/assignment/', {'model': 'gemini-b', 'feature': 'chat'}, format='json')
         self.client.delete(BASE + 'config/key/')
-        self.assertEqual((LLMConfig.load().selected_model, LLMConfig.objects.count()), ('', 1))
+        self.assertEqual((LLMConfig.load().assignments, LLMConfig.objects.count()), ({}, 1))
 
     def test_status_only_says_whether_an_ai_is_ready(self):
         self.save(*TWO)
@@ -170,7 +170,7 @@ class LlmApiTests(TestCase):
         for bad_body in ({'model': 'gemini-zzz'}, {'model': ''}, {}):
             body = {**bad_body, 'feature': 'chat'}
             self.assertEqual(self.client.put(BASE + 'config/assignment/', body, format='json').status_code, 400)
-        self.assertEqual(LLMConfig.load().selected_model, '')
+        self.assertEqual(LLMConfig.load().assignments, {})
         data = self.data(self.client.put(BASE + 'config/assignment/', {'model': 'gemini-b', 'feature': 'chat'}, format='json'))
         self.assertEqual(data['assignments']['chat']['model'], 'gemini-b')
         data = self.data(self.client.put(BASE + 'config/assignment/', {'model': 'gemini-a', 'feature': 'chat'}, format='json'))

@@ -1,9 +1,5 @@
 import { Bar, BarChart as RechartsBarChart, ResponsiveContainer, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts"
 
-export interface BarChartDataItem {
-  [key: string]: unknown;
-}
-
 export interface BarChartTooltipProps {
   active?: boolean;
   payload?: Array<{

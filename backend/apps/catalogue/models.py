@@ -31,7 +31,6 @@ class Category(models.Model):
         return self.product_set.count()
 
 
-from django.utils.timezone import now
 
 class Supplier(models.Model):
     name = models.CharField(max_length=200)

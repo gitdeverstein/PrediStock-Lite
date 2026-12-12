@@ -1,6 +1,3 @@
-/** Configuration de l'IA de texte (clé API saisie dans le site) : types, lecture défensive, erreurs, quotas. */
-
-export type LlmProviderId = "gemini" | "anthropic" | "mistral" | "openai"
 export type LlmUsagePeriod = "7d" | "30d"
 
 export type LlmFeature = "ocr" | "chat"
@@ -217,9 +214,6 @@ export const totalTokens = (row: Pick<LlmUsageRow, "inputTokens" | "outputTokens
 /** Part des appels en erreur, en pourcentage entier (0 sans appel). */
 export const errorRate = (row: Pick<LlmUsageRow, "requests" | "errors">): number =>
   row.requests > 0 ? Math.round((row.errors / row.requests) * 100) : 0
-
-/** Un modèle peut-il servir l'OCR ? Seul `yes` : inconnu n'ouvre jamais l'OCR. */
-export const readsImages = (model: Pick<LlmModel, "visionState">): boolean => model.visionState === "yes"
 
 /**
  * Ce que la boîte d'affectation propose pour l'OCR :

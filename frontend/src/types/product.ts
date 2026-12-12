@@ -9,9 +9,3 @@ export interface CriticalProduct {
     days: number;
     product_img?: string | null;
 }
-
-export interface ProductResponse {
-    success: boolean;
-    data: CriticalProduct[];
-    message?: string;
-}

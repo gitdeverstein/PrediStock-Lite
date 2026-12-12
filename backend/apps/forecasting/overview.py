@@ -29,8 +29,6 @@ MIN_WINDOW_SALES = 20          # en dessous, sur la fenêtre évaluée, le verdi
 NAIVE_LAG_DAYS = 7
 MAX_LISTED_FAILURES = 20
 
-LEVELS = ('reliable', 'watch', 'unreliable', 'indicative', 'unavailable')
-
 
 def compute_wape(absolute_error, sales):
     return absolute_error / sales if sales > 0 else None

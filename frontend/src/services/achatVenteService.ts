@@ -12,7 +12,6 @@ import type {
   Fournisseur,
   PaginatedResponse,
 } from "@/types/achatVente";
-import type { Product } from "@/types/types";
 
 
 const authHeaders = () => ({
@@ -134,15 +133,6 @@ export const getMouvements = (params?: Record<string, string>) => {
 export const getFournisseurs = () =>
   fetchJson<PaginatedResponse<Fournisseur> | Fournisseur[]>(`${API_BASE_URL}/catalogue/suppliers/`).then(res => {
     if (res && typeof res === "object" && "results" in res && Array.isArray(res.results)) return res.results;
-    return Array.isArray(res) ? res : [];
-  });
-// ─── Produits (for order lines) ───────────────────────────────────────────────
-
-export const getProduits = () =>
-  fetchJson<PaginatedResponse<Product> | Product[]>(`${API_BASE_URL}/catalogue/products/`).then(res => {
-    // If paginated, return the results array
-    if (res && typeof res === "object" && "results" in res && Array.isArray(res.results)) return res.results;
-    // Otherwise return the response as is (if it's already an array)
     return Array.isArray(res) ? res : [];
   });
 

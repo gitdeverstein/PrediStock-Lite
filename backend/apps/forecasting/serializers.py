@@ -2,21 +2,12 @@ import csv
 import pandas as pd
 import zipfile
 from rest_framework import serializers
-from .models import (
-    Modele, DataImport, ExecutionPipeline,
-    Prediction, RuptureStock, Recommandation,
-)
+from .models import DataImport, ExecutionPipeline, Prediction, Recommandation
 from .schemas import PYDANTIC_MODELS
 
 ALLOWED_EXTENSIONS = ['csv', 'json', 'xlsx', 'xls', 'parquet']
 MAX_IMPORT_BYTES = 10 * 1024 * 1024
 MAX_EXPANDED_BYTES = 100 * 1024 * 1024
-
-
-class ModeleSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Modele
-        fields = '__all__'
 
 
 class DataImportSerializer(serializers.ModelSerializer):
@@ -103,24 +94,7 @@ class PredictionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class RuptureStockSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = RuptureStock
-        fields = '__all__'
-
-
 # ── Serializer imbriqué pour les détails produit ──────────────────────────────
-class ProductDetailsSerializer(serializers.Serializer):
-    name = serializers.CharField(source='product.name')
-    current_stock = serializers.IntegerField(source='product.current_stock')
-
-    def to_representation(self, instance):
-        if instance.product:
-            return {
-                'name': instance.product.name,
-                'current_stock': instance.product.current_stock,
-            }
-        return None
 
 
 class RecommandationSerializer(serializers.ModelSerializer):
@@ -176,9 +150,3 @@ def validate_support_file(file):
             file.seek(0)
         return file
     raise serializers.ValidationError('Utilisez un fichier PDF, PNG ou JPEG valide.')
-
-
-class CreateRecommandationSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Recommandation
-        exclude = ['donnee_appui', 'creer_le', 'est_applique', 'appliquee_le']

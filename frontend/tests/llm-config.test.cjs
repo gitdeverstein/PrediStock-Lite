@@ -124,12 +124,6 @@ test("describes quota headers and orders them", () => {
   ])
 })
 
-test("only a model that is known to read images opens the OCR", () => {
-  assert.equal(lib.readsImages({ visionState: "yes" }), true)
-  assert.equal(lib.readsImages({ visionState: "no" }), false)
-  assert.equal(lib.readsImages({ visionState: "unknown" }), false)
-})
-
 test("the key can only be submitted when everything is filled and nothing is pending", () => {
   assert.equal(lib.canSubmitKey("gemini", "AIza123", false), true)
   assert.equal(lib.canSubmitKey("", "AIza123", false), false)

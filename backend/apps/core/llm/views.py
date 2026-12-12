@@ -99,7 +99,7 @@ class RefreshView(AdminAPIView):
 
     def post(self, request):
         try:
-            config = service.refresh_models(request.user)
+            service.refresh_models(request.user)
         except (ProviderError, LLMConfigError) as error:
             service.audit_failure('refresh_models', request.user, getattr(service.get_active_config(), 'provider', ''),
                                   error.code)

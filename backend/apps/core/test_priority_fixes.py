@@ -9,7 +9,6 @@ from rest_framework.test import APIClient
 from apps.accounts.models import Role, User
 from apps.catalogue.models import Product, ProduitDv
 from apps.commandes.models import BonCommande, ContenuDans, DonneeVente, ProduitDonneeVente
-from apps.commandes.serializers import DonneeVenteSerializer
 from apps.core.models import GeneratedReport
 from apps.stock.models import HistoriqueSeuilStock, MouvementStock
 from apps.stock.services import cancel_movement

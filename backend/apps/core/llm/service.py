@@ -263,17 +263,6 @@ def get_active_config():
     return LLMConfig.load()
 
 
-def active_credentials():
-    """(fournisseur, clé en clair, modèle du chat), ou None. Réservé aux appels serveur (`call_llm`)."""
-    config = LLMConfig.load()
-    if config is None or not config.selected_model:
-        return None
-    try:
-        return config.provider, crypto.decrypt(config.encrypted_key), config.selected_model
-    except crypto.DecryptionFailed:
-        return None
-
-
 # ── Point d'entrée unique de tout appel IA ────────────────────────────────
 MAX_TIMEOUT = 60.0
 MAX_OUTPUT_TOKENS = 8192
@@ -406,4 +395,4 @@ def probe_vision(model_id, user):
 
 __all__ = ['audit_failure', 'LLMConfigError', 'LLMCallError', 'LLMResult', 'call_llm', 'has_credentials', 'get_active_config',
            'ProviderError', 'save_key', 'refresh_models', 'assign_model', 'unassign_model', 'FEATURES', 'delete_key', 'probe_vision', 'vision_of',
-           'public_state', 'active_credentials', 'set_chat_enabled', 'chat_ai_enabled', 'suggest_provider']
+           'public_state', 'set_chat_enabled', 'chat_ai_enabled', 'suggest_provider']

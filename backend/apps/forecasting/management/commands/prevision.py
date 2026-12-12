@@ -1,5 +1,5 @@
 from django.core.management.base import BaseCommand, CommandError
-from apps.forecasting.engine import build_features, evaluer_modele, run_forecast, MODELES_ML
+from apps.forecasting.engine import run_forecast
 
 class Command(BaseCommand):
     help = 'Générer des prévisions avec provenance par exécution et évaluation chronologique.'
