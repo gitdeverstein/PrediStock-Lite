@@ -169,6 +169,46 @@ Le chat répond **sans clé API** : `apps/forecasting/assistant/` comprend 20 in
 - **Questions non comprises** : écrites dans `backend/logs/chat-inconnu.log` (langue, issue de l'IA, 200 premiers caractères, sans identifiant d'utilisateur ; 1 Mo par fichier, ignoré par Git, jamais écrit pendant les tests).
 - Mesure : `python manage.py evaluer_chat` (corpus `apps/forecasting/tests/chat_corpus.json`).
 
+## IA saisie dans le site (clé, modèle, consommation)
+
+Un administrateur peut saisir une clé API dans **Paramètres > Intelligence artificielle**, laisser le site détecter les modèles disponibles, en choisir un et suivre la consommation en tokens. Le code est dans `apps/core/llm/`.
+
+**Mise en route**
+1. Générer une clé de chiffrement et la mettre dans `backend/.env` : `LLM_CONFIG_ENCRYPTION_KEY=<valeur>`.
+   ```powershell
+   .\venv-django\Scripts\python.exe -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+   ```
+2. Redémarrer `runserver` (et `qcluster`), puis saisir la clé dans le site.
+3. **Sauvegarder `LLM_CONFIG_ENCRYPTION_KEY` à part.** Si elle est perdue, la clé enregistrée devient illisible et il faut la ressaisir. Sans cette variable, la saisie est refusée avec un message clair.
+
+**Comportement**
+- **Fournisseurs :** liste fermée (`gemini`, `anthropic`, `mistral`, `openai`), URL codées côté serveur, aucune redirection suivie. Un seul fournisseur actif à la fois ; en changer remet à zéro le modèle, l'interrupteur du chat et la confidentialité.
+- **Clé :** chiffrée (Fernet) en base, jamais renvoyée (seulement les 4 derniers caractères), jamais journalisée. Elle n'est enregistrée qu'après une détection réussie des modèles.
+- **Modèle :** il doit appartenir à la liste détectée. S'il n'y en a qu'un, il est choisi d'office et ne se change pas. Si un modèle disparaît après « Actualiser », il faut en choisir un autre.
+- **OCR :** le site n'utilise un modèle que s'il est reconnu comme lisant les images (« inconnu » n'ouvre jamais l'OCR). Sinon le modèle ne sert qu'au chat. En `OCR_PROVIDER=auto`, la config du site passe d'abord, puis la cascade historique ; un choix explicite de `OCR_PROVIDER` ignore la config du site.
+- **Chat :** le recours IA est actif si `CHAT_LLM_ENABLED=True` **ou** si l'interrupteur du site est activé (avec acceptation de confidentialité, enregistrée avec la date et la personne). La variable ne peut pas être coupée depuis le site.
+- **Sans configuration en base :** les variables d'environnement actuelles (`OCR_*`, `CHAT_LLM_*`, `GOOGLE_API_KEY`) fonctionnent comme avant.
+
+**Routes** (`/api/core/llm/`, administrateur, sauf `status/`)
+
+| Route | Rôle |
+| --- | --- |
+| `GET config/` | État masqué : fournisseur, 4 derniers caractères, modèles, modèle choisi, interrupteur, quotas |
+| `POST config/key/` | Valide la clé, détecte les modèles, enregistre (10 par heure, limite `llm_config`) |
+| `DELETE config/key/` | Supprime la configuration |
+| `POST config/refresh/` | Relance la détection (même limite) |
+| `PUT config/model/` | Choisit un modèle de la liste détectée |
+| `PUT config/chat/` | Active ou coupe l'IA du chat (`accept_privacy` requis à l'activation) |
+| `GET usage/?period=7d\|30d` | Totaux, par modèle, par fonction, par jour |
+| `GET status/` | Tout utilisateur connecté : `{ "configured": bool }` seulement |
+
+**Consommation et limites de la mesure**
+- Elle est comptée **par PrediStock** (requêtes, tokens envoyés et reçus, erreurs, durée), agrégée par jour, modèle et fonction, sans le contenu des questions ni des réponses. Purge au-delà de 12 mois. Aucun tarif n'est configuré : tokens seulement.
+- Ce n'est **pas le solde ni le quota du compte** chez le fournisseur. Les en-têtes de quota renvoyés (Anthropic, OpenAI, Mistral) sont affichés à titre indicatif ; Gemini n'en envoie pas.
+- Les appels OCR faits avec les variables d'environnement (Gemini, Mistral, Anthropic directs) ne sont **pas** comptés.
+- Non vérifié avec de vraies réponses des fournisseurs : champs d'usage, en-têtes de quota et capacités d'image ont été validés sur des réponses simulées. Un nouveau modèle au nom inattendu peut être écarté ou classé « lecture d'images inconnue ».
+- Si l'IA du site échoue en OCR `auto`, un document peut partir vers Mistral ou Anthropic si leurs clés d'environnement existent.
+
 ## Configuration OCR
 
 Pour utiliser Gemini, définir `OCR_PROVIDER=gemini` et renseigner `OCR_GEMINI_API_KEY` dans le `.env` local. Le modèle multimodal par défaut est `gemini-3.5-flash-lite` ; `OCR_GEMINI_MODEL` permet de le remplacer par un autre modèle Gemini compatible avec les images et les réponses JSON. Redémarrer Django et `qcluster` après modification de l’environnement.
