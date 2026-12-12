@@ -1,5 +1,7 @@
 """Lot (b) de l'affectation OCR / chat : un modèle par usage, redirection vers le chat, modèle unique, modèle disparu,
 résolution par usage dans `call_llm`, routes de l'API et migration des données. Aucun appel réseau."""
+import json
+import os
 from unittest.mock import MagicMock, patch
 
 from cryptography.fernet import Fernet
@@ -14,7 +16,8 @@ from apps.accounts.models import User
 from apps.core.llm import service
 from apps.core.llm.models import LLMConfig, LLMUsage
 from apps.core.llm.service import LLMCallError, LLMConfigError
-from apps.core.test_llm_call import KEY, anthropic_ok, configure, http_error
+from apps.core.test_llm_call import KEY, anthropic_ok, completions_ok, configure, http_error
+from apps.stock.ocr import providers as ocr
 
 VIS = {'id': 'claude-vis', 'capabilities': {'image_input': {'supported': True}}}
 VIS2 = {'id': 'claude-vis-2', 'capabilities': {'image_input': {'supported': True}}}
@@ -326,6 +329,106 @@ class AssignmentApiTests(TestCase):
         self.assertEqual(simple.get(BASE + 'status/').data['data'], {'configured': False})
         self.put(model='claude-vis', feature='ocr')
         self.assertEqual(simple.get(BASE + 'status/').data['data'], {'configured': True})
+
+
+GPT4O = {'id': 'gpt-4o'}
+GPT41 = {'id': 'gpt-4.1'}
+GPT35 = {'id': 'gpt-3.5-turbo'}
+CHAT_ANSWER = json.dumps({'intent': 'COUNT', 'entities': {}})
+
+
+@override_settings(LLM_CONFIG_ENCRYPTION_KEY=Fernet.generate_key().decode(), CHAT_LLM_ENABLED=True,
+                   CHAT_LLM_DAILY_LIMIT=20, CHAT_LLM_TIMEOUT=6.0)
+class EndToEndWiringTests(TestCase):
+    """Le chat (`/api/forecasting/chat/`) et l'OCR (`_ocr_page_vision`) lisent chacun leur propre affectation."""
+
+    def setUp(self):
+        cache.clear()
+        self.admin = get_user_model().objects.create_user(username='e2e-admin', email='e2e@x.io')
+        patcher = patch.dict(os.environ, {'CHAT_LLM_API_KEY': '', 'OCR_GEMINI_API_KEY': '', 'MISTRAL_API_KEY': '',
+                                          'ANTHROPIC_API_KEY': '', 'OCR_PROVIDER': 'auto'})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        configure('openai', models=[GPT4O, GPT41, GPT35])
+
+    def ask(self):
+        client = APIClient()
+        client.force_authenticate(self.admin)
+        return client.post('/api/forecasting/chat/', {'message': 'blabla xyz'}, format='json')
+
+    def assign(self, model, feature):
+        return service.assign_model(model, feature, self.admin)
+
+    def refresh(self, *items):
+        with patch('requests.get', return_value=listing(*items)):
+            service.refresh_models(self.admin)
+
+    def test_chat_and_ocr_reach_the_provider_with_their_own_model(self):
+        self.assign('gpt-4.1', 'chat')
+        self.assign('gpt-4o', 'ocr')
+        with patch('requests.post', return_value=completions_ok(CHAT_ANSWER)) as post:
+            self.assertEqual(self.ask().status_code, 200)
+        self.assertEqual(post.call_args.kwargs['json']['model'], 'gpt-4.1')
+        with patch('requests.post', return_value=completions_ok('[]')) as post:
+            self.assertEqual(ocr._ocr_page_vision(b'IMG', 'image/png'), [])
+        self.assertEqual(post.call_args.kwargs['json']['model'], 'gpt-4o')
+        rows = {(row.feature, row.model): row.requests for row in LLMUsage.objects.all()}
+        self.assertEqual(rows, {('chat', 'gpt-4.1'): 1, ('ocr', 'gpt-4o'): 1})
+
+    def test_an_ocr_only_assignment_leaves_the_chat_local(self):
+        self.assign('gpt-4o', 'ocr')
+        with patch('requests.post', side_effect=AssertionError('network')):
+            self.assertEqual(self.ask().status_code, 200)
+        self.assertEqual(LLMUsage.objects.count(), 0)
+
+    def test_a_chat_only_assignment_never_serves_the_ocr(self):
+        self.assign('gpt-4o', 'chat')       # un modèle qui lit les images, mais affecté au chat seulement
+        with patch.dict(os.environ, {'MISTRAL_API_KEY': 'legacy'}), \
+                patch.object(ocr, '_ocr_with_mistral', return_value=['legacy-row']) as legacy, \
+                patch('requests.post', side_effect=AssertionError('site')):
+            self.assertEqual(ocr._ocr_page_vision(b'IMG'), ['legacy-row'])
+        legacy.assert_called_once()
+
+    def test_a_text_only_chat_model_never_receives_a_document(self):
+        self.assign('gpt-3.5-turbo', 'chat')
+        with patch.dict(os.environ, {'MISTRAL_API_KEY': 'legacy'}), \
+                patch.object(ocr, '_ocr_with_mistral', return_value=['legacy-row']), \
+                patch('requests.post', side_effect=AssertionError('site')):
+            self.assertEqual(ocr._ocr_page_vision(b'IMG'), ['legacy-row'])
+
+    def test_a_forced_ocr_provider_ignores_the_ocr_assignment(self):
+        self.assign('gpt-4o', 'ocr')
+        with patch.dict(os.environ, {'OCR_PROVIDER': 'mistral'}), \
+                patch.object(ocr, '_ocr_with_mistral', return_value=['forced-row']) as forced, \
+                patch('requests.post', side_effect=AssertionError('site')):
+            self.assertEqual(ocr._ocr_page_vision(b'IMG'), ['forced-row'])
+        forced.assert_called_once()
+
+    def test_when_the_chat_model_disappears_the_chat_stays_local_without_error(self):
+        self.assign('gpt-4.1', 'chat')
+        self.refresh(GPT4O, GPT35)
+        self.assertEqual(LLMConfig.load().lost_features, ['chat'])
+        with patch('requests.post', side_effect=AssertionError('network')):
+            self.assertEqual(self.ask().status_code, 200)
+
+    def test_when_the_ocr_model_disappears_the_ocr_falls_back_to_the_environment_path(self):
+        self.assign('gpt-4o', 'ocr')
+        self.refresh(GPT41, GPT35)
+        self.assertEqual(LLMConfig.load().lost_features, ['ocr'])
+        with patch.dict(os.environ, {'MISTRAL_API_KEY': 'legacy'}), \
+                patch.object(ocr, '_ocr_with_mistral', return_value=['legacy-row']), \
+                patch('requests.post', side_effect=AssertionError('site')):
+            self.assertEqual(ocr._ocr_page_vision(b'IMG'), ['legacy-row'])
+
+    def test_deleting_the_key_returns_both_usages_to_the_environment(self):
+        self.assign('gpt-4.1', 'chat')
+        self.assign('gpt-4o', 'ocr')
+        service.delete_key(self.admin)
+        with patch('requests.post', side_effect=AssertionError('network')):
+            self.assertEqual(self.ask().status_code, 200)
+        with patch.dict(os.environ, {'MISTRAL_API_KEY': 'legacy'}), \
+                patch.object(ocr, '_ocr_with_mistral', return_value=['legacy-row']):
+            self.assertEqual(ocr._ocr_page_vision(b'IMG'), ['legacy-row'])
 
 
 class AssignmentMigrationTests(TransactionTestCase):
