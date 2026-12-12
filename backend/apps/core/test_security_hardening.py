@@ -181,6 +181,15 @@ class SecurityHardeningTests(TestCase):
         self.assertNotIn('access-control-allow-origin', rejected)
         self.assertIn('Content-Security-Policy-Report-Only', self.client.get('/api/accounts/csrf/'))
 
+    def test_import_file_columns_are_checked_against_the_target_table(self):
+        from apps.forecasting.serializers import DataImportSerializer
+        from rest_framework.exceptions import ValidationError
+        serializer = DataImportSerializer(data={'target_table': 'generer'})
+        accepted = SimpleUploadedFile('empty.csv', b'type,date,produit,qty\n')
+        self.assertIs(serializer.validate_file_uploaded(accepted), accepted)
+        with self.assertRaisesMessage(ValidationError, 'format attendu'):
+            serializer.validate_file_uploaded(SimpleUploadedFile('wrong.csv', b'foo,bar\n1,2\n'))
+
     def test_import_size_and_archive_expansion_are_bounded(self):
         from apps.forecasting.serializers import DataImportSerializer
         from rest_framework.exceptions import ValidationError

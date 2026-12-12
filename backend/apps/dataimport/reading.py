@@ -3,7 +3,6 @@ import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from openpyxl import load_workbook
 
 from .format import FORMAT_MARKER, FORMAT_VERSION, README_SHEET, SHEETS
 
@@ -62,6 +61,7 @@ def read_workbook(path):
     problem = _check_container(path)
     if problem:
         return {}, _file_issue(problem)
+    from openpyxl import load_workbook  # lourd : chargé au premier import de fichier
     try:
         book = load_workbook(path, read_only=True, data_only=True)
     except Exception:  # archive valide mais contenu illisible pour openpyxl

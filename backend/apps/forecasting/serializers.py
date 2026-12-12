@@ -1,5 +1,4 @@
 import csv
-import pandas as pd
 import zipfile
 from rest_framework import serializers
 from .models import DataImport, ExecutionPipeline, Prediction, Recommandation
@@ -29,6 +28,8 @@ class DataImportSerializer(serializers.ModelSerializer):
         return value
 
     def validate_file_uploaded(self, file):
+        import pandas as pd  # lourd : chargé à la première validation de fichier
+
         if file.size > MAX_IMPORT_BYTES:
             raise serializers.ValidationError('Le fichier dépasse 10 Mo.')
         ext = file.name.split('.')[-1].lower()

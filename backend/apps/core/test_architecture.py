@@ -1,4 +1,7 @@
+import os
 import re
+import subprocess
+import sys
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
@@ -320,3 +323,16 @@ class AuditLogTests(SimpleTestCase):
                 self.assertEqual(logger['level'], 'INFO')
                 for handler in logger['handlers']:
                     self.assertIn('filename', config['handlers'][handler])
+
+
+class StartupImportTests(SimpleTestCase):
+    """Les bibliothèques lourdes ne se chargent qu'au premier usage, pas au démarrage."""
+
+    def test_pandas_and_openpyxl_are_not_loaded_at_startup(self):
+        script = ('import sys, django; django.setup(); '
+                  'from django.urls import get_resolver; get_resolver().url_patterns; '
+                  'print(",".join(m for m in ("pandas", "openpyxl") if m in sys.modules))')
+        done = subprocess.run([sys.executable, '-c', script], cwd=settings.BASE_DIR, capture_output=True,
+                              text=True, timeout=120, env=dict(os.environ, DJANGO_SETTINGS_MODULE='config.settings'))
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        self.assertEqual(done.stdout.strip(), '')
