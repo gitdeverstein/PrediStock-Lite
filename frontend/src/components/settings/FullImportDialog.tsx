@@ -46,7 +46,9 @@ export function FullImportDialog({ flow, pickFile, returnFocusTo }: Props) {
     <Dialog open={view.name !== "closed"} onOpenChange={open => { if (!open) escape() }}>
       <DialogContent ref={content} role="alertdialog" hideClose tabIndex={-1}
         className="flex max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-lg flex-col rounded-lg"
-        onPointerDownOutside={event => event.preventDefault()}
+        // Un clic à côté ne ferme pas la boîte et ne doit pas non plus lui retirer le focus : sans
+        // bouton (pendant l’écriture), rien ne permettrait de l’y ramener au clavier.
+        onPointerDownOutside={event => { event.preventDefault(); event.detail.originalEvent.preventDefault() }}
         onOpenAutoFocus={event => { event.preventDefault(); focusSafeAction() }}
         onCloseAutoFocus={event => { event.preventDefault(); returnFocusTo()?.focus() }}>
         <Step flow={flow} view={view} pickFile={pickFile} />

@@ -37,7 +37,7 @@ export default defineConfig({
   },
   projects: [
     { name: "login", testMatch: /auth\.setup\.ts/ },
-    { name: "achat-vente", testMatch: /.*\.spec\.ts/, dependencies: ["login"], use: { storageState: "e2e/.auth/admin.json" } },
+    { name: "app", testMatch: /.*\.spec\.ts/, dependencies: ["login"], use: { storageState: "e2e/.auth/admin.json" } },
   ],
   webServer: [
     {

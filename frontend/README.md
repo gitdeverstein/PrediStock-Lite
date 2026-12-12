@@ -27,7 +27,7 @@ Le build peut encore signaler un bundle de plus de 500 kB ; cet avertissement ne
 
 ## Tests dans le navigateur
 
-`npm run test:e2e` pilote les pages du module « Achats & Ventes » et vérifie qu’une action faite sur l’une se voit sur les autres (achats, ventes, remboursements, transactions, analyse).
+`npm run test:e2e` pilote les pages du module « Achats & Ventes » et vérifie qu’une action faite sur l’une se voit sur les autres (achats, ventes, remboursements, transactions, analyse). Il contrôle aussi le focus clavier de la boîte d’import des données.
 
 - Première fois : `npx playwright install chromium`.
 - Les tests démarrent leurs propres serveurs (API sur 8100, interface sur 5180) avec une base neuve dans le dossier temporaire du système. Votre base et vos serveurs ne sont pas touchés.
