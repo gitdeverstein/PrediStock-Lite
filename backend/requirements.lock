@@ -17,7 +17,6 @@ lightgbm==4.6.0
 narwhals==2.22.1
 numpy==2.4.6
 openpyxl==3.1.5
-orjson==3.11.7
 pandas==2.3.3
 pillow==11.2.1
 pycparser==3.12
@@ -27,10 +26,8 @@ PyMuPDF==1.27.2.3
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.0
 pytz==2026.2
-PyYAML==6.0.3
 reportlab==5.0.0
 requests==2.33.0
-requests-toolbelt==1.0.0
 scikit-learn==1.9.0
 scipy==1.18.0
 six==1.17.0
