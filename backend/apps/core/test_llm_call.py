@@ -180,7 +180,7 @@ def configure(provider='anthropic', models=None, select=None, ocr=None):
     with patch('requests.get', return_value=response):
         service.save_key(provider, KEY, admin)
         if select:
-            service.select_model(select, admin)
+            service.assign_model(select, 'chat', admin)
         if ocr:
             service.assign_model(ocr, 'ocr', admin)
 

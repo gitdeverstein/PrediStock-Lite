@@ -13,7 +13,6 @@ urlpatterns = [
     path('llm/config/', llm_views.ConfigView.as_view(), name='llm-config'),
     path('llm/config/key/', llm_views.KeyView.as_view(), name='llm-key'),
     path('llm/config/refresh/', llm_views.RefreshView.as_view(), name='llm-refresh'),
-    path('llm/config/model/', llm_views.ModelView.as_view(), name='llm-model'),
     path('llm/config/assignment/', llm_views.AssignmentView.as_view(), name='llm-assignment'),
     path('llm/config/assignment/<str:feature>/', llm_views.UnassignView.as_view(), name='llm-unassign'),
     path('llm/config/probe-vision/', llm_views.ProbeVisionView.as_view(), name='llm-probe-vision'),

@@ -171,7 +171,7 @@ class StorageTests(TestCase):
         self.assertNotIn(KEY, row)
         self.assertNotIn(KEY[:12], row)
         self.assertEqual(service.active_credentials(), None)  # aucun modèle choisi
-        service.select_model('gemini-b', self.admin)
+        service.assign_model('gemini-b', 'chat', self.admin)
         self.assertEqual(service.active_credentials(), ('gemini', KEY, 'gemini-b'))
 
     def test_public_state_never_contains_the_key(self):
@@ -193,17 +193,17 @@ class StorageTests(TestCase):
         self.assertEqual(config.selected_model, 'gemini-only')
         self.assertTrue(service.public_state()['single_model'])
         with self.assertRaises(LLMConfigError) as ctx:
-            service.select_model('gemini-only', self.admin)
+            service.assign_model('gemini-only', 'chat', self.admin)
         self.assertEqual(ctx.exception.code, 'single_model')
 
     def test_model_must_come_from_detected_list(self):
         self.save('gemini-a', 'gemini-b')
         with self.assertRaises(LLMConfigError) as ctx:
-            service.select_model('gemini-zzz', self.admin)
+            service.assign_model('gemini-zzz', 'chat', self.admin)
         self.assertEqual(ctx.exception.code, 'unknown_model')
         self.assertEqual(LLMConfig.load().selected_model, '')
-        service.select_model('gemini-a', self.admin)
-        service.select_model('gemini-b', self.admin)
+        service.assign_model('gemini-a', 'chat', self.admin)
+        service.assign_model('gemini-b', 'chat', self.admin)
         self.assertEqual(LLMConfig.load().selected_model, 'gemini-b')
 
     def test_invalid_key_stores_nothing(self):
@@ -221,7 +221,7 @@ class StorageTests(TestCase):
 
     def test_refresh_flags_a_model_that_disappeared(self):
         self.save('gemini-a', 'gemini-b')
-        service.select_model('gemini-a', self.admin)
+        service.assign_model('gemini-a', 'chat', self.admin)
         with patch_get(FakeResponse(payload=gemini_page('gemini-b', 'gemini-c'))):
             service.refresh_models(self.admin)
         config = LLMConfig.load()
@@ -232,7 +232,7 @@ class StorageTests(TestCase):
 
     def test_refresh_keeps_a_model_that_is_still_there(self):
         self.save('gemini-a', 'gemini-b')
-        service.select_model('gemini-b', self.admin)
+        service.assign_model('gemini-b', 'chat', self.admin)
         with patch_get(FakeResponse(payload=gemini_page('gemini-a', 'gemini-b', 'gemini-c'))):
             service.refresh_models(self.admin)
         self.assertEqual(LLMConfig.load().selected_model, 'gemini-b')
@@ -246,7 +246,7 @@ class StorageTests(TestCase):
 
     def test_changing_provider_resets_the_selection(self):
         self.save('gemini-a', 'gemini-b')
-        service.select_model('gemini-a', self.admin)
+        service.assign_model('gemini-a', 'chat', self.admin)
         with patch_get(FakeResponse(payload={'data': [{'id': 'gpt-4o'}, {'id': 'gpt-4.1'}]})):
             service.save_key('openai', 'sk-FAKEOPENAIKEY0123456789', self.admin)
         self.assertEqual(LLMConfig.load().provider, 'openai')
@@ -259,14 +259,14 @@ class StorageTests(TestCase):
         service.delete_key(self.admin)  # idempotent
 
     def test_operations_need_a_configuration(self):
-        for call in (lambda: service.refresh_models(self.admin), lambda: service.select_model('x', self.admin)):
+        for call in (lambda: service.refresh_models(self.admin), lambda: service.assign_model('x', 'chat', self.admin)):
             with self.assertRaises(LLMConfigError) as ctx:
                 call()
             self.assertEqual(ctx.exception.code, 'not_configured')
 
     def test_unreadable_key_after_encryption_key_change(self):
         self.save('gemini-a', 'gemini-b')
-        service.select_model('gemini-a', self.admin)
+        service.assign_model('gemini-a', 'chat', self.admin)
         with override_settings(LLM_CONFIG_ENCRYPTION_KEY=Fernet.generate_key().decode()):
             self.assertIsNone(service.active_credentials())
             with self.assertRaises(LLMConfigError) as ctx:

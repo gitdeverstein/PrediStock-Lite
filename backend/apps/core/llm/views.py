@@ -107,21 +107,6 @@ class RefreshView(AdminAPIView):
         return StandardResponse.render(data=_state(), message="Liste des modèles actualisée.")
 
 
-class ModelSerializer(serializers.Serializer):
-    model = serializers.CharField(max_length=200)
-
-
-class ModelView(AdminAPIView):
-    def put(self, request):
-        serializer = ModelSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        try:
-            service.select_model(serializer.validated_data['model'], request.user)
-        except LLMConfigError as error:
-            return _error(error.code)
-        return StandardResponse.render(data=_state(), message="Modèle sélectionné.")
-
-
 class AssignmentSerializer(serializers.Serializer):
     model = serializers.CharField(max_length=200)
     feature = serializers.ChoiceField(choices=service.FEATURES)

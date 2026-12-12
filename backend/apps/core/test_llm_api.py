@@ -59,7 +59,7 @@ class LlmApiTests(TestCase):
     def test_anonymous_is_refused_everywhere(self):
         anonymous = APIClient()
         for method, path in (('get', 'config/'), ('post', 'config/key/'), ('delete', 'config/key/'),
-                             ('post', 'config/refresh/'), ('put', 'config/model/'), ('put', 'config/chat/'),
+                             ('post', 'config/refresh/'), ('put', 'config/chat/'),
                              ('put', 'config/assignment/'), ('delete', 'config/assignment/ocr/'),
                              ('post', 'config/probe-vision/'), ('get', 'usage/'), ('get', 'status/')):
             with self.subTest(path=path, method=method):
@@ -68,7 +68,7 @@ class LlmApiTests(TestCase):
     def test_non_admin_is_refused_everywhere_except_status(self):
         self.client.force_authenticate(self.simple)
         for method, path in (('get', 'config/'), ('post', 'config/key/'), ('delete', 'config/key/'),
-                             ('post', 'config/refresh/'), ('put', 'config/model/'), ('put', 'config/chat/'),
+                             ('post', 'config/refresh/'), ('put', 'config/chat/'),
                              ('put', 'config/assignment/'), ('delete', 'config/assignment/ocr/'),
                              ('post', 'config/probe-vision/'), ('get', 'usage/')):
             with self.subTest(path=path, method=method), patch('requests.get', side_effect=AssertionError('network')):
@@ -78,7 +78,7 @@ class LlmApiTests(TestCase):
     def test_non_admin_cannot_change_anything(self):
         self.save(*TWO)
         self.client.force_authenticate(self.simple)
-        self.client.put(BASE + 'config/model/', {'model': 'gemini-b'}, format='json')
+        self.client.put(BASE + 'config/assignment/', {'model': 'gemini-b', 'feature': 'chat'}, format='json')
         self.client.delete(BASE + 'config/key/')
         self.assertEqual((LLMConfig.load().selected_model, LLMConfig.objects.count()), ('', 1))
 
@@ -87,7 +87,7 @@ class LlmApiTests(TestCase):
         self.client.force_authenticate(self.simple)
         self.assertEqual(self.data(self.client.get(BASE + 'status/')), {'configured': False})  # aucun modèle choisi
         self.client.force_authenticate(self.admin)
-        self.client.put(BASE + 'config/model/', {'model': 'gemini-a'}, format='json')
+        self.client.put(BASE + 'config/assignment/', {'model': 'gemini-a', 'feature': 'chat'}, format='json')
         self.client.force_authenticate(self.simple)
         body = self.client.get(BASE + 'status/').data['data']
         self.assertEqual(body, {'configured': True})
@@ -115,7 +115,7 @@ class LlmApiTests(TestCase):
     def test_single_model_is_selected_and_locked(self):
         data = self.data(self.save('gemini-only')[0])
         self.assertEqual((data['selected_model'], data['single_model']), ('gemini-only', True))
-        response = self.client.put(BASE + 'config/model/', {'model': 'gemini-only'}, format='json')
+        response = self.client.put(BASE + 'config/assignment/', {'model': 'gemini-only', 'feature': 'chat'}, format='json')
         self.assertEqual((response.status_code, response.data['data']['code']), (409, 'single_model'))
 
     def test_key_errors_map_to_clear_codes_and_store_nothing(self):
@@ -167,22 +167,23 @@ class LlmApiTests(TestCase):
     def test_model_choice(self):
         self.save(*TWO)
         for bad_body in ({'model': 'gemini-zzz'}, {'model': ''}, {}):
-            self.assertEqual(self.client.put(BASE + 'config/model/', bad_body, format='json').status_code, 400)
+            body = {**bad_body, 'feature': 'chat'}
+            self.assertEqual(self.client.put(BASE + 'config/assignment/', body, format='json').status_code, 400)
         self.assertEqual(LLMConfig.load().selected_model, '')
-        data = self.data(self.client.put(BASE + 'config/model/', {'model': 'gemini-b'}, format='json'))
+        data = self.data(self.client.put(BASE + 'config/assignment/', {'model': 'gemini-b', 'feature': 'chat'}, format='json'))
         self.assertEqual(data['selected_model'], 'gemini-b')
-        data = self.data(self.client.put(BASE + 'config/model/', {'model': 'gemini-a'}, format='json'))
+        data = self.data(self.client.put(BASE + 'config/assignment/', {'model': 'gemini-a', 'feature': 'chat'}, format='json'))
         self.assertEqual(data['selected_model'], 'gemini-a')
 
     def test_model_and_refresh_need_a_configuration(self):
-        for method, path, body in (('put', 'config/model/', {'model': 'x'}), ('post', 'config/refresh/', {}),
+        for method, path, body in (('put', 'config/assignment/', {'model': 'x', 'feature': 'chat'}), ('post', 'config/refresh/', {}),
                                    ('put', 'config/chat/', {'enabled': True, 'accept_privacy': True})):
             response = getattr(self.client, method)(BASE + path, body, format='json')
             self.assertEqual((response.status_code, response.data['data']['code']), (404, 'not_configured'))
 
     def test_refresh_reports_a_model_that_disappeared(self):
         self.save(*TWO)
-        self.client.put(BASE + 'config/model/', {'model': 'gemini-a'}, format='json')
+        self.client.put(BASE + 'config/assignment/', {'model': 'gemini-a', 'feature': 'chat'}, format='json')
         with patch('requests.get', return_value=listing('gemini-b', 'gemini-c')):
             data = self.data(self.client.post(BASE + 'config/refresh/'))
         self.assertEqual((data['selected_model'], data['selection_lost']), ('', True))
@@ -234,7 +235,7 @@ class LlmApiTests(TestCase):
             self.save(*TWO)
             with patch('requests.get', return_value=failing(401)):
                 self.client.post(BASE + 'config/key/', {'provider': 'gemini', 'api_key': KEY}, format='json')
-            self.client.put(BASE + 'config/model/', {'model': 'gemini-a'}, format='json')
+            self.client.put(BASE + 'config/assignment/', {'model': 'gemini-a', 'feature': 'chat'}, format='json')
             self.client.delete(BASE + 'config/key/')
         text = '\n'.join(logs.output)
         for expected in ('action=save_key provider=gemini', 'action=save_key_failed provider=gemini',
@@ -275,7 +276,7 @@ class LlmApiTests(TestCase):
         cookie_client = APIClient(enforce_csrf_checks=True)
         cookie_client.cookies['auth_token'] = token.key
         for method, path, body in (('post', 'config/key/', {'provider': 'gemini', 'api_key': KEY}),
-                                   ('put', 'config/model/', {'model': 'x'}), ('delete', 'config/key/', None)):
+                                   ('put', 'config/assignment/', {'model': 'x', 'feature': 'chat'}), ('delete', 'config/key/', None)):
             with self.subTest(path=path), patch('requests.get', side_effect=AssertionError('network')):
                 self.assertEqual(getattr(cookie_client, method)(BASE + path, body, format='json').status_code, 403)
         self.assertIsNone(LLMConfig.load())

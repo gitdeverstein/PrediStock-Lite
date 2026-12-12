@@ -170,12 +170,6 @@ def assign_model(model_id, feature, user, *, redirect_unconfirmed=False):
             'suggestions': suggestions[:5] if reason else [], 'replaced': replaced if replaced != model_id else ''}
 
 
-def select_model(model_id, user):
-    """Compatibilité (écran antérieur à l'affectation par usage) : choisit le modèle du chat."""
-    assign_model(model_id, 'chat', user)
-    return LLMConfig.load()
-
-
 def unassign_model(feature, user):
     if feature not in FEATURES:
         raise LLMConfigError('unknown_feature')
@@ -413,5 +407,5 @@ def probe_vision(model_id, user):
 
 
 __all__ = ['audit_failure', 'LLMConfigError', 'LLMCallError', 'LLMResult', 'call_llm', 'has_credentials', 'get_active_config',
-           'ProviderError', 'save_key', 'refresh_models', 'select_model', 'assign_model', 'unassign_model', 'FEATURES', 'delete_key', 'probe_vision', 'vision_of',
+           'ProviderError', 'save_key', 'refresh_models', 'assign_model', 'unassign_model', 'FEATURES', 'delete_key', 'probe_vision', 'vision_of',
            'public_state', 'active_credentials', 'set_chat_enabled', 'chat_ai_enabled', 'suggest_provider']
