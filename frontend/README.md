@@ -24,3 +24,14 @@ Les pages Produits et Stock orchestrent les états et les actions. Leurs sept pa
 - `npm run validate` : vérifications, tests et construction.
 
 Le build peut encore signaler un bundle de plus de 500 kB ; cet avertissement ne bloque pas la construction. Les tests de contrats ne remplacent pas une recette manuelle dans un navigateur ni une validation avec les fournisseurs OCR réels.
+
+## Tests dans le navigateur
+
+`npm run test:e2e` pilote les pages du module « Achats & Ventes » et vérifie qu’une action faite sur l’une se voit sur les autres (achats, ventes, remboursements, transactions, analyse).
+
+- Première fois : `npx playwright install chromium`.
+- Les tests démarrent leurs propres serveurs (API sur 8100, interface sur 5180) avec une base neuve dans le dossier temporaire du système. Votre base et vos serveurs ne sont pas touchés.
+- L’environnement Python du backend doit être installé (`venv-django` ou `venv`, sinon `E2E_PYTHON`).
+- En cas d’échec : `npx playwright show-trace test-results/<dossier>/trace.zip`.
+- Un commentaire « Comportement actuel » signale un comportement figé tel quel, à mettre à jour le jour où il est corrigé.
+- Ces tests ne font pas partie de `npm run validate`.

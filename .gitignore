@@ -20,6 +20,10 @@ node_modules/
 dist/
 build/
 coverage/
+# Playwright (tests navigateur) : résultats et session du compte jetable
+test-results/
+playwright-report/
+frontend/e2e/.auth/
 .pnp
 .pnp.js
 *.tsbuildinfo
