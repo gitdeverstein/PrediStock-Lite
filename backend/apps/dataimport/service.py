@@ -27,6 +27,7 @@ REPLACE, APPEND = 'replace', 'append'
 MODES = (REPLACE, APPEND)
 #: Un verrou plus vieux vient d'un import interrompu (processus arrêté).
 STALE_LOCK_SECONDS = 1800
+LOCK_NAME = 'import.lock'
 logger = logging.getLogger(__name__)
 audit = logging.getLogger('predistock.dataimport.audit')
 
@@ -73,15 +74,25 @@ def analyze(path):
     return Analysis(data, plans={REPLACE: Plan(data), APPEND: plan_append(data)}, erased=erase_counts())
 
 
-def _lock_path():
-    return Path(getattr(settings, 'DATA_IMPORT_LOCK', '') or Path(settings.BASE_DIR) / 'logs' / 'import-complet.lock')
+def work_dir():
+    """Dossier privé (hors médias) des fichiers en attente, de la progression et du verrou."""
+    path = Path(settings.DATA_IMPORT_DIR)
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def is_locked():
+    """Un import (commande ou application) écrit-il en ce moment ?"""
+    try:
+        return time.time() - (work_dir() / LOCK_NAME).stat().st_mtime <= STALE_LOCK_SECONDS
+    except FileNotFoundError:
+        return False
 
 
 @contextmanager
 def import_lock():
     """Un seul import à la fois, entre la commande et le worker."""
-    path = _lock_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path = work_dir() / LOCK_NAME
     try:
         if time.time() - path.stat().st_mtime > STALE_LOCK_SECONDS:
             path.unlink()

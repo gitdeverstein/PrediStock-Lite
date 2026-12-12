@@ -85,7 +85,7 @@ class EngineCase(TransactionTestCase):
         self.addCleanup(shutil.rmtree, self.folder, ignore_errors=True)
         self.backups = self.folder / 'sauvegardes'
         # Sans cette redirection, un test écrirait dans le vrai dossier de sauvegarde.
-        overrides = override_settings(BACKUP_DIR=str(self.backups), DATA_IMPORT_LOCK=str(self.folder / 'verrou'))
+        overrides = override_settings(BACKUP_DIR=str(self.backups), DATA_IMPORT_DIR=str(self.folder))
         overrides.enable()
         self.addCleanup(overrides.disable)
         self.admin = User.objects.create_user(username='admin', password=None, role='Administrateur')
@@ -118,7 +118,7 @@ class ReplaceTests(EngineCase):
         self.assertEqual([n.message for n in Notification.objects.all()], ['panne'])
         self.assertTrue(User.objects.filter(username='admin', role='Administrateur').exists())
         self.assertEqual(SystemSettings.objects.get(pk=1).company_name, 'Société test')
-        self.assertEqual(result.erased['Produits'], 1)
+        self.assertEqual(result.erased['catalogue.product'], 1)
         self.assertEqual(result.added['Ventes'], 2)
 
     def test_dates_references_and_refunds(self):
@@ -172,7 +172,7 @@ class ReplaceTests(EngineCase):
             with self.assertRaisesMessage(ImportRefused, 'panne simulée'):
                 execute(self.write(), REPLACE, self.admin)
         self.assertEqual(database_state(), before)
-        self.assertFalse((self.folder / 'verrou').exists())
+        self.assertFalse((self.folder / 'import.lock').exists())
 
     def test_refused_when_backups_are_disabled_or_fail(self):
         self.existing_data()
@@ -194,7 +194,7 @@ class ReplaceTests(EngineCase):
         self.assertEqual(Product.objects.count(), 0)
 
     def test_an_abandoned_lock_expires(self):
-        lock = self.folder / 'verrou'
+        lock = self.folder / 'import.lock'
         lock.touch()
         os.utime(lock, (0, 0))
         execute(self.write(), APPEND, self.admin)

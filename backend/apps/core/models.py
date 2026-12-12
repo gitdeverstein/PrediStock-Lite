@@ -46,7 +46,8 @@ class GeneratedReport(models.Model):
 class BackgroundJob(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    kind = models.CharField(max_length=20, choices=[('ocr', 'OCR'), ('forecast', 'Prévision'), ('import', 'Import')])
+    kind = models.CharField(max_length=20, choices=[('ocr', 'OCR'), ('forecast', 'Prévision'), ('import', 'Import'),
+                                                    ('full_import', 'Import complet')])
     status = models.CharField(max_length=24, default='QUEUED', choices=[(v, v) for v in ('QUEUED', 'RUNNING', 'NEEDS_REVIEW', 'DONE', 'PARTIAL', 'FAILED')])
     params = models.JSONField(default=dict)
     result = models.JSONField(default=dict)

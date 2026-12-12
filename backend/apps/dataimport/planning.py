@@ -34,7 +34,8 @@ class Plan:
     issues: list = field(default_factory=list)
 
     def counts(self):
-        return {LABELS[sheet]: len(records) for sheet, records in self.data.items() if records}
+        """{nom de feuille: nombre} : clés stables, traduites par l'appelant (`LABELS` pour la commande)."""
+        return {sheet: len(records) for sheet, records in self.data.items() if records}
 
 
 def _inventory_identity(when, description):

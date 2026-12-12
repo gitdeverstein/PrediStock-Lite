@@ -51,3 +51,8 @@ class LLMProbeThrottle(ProcessingThrottle):
 class LLMConfigThrottle(ProcessingThrottle):
     """Saisie, vérification et actualisation de la clé IA : quelques tentatives par heure et par administrateur."""
     scope = 'llm_config'
+
+
+class DataImportThrottle(ProcessingThrottle):
+    """Import complet : envoi d'un classeur et lancement, par administrateur."""
+    scope = 'data_import'

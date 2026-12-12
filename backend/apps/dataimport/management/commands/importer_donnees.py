@@ -3,6 +3,8 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db.models import Q
 
 from apps.accounts.models import User
+from apps.dataimport import erasure
+from apps.dataimport.planning import LABELS
 from apps.dataimport.service import APPEND, REPLACE, ImportRefused, analyze, execute
 
 CONFIRMATION = 'EFFACER'
@@ -53,7 +55,7 @@ class Command(BaseCommand):
             raise CommandError(f'L’importation a échoué. Vos données précédentes sont intactes. Cause : {error}')
         self.stdout.write(self.style.SUCCESS(
             'Anciennes données écrasées, importation réussie.' if mode == REPLACE else 'Données ajoutées avec succès.'))
-        self._counts('Ajoutés', result.added)
+        self._counts('Ajoutés', result.added, LABELS)
         if result.skipped:
             self.stdout.write(f'Ignorés : {len(result.skipped)}')
         if result.backup_name:
@@ -88,20 +90,21 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING(
                 'Attention : ces données seront définitivement remplacées (les comptes sont conservés, '
                 'une sauvegarde sera créée) :'))
-            self._counts('Effacés', analysis.erased)
-            self._counts('Importés', plan.counts())
+            self._counts('Effacés', analysis.erased, erasure.labels())
+            self._counts('Importés', plan.counts(), LABELS)
             return
         self.stdout.write(f'{sum(plan.counts().values())} éléments seront ajoutés ; {len(plan.skipped)} doublons '
                           'seront ignorés. Vos données actuelles sont conservées.')
-        self._counts('Ajoutés', plan.counts())
+        self._counts('Ajoutés', plan.counts(), LABELS)
         for item in plan.skipped[:MAX_SHOWN]:
             self.stdout.write(f'  ignoré : {item["sheet"]} ligne {item["row"]} ({item["key"]}) - {item["reason"]}')
         if len(plan.skipped) > MAX_SHOWN:
             self.stdout.write(f'  … et {len(plan.skipped) - MAX_SHOWN} autres')
         self._show_issues(plan.issues)
 
-    def _counts(self, title, counts):
-        self.stdout.write(f'{title} : ' + (', '.join(f'{label} {count}' for label, count in counts.items()) or 'rien'))
+    def _counts(self, title, counts, labels):
+        text = ', '.join(f'{labels.get(key, key)} {count}' for key, count in counts.items())
+        self.stdout.write(f'{title} : {text or "rien"}')
 
     def _show_issues(self, issues):
         for issue in issues[:MAX_SHOWN]:

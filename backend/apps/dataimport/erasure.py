@@ -53,16 +53,21 @@ def targets():
     ]
 
 
+def labels():
+    """{clé stable du modèle: libellé}."""
+    return {queryset.model._meta.label_lower: label for label, queryset in targets()}
+
+
 def erase_counts():
-    counts = {label: queryset.count() for label, queryset in targets()}
-    return {label: count for label, count in counts.items() if count}
+    counts = {queryset.model._meta.label_lower: queryset.count() for _, queryset in targets()}
+    return {key: count for key, count in counts.items() if count}
 
 
 def erase():
     """À appeler dans une transaction. Renvoie les nombres supprimés."""
     erased = {}
-    for label, queryset in targets():
+    for _, queryset in targets():
         count = queryset._raw_delete(queryset.db)
         if count:
-            erased[label] = count
+            erased[queryset.model._meta.label_lower] = count
     return erased

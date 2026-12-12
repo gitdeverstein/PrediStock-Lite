@@ -229,7 +229,7 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'login_address': '30/min', 'login_account': '10/min',
         'registration': '30/hour', 'processing': '20/hour', 'chat': '30/min',
-        'admin_setup': '5/hour', 'llm_config': '10/hour', 'llm_probe': '10/hour',
+        'admin_setup': '5/hour', 'llm_config': '10/hour', 'llm_probe': '10/hour', 'data_import': '30/hour',
     },
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'apps.core.authentication.BearerOrTokenAuthentication',
@@ -341,6 +341,12 @@ BACKUP_DIR, BACKUP_DIR_KIND = _backup_destination()
 BACKUP_INTERVAL_MINUTES = max(1, int(os.getenv('PREDISTOCK_BACKUP_INTERVAL_MINUTES', '5')))
 BACKUP_KEEP_DAYS = max(1, int(os.getenv('PREDISTOCK_BACKUP_KEEP_DAYS', '30')))
 
+# ─── Import complet de données (apps.dataimport) ───────────
+# Remplacer toutes les données est désactivé en production, sauf activation volontaire.
+FULL_IMPORT_REPLACE_ENABLED = os.getenv('FULL_IMPORT_REPLACE_ENABLED', str(DEBUG)).lower() in ('true', '1', 'yes')
+# Dossier privé (jamais servi) : classeurs en attente de confirmation, progression, verrou.
+DATA_IMPORT_DIR = BASE_DIR / 'logs' / 'imports'
+
 # ─── Tâches asynchrones (Django-Q2) ────────────────────────
 # Broker ORM (SQLite) — aucun Redis nécessaire en local.
 # ⚠️ django-q2 exige `retry` STRICTEMENT supérieur à `timeout`, sinon il émet
@@ -374,8 +380,15 @@ if 'test' not in os.sys.argv[1:2]:
                 'maxBytes': 1_000_000, 'backupCount': 3, 'encoding': 'utf-8', 'delay': True,
                 'formatter': 'plain',
             },
+            'import_audit': {
+                'class': 'logging.handlers.RotatingFileHandler',
+                'filename': str(BASE_DIR / 'logs' / 'audit-import.log'),
+                'maxBytes': 1_000_000, 'backupCount': 5, 'encoding': 'utf-8', 'delay': True,
+                'formatter': 'plain',
+            },
         },
         'loggers': {
             'predistock.chat.unknown': {'handlers': ['chat_unknown'], 'level': 'INFO', 'propagate': False},
+            'predistock.dataimport.audit': {'handlers': ['import_audit'], 'level': 'INFO', 'propagate': False},
         },
     }

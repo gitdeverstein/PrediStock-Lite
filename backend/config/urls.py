@@ -28,6 +28,7 @@ urlpatterns = [
     path('api/commandes/', include('apps.commandes.urls')),
     path('api/forecasting/', include('apps.forecasting.urls')),
     path('api/notifications/', include('apps.notifications.urls')),
+    path('api/core/data-import/', include('apps.dataimport.urls')),
     path('api/core/', include('apps.core.urls')),
     path('api/core/', include('apps.reports.urls')),  # rapports/PDF : même préfixe, module distinct
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
