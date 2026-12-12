@@ -105,8 +105,9 @@ class LlmApiTests(TestCase):
     def test_saving_a_key_detects_models_and_masks_the_key(self):
         response, get = self.save(*TWO)
         data = self.data(response)
-        self.assertEqual((data['provider'], data['key_hint'], data['selected_model'], data['single_model']),
-                         ('gemini', '…6789', '', False))
+        self.assertEqual((data['provider'], data['key_hint'], data['assignments']['chat'], data['single_model']),
+                         ('gemini', '…6789', None, False))
+        self.assertFalse({'selected_model', 'selection_lost'} & set(data))  # anciens champs retirés
         self.assertEqual([m['id'] for m in data['models']], list(TWO))
         self.assertEqual(get.call_args.kwargs['headers'], {'x-goog-api-key': KEY})
         self.assertNotIn(KEY, json.dumps(response.data))
@@ -114,7 +115,7 @@ class LlmApiTests(TestCase):
 
     def test_single_model_is_selected_and_locked(self):
         data = self.data(self.save('gemini-only')[0])
-        self.assertEqual((data['selected_model'], data['single_model']), ('gemini-only', True))
+        self.assertEqual((data['assignments']['chat']['model'], data['single_model']), ('gemini-only', True))
         response = self.client.put(BASE + 'config/assignment/', {'model': 'gemini-only', 'feature': 'chat'}, format='json')
         self.assertEqual((response.status_code, response.data['data']['code']), (409, 'single_model'))
 
@@ -171,9 +172,9 @@ class LlmApiTests(TestCase):
             self.assertEqual(self.client.put(BASE + 'config/assignment/', body, format='json').status_code, 400)
         self.assertEqual(LLMConfig.load().selected_model, '')
         data = self.data(self.client.put(BASE + 'config/assignment/', {'model': 'gemini-b', 'feature': 'chat'}, format='json'))
-        self.assertEqual(data['selected_model'], 'gemini-b')
+        self.assertEqual(data['assignments']['chat']['model'], 'gemini-b')
         data = self.data(self.client.put(BASE + 'config/assignment/', {'model': 'gemini-a', 'feature': 'chat'}, format='json'))
-        self.assertEqual(data['selected_model'], 'gemini-a')
+        self.assertEqual(data['assignments']['chat']['model'], 'gemini-a')
 
     def test_model_and_refresh_need_a_configuration(self):
         for method, path, body in (('put', 'config/assignment/', {'model': 'x', 'feature': 'chat'}), ('post', 'config/refresh/', {}),
@@ -186,7 +187,7 @@ class LlmApiTests(TestCase):
         self.client.put(BASE + 'config/assignment/', {'model': 'gemini-a', 'feature': 'chat'}, format='json')
         with patch('requests.get', return_value=listing('gemini-b', 'gemini-c')):
             data = self.data(self.client.post(BASE + 'config/refresh/'))
-        self.assertEqual((data['selected_model'], data['selection_lost']), ('', True))
+        self.assertEqual((data['assignments']['chat'], data['lost_features']), (None, ['chat']))
         self.assertEqual([m['id'] for m in data['models']], ['gemini-b', 'gemini-c'])
 
     def test_refresh_errors(self):

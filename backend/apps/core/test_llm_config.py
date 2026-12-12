@@ -227,7 +227,7 @@ class StorageTests(TestCase):
         config = LLMConfig.load()
         self.assertEqual(config.selected_model, '')
         self.assertTrue(config.selection_lost)
-        self.assertTrue(service.public_state()['selection_lost'])
+        self.assertEqual(service.public_state()['lost_features'], ['chat'])
         self.assertIsNone(service.active_credentials())
 
     def test_refresh_keeps_a_model_that_is_still_there(self):

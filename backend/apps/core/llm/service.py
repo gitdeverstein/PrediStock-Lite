@@ -235,7 +235,6 @@ def public_state():
         'provider': config.provider,
         'provider_label': PROVIDERS[config.provider].label,
         'key_hint': f'…{config.key_last4}',
-        'selected_model': chat_model,  # compatibilité : modèle du chat
         'assignments': {feature: ({'model': entry.get('model', ''), 'at': entry.get('at')}
                                   if isinstance((entry := (config.assignments or {}).get(feature)), dict) else None)
                         for feature in FEATURES},
@@ -244,7 +243,6 @@ def public_state():
         'models': [_public_model(config, model) for model in config.detected_models],
         'detected_at': config.detected_at.isoformat() if config.detected_at else None,
         'single_model': len(config.detected_models) == 1,
-        'selection_lost': config.selection_lost,
     })
     return state
 

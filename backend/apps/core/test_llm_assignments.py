@@ -163,7 +163,7 @@ class AssignmentTests(TestCase):
         config = LLMConfig.load()
         self.assertEqual((list(config.assignments), config.lost_features), (['chat'], ['ocr']))
         state = service.public_state()
-        self.assertEqual((state['assignments']['ocr'], state['lost_features'], state['selection_lost']), (None, ['ocr'], True))
+        self.assertEqual((state['assignments']['ocr'], state['lost_features']), (None, ['ocr']))
         self.assertEqual(state['assignments']['chat']['model'], 'claude-text')
         self.assign('claude-vis-2', 'ocr')
         self.assertEqual(LLMConfig.load().lost_features, [])
