@@ -46,6 +46,8 @@ ALLOWED_DEPENDENCIES = {
     'commandes': {'accounts', 'catalogue', 'stock'},
     'forecasting': {'accounts', 'catalogue', 'stock', 'notifications'},  # chat : alertes via notifications.selectors
     'reports': {'catalogue', 'stock'},
+    # Import complet : écrit dans toutes les applications métier, aucune ne dépend de lui.
+    'dataimport': {'accounts', 'catalogue', 'stock', 'commandes', 'forecasting', 'notifications'},
 }
 
 

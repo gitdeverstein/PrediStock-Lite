@@ -84,6 +84,7 @@ INSTALLED_APPS = [
     'apps.commandes',
     'apps.stock',
     'apps.forecasting',
+    'apps.dataimport',
     
     'corsheaders',
 ]
