@@ -16,7 +16,7 @@ PrediStock/
 
 ## Démarrage (Windows, PowerShell)
 
-**Prérequis :** Python 3.12 et Node.js 22.
+**Prérequis :** Python 3.12 et Node.js 22.13 ou plus récent (la version 23 n’est pas prise en charge).
 
 ### 1. Première installation
 

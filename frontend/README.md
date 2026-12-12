@@ -1,6 +1,7 @@
 # Interface PrediStock
 
-React, TypeScript et Vite. Depuis ce dossier : `npm ci`, puis `npm run dev`.
+React, TypeScript et Vite. Node.js 22.13 ou plus récent (23 exclu) ; l’intégration continue utilise la version 22.
+Depuis ce dossier : `npm ci`, puis `npm run dev`.
 
 ## Configuration et appels
 
