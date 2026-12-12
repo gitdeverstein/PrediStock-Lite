@@ -9,7 +9,9 @@ import pandas as pd
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command, CommandError
+from django.db import connection
 from django.test import SimpleTestCase, TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework.authtoken.models import Token
@@ -177,6 +179,17 @@ class ArchitectureTests(TestCase):
         with patch('apps.forecasting.engine.run_forecast', side_effect=ValueError('invalid series')):
             execute_job(job.pk)
         job.refresh_from_db(); self.assertEqual(job.status, 'FAILED'); self.assertIn('invalid series', job.error)
+
+    def test_reading_jobs_writes_nothing_unless_one_is_lost(self):
+        BackgroundJob.objects.create(owner=self.user, kind='forecast')
+        with CaptureQueriesContext(connection) as queries:
+            self.assertEqual(self.client.get('/api/core/jobs/').status_code, 200)
+        self.assertFalse([q['sql'] for q in queries if q['sql'].startswith('UPDATE "core_backgroundjob"')])
+        lost = BackgroundJob.objects.create(owner=self.user, kind='forecast', status='RUNNING',
+                                            started_at=timezone.now() - timedelta(hours=1))
+        self.client.get('/api/core/jobs/')
+        lost.refresh_from_db()
+        self.assertEqual(lost.status, 'FAILED')
 
     def test_forecast_endpoint_returns_a_durable_job(self):
         response = self.client.post('/api/forecasting/predict/', {'horizon': 3}, format='json')

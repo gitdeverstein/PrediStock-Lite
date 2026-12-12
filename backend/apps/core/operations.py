@@ -31,9 +31,12 @@ class JobViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         from datetime import timedelta
         from django.utils import timezone
-        BackgroundJob.objects.filter(owner=self.request.user, status='RUNNING',
-            started_at__lt=timezone.now() - timedelta(seconds=960)).update(
-                status='FAILED', error='Le traitement a dépassé sa durée maximale. Vous pouvez le relancer.', finished_at=timezone.now())
+        # Lit avant d'écrire : un import en cours bloque toute écriture, et cette liste est interrogée en continu.
+        lost = BackgroundJob.objects.filter(owner=self.request.user, status='RUNNING',
+                                            started_at__lt=timezone.now() - timedelta(seconds=960))
+        if lost.exists():
+            lost.update(status='FAILED', error='Le traitement a dépassé sa durée maximale. Vous pouvez le relancer.',
+                        finished_at=timezone.now())
         return BackgroundJob.objects.filter(owner=self.request.user).order_by('-created_at')
 
     @action(detail=True, methods=['post'])
