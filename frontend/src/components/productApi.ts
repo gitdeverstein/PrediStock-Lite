@@ -1,5 +1,5 @@
 import { apiFetch } from "@/lib/api-client";
-import { API_BASE_URL, getAuthHeaders } from "@/config/api.config";
+import { API_BASE_URL, getAuthHeaders } from "@/lib/api-client";
 import i18next from "i18next";
 
 // Built at call time, like catalogueUrl in services/api: safe if a chunk cycle loads this module early.

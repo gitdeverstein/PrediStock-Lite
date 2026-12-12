@@ -17,7 +17,7 @@ import API from '@/lib/api-client'
 import { categoryAPI } from '@/services/api'
 import { PDVData } from '@/types/types'
 import { saveProduct } from "@/components/productApi"
-import { toast } from '@/components/ui/use-toast'
+import { toast } from '@/hooks/use-toast'
 import { getStockStatus } from "@/lib/stock-status"
 
 // ── Types ─────────────────────────────────────────────────────────────────────

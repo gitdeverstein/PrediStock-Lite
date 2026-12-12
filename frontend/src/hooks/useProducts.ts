@@ -1,6 +1,6 @@
 import { apiFetch } from "@/lib/api-client";
 import { useQuery } from '@tanstack/react-query';
-import { API_BASE_URL, getAuthHeaders } from '@/config/api.config';
+import { API_BASE_URL, getAuthHeaders } from '@/lib/api-client';
 
 export interface Product {
   id: number;

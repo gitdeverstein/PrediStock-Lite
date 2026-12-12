@@ -28,7 +28,7 @@ import API from '@/lib/api-client'
 
 
 import { Category, ProductStats, InventaireItem, HistoriqueInventaire } from '@/types/types'
-import { toast } from '@/components/ui/use-toast'
+import { toast } from '@/hooks/use-toast'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { formatNumber } from "@/components/achat-vente/format"

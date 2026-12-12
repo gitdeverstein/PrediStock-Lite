@@ -1,6 +1,4 @@
 {
-  "welcome": "Bienvenue sur mon application",
-  "logout": "Se déconnecter",
   "adminPortal": {
     "eyebrow": "Accès restreint",
     "title": "Portail administrateur",
@@ -364,10 +362,7 @@
       "summary_one": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} produit",
       "summary_other": "Page <strong>{{page}}</strong> sur <strong>{{total}}</strong> · {{count}} produits",
       "filteredBy": "filtre : <strong>{{status}}</strong>",
-      "pagination": "Pagination du catalogue",
-      "previous": "Page précédente",
-      "next": "Page suivante",
-      "goTo": "Page {{page}}"
+      "pagination": "Pagination du catalogue"
     },
     "analytics": {
       "searchLabel": "Filtrer les mouvements par produit",
@@ -1225,7 +1220,6 @@
       "model": {
         "title": "Modèle",
         "legend": "Modèles disponibles pour cette clé",
-        "active": "Actif",
         "vision": {
           "yes": "Lit les images (utilisable pour l'OCR)",
           "no": "Ne lit pas les images",
@@ -1578,7 +1572,6 @@
     },
     "detail": {
       "title": "Détails du fournisseur",
-      "name": "Nom",
       "status": "Statut",
       "email": "E-mail",
       "phone": "Téléphone",
@@ -1713,7 +1706,6 @@
       "goTo": "Afficher l’image {{index}}",
       "zoom": "Agrandir l’image",
       "zoomTitle": "{{name}} en grand",
-      "close": "Fermer",
       "counter": "{{index}} / {{total}}"
     },
     "variant": {
@@ -2159,13 +2151,6 @@
       "addExit": "Ajouter la sortie",
       "pending": "Sorties en attente ({{count}})",
       "done": "Terminé"
-    },
-    "column": {
-      "product": "Produit",
-      "variant": "Variante",
-      "quantity": "Quantité",
-      "reference": "Référence",
-      "actions": "Actions"
     },
     "cancel": "Annuler"
   },
@@ -2721,8 +2706,6 @@
     "forbidden": "Accès interdit - {{message}}",
     "notFound": "Ressource non trouvée - {{message}}",
     "productSearch": "La recherche de produits a renvoyé une réponse invalide.",
-    "alertsLoad": "Erreur lors de la récupération des alertes",
-    "alertResolve": "Erreur lors de la résolution de l'alerte",
     "movementCreate": "Erreur lors de la création du mouvement de stock",
     "movementUpdate": "Erreur lors de la mise à jour du mouvement de stock",
     "movementList": "Erreur lors de la récupération des mouvements de stock",

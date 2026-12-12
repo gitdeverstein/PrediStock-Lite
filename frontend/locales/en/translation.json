@@ -1,6 +1,4 @@
 {
-  "welcome": "Welcome to my app",
-  "logout": "Logout",
   "adminPortal": {
     "eyebrow": "Restricted access",
     "title": "Administrator portal",
@@ -364,10 +362,7 @@
       "summary_one": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} product",
       "summary_other": "Page <strong>{{page}}</strong> of <strong>{{total}}</strong> · {{count}} products",
       "filteredBy": "filter: <strong>{{status}}</strong>",
-      "pagination": "Catalogue pagination",
-      "previous": "Previous page",
-      "next": "Next page",
-      "goTo": "Page {{page}}"
+      "pagination": "Catalogue pagination"
     },
     "analytics": {
       "searchLabel": "Filter movements by product",
@@ -1225,7 +1220,6 @@
       "model": {
         "title": "Model",
         "legend": "Models available for this key",
-        "active": "Active",
         "vision": {
           "yes": "Reads images (usable for OCR)",
           "no": "Does not read images",
@@ -1578,7 +1572,6 @@
     },
     "detail": {
       "title": "Supplier details",
-      "name": "Name",
       "status": "Status",
       "email": "Email",
       "phone": "Phone",
@@ -1713,7 +1706,6 @@
       "goTo": "Show image {{index}}",
       "zoom": "Enlarge image",
       "zoomTitle": "{{name}} enlarged",
-      "close": "Close",
       "counter": "{{index}} / {{total}}"
     },
     "variant": {
@@ -2159,13 +2151,6 @@
       "addExit": "Add exit",
       "pending": "Pending exits ({{count}})",
       "done": "Done"
-    },
-    "column": {
-      "product": "Product",
-      "variant": "Variant",
-      "quantity": "Quantity",
-      "reference": "Reference",
-      "actions": "Actions"
     },
     "cancel": "Cancel"
   },
@@ -2721,8 +2706,6 @@
     "forbidden": "Access denied - {{message}}",
     "notFound": "Resource not found - {{message}}",
     "productSearch": "The product search returned an invalid response.",
-    "alertsLoad": "Could not load the alerts",
-    "alertResolve": "Could not resolve the alert",
     "movementCreate": "Could not create the stock movement",
     "movementUpdate": "Could not update the stock movement",
     "movementList": "Could not load the stock movements",

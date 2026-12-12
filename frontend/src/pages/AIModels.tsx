@@ -8,7 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
 import { OperationsHeading, OperationsMetric } from "@/components/operations/OperationsUI"
 import { formatDate, formatDateTime, formatNumber } from "@/components/achat-vente/format"
-import { useToast } from "@/components/ui/use-toast"
+import { useToast } from "@/hooks/use-toast"
 import { runForecast } from "@/services/jobService"
 import { useModelsOverview } from "@/hooks/useModelsOverview"
 import {

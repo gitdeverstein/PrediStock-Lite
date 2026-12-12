@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { OperationsHeading, OperationsMetric } from "@/components/operations/OperationsUI"
 import { formatDateTime } from "@/components/achat-vente/format"
 import recommendationService from "@/services/recommendationService"
-import { toast } from "@/components/ui/use-toast"
+import { toast } from "@/hooks/use-toast"
 import { Product } from "@/types/types"
 
 const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground whitespace-nowrap"

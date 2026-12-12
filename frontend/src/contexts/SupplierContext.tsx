@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react"
 import { SupplierService } from "@/services/api"
 import { CreateSupplierData, Supplier } from "@/types/types"
-import { useToast } from "@/components/ui/use-toast"
+import { useToast } from "@/hooks/use-toast"
 import { SupplierContext } from "./SupplierContextType"
 import i18next from "i18next"
 

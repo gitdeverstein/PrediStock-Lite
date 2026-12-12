@@ -2,7 +2,7 @@ import { API_BASE_URL, apiFetch } from "@/lib/api-client";
 import { jobFetch } from "@/services/jobService";
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { toast } from '@/components/ui/use-toast'
+import { toast } from '@/hooks/use-toast'
 import { FileImportDialog } from '@/components/FileImportDialog'
 
 /** Table cible côté backend : `produit` (catalogue, page Produits) ou `generer` (mouvements, page Stock). */

@@ -5,7 +5,7 @@ import { isAxiosError } from "axios";
 import { UserService } from "@/services/api";
 import { CreateUserData, User } from "@/types/types";
 import { AuthContext, type AuthContextType, type LoginData } from "@/contexts/auth-context";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import i18next from "i18next";
 import type { AdminPortalResult } from "@/lib/admin-portal";
 import { clearAllFormDrafts } from "@/hooks/useFormDraft";
