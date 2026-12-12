@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label"
 import { OperationsHeading } from "@/components/operations/OperationsUI"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { BackupCard } from "@/components/settings/BackupCard"
+import { LlmSettings } from "@/components/settings/LlmSettings"
 import { ADMIN_ROLE } from "@/components/RequireAdmin"
 import { useAuth } from "@/contexts/auth-context"
 
@@ -81,7 +82,7 @@ export default function Settings() {
     <div className="ops-page">
       <OperationsHeading title={t("settingsPage.title")} description={t("settingsPage.description")} />
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>{t("settingsPage.general.title")}</CardTitle>
@@ -170,6 +171,7 @@ export default function Settings() {
         </Card>
 
         {user?.role === ADMIN_ROLE && <BackupCard />}
+        {user?.role === ADMIN_ROLE && <LlmSettings />}
       </div>
     </div>
   )

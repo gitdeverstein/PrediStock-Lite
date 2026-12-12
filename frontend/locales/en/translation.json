@@ -1190,6 +1190,153 @@
       "failed": "The backup failed.",
       "localOnly": "Copy on this PC only: it does not survive a PC failure. Install or start OneDrive, then restart the server: the OneDrive folder will be used automatically.",
       "cloudHint": "OneDrive folder detected automatically: keep OneDrive running so archives leave the PC."
+    },
+    "ai": {
+      "title": "Artificial intelligence",
+      "description": "Plug in an API key so the site can use a text AI (chat assistant, document reading). Administrators only.",
+      "loading": "Loading the AI configuration…",
+      "loadError": "Could not load the AI configuration.",
+      "retry": "Try again",
+      "key": {
+        "title": "API key",
+        "description": "The key is checked with the provider, then kept encrypted on the server.",
+        "provider": "Provider",
+        "savedKey": "Saved key",
+        "endsWith": "ends with {{hint}}",
+        "detectedAt": "Models detected on",
+        "providerLabel": "Provider",
+        "providerPlaceholder": "Choose a provider",
+        "suggestion": "Likely provider from the key: {{provider}}",
+        "keyLabel": "API key",
+        "keyHelp": "The key stays on the server and is never shown again. The field is cleared after sending.",
+        "verify": "Verify and save",
+        "verifying": "Verifying…",
+        "replace": "Replace the key",
+        "cancelReplace": "Cancel",
+        "remove": "Delete the key",
+        "removeTitle": "Delete the API key?",
+        "removeText": "The chat and OCR will no longer use this AI. Usage history is kept.",
+        "removeConfirm": "Delete",
+        "removed": "Key deleted.",
+        "saved_one": "Key verified and saved. {{count}} model detected.",
+        "saved_other": "Key verified and saved. {{count}} models detected.",
+        "encryptionMissing": "Cannot save: LLM_CONFIG_ENCRYPTION_KEY is missing or invalid in backend/.env. Generate one (see .env.example), then restart the server."
+      },
+      "model": {
+        "title": "Model",
+        "description": "Choose the model used by the site's AI features. You can change it at any time.",
+        "legend": "Models available for this key",
+        "active": "Active",
+        "vision": {
+          "yes": "Reads images (usable for OCR)",
+          "no": "Text only",
+          "unknown": "Image reading not confirmed: not used for OCR"
+        },
+        "single": "Only one model is available for this key. It is selected automatically and cannot be changed.",
+        "none": "No model chosen: the AI is not used until you choose one.",
+        "lost": "The chosen model is no longer offered by the provider. Choose another one.",
+        "apply": "Apply the model",
+        "cancel": "Cancel the change",
+        "refresh": "Refresh the list",
+        "refreshing": "Refreshing…",
+        "applied": "Model applied: {{model}}",
+        "refreshed": "Model list refreshed.",
+        "usedBy": "Where this model is used",
+        "usedByChat": "Chat: as a last resort, when the local assistant does not understand the question (if the option below is on).",
+        "usedByOcr": "OCR: reading documents, only if the model can read images."
+      },
+      "chat": {
+        "switchLabel": "Use the AI in the chat",
+        "description": "When the local assistant does not understand a question, the AI can help turn it into a query.",
+        "forcedByEnv": "Turned on by the server's CHAT_LLM_ENABLED variable: this switch cannot turn it off.",
+        "needModel": "Choose a model first.",
+        "inactive": "On, but with no effect until a model is chosen.",
+        "privacyTitle": "What leaves the server",
+        "privacyChat": "Chat: the text of the typed question (500 characters at most) is sent to {{provider}}. No database data is sent.",
+        "privacyOcr": "OCR: the images of analysed documents are sent to {{provider}}, if the chosen model can read images.",
+        "dialogTitle": "Send chat questions to the provider?",
+        "dialogText": "The text users type in the chat will be sent to {{provider}} when the local assistant does not understand. It may contain product or supplier names. Turn it on only if you accept this.",
+        "dialogCancel": "Cancel",
+        "dialogConfirm": "I understand, turn on",
+        "enabledToast": "Chat AI turned on.",
+        "disabledToast": "Chat AI turned off."
+      },
+      "usage": {
+        "title": "Usage",
+        "notice": "Counted by PrediStock: this is not the balance or quota of your account with the provider.",
+        "period": "Period",
+        "period_7d": "7 days",
+        "period_30d": "30 days",
+        "loading": "Loading usage…",
+        "loadError": "Could not load usage.",
+        "empty": "No call measured over this period.",
+        "requests": "Requests",
+        "tokensIn": "Tokens sent",
+        "tokensOut": "Tokens received",
+        "errors": "Errors",
+        "latency": "Average time",
+        "lastUse": "Last call",
+        "byModel": "By model",
+        "byFeature": "By feature",
+        "byDay": "Trend (tokens per day)",
+        "columns": {
+          "model": "Model",
+          "requests": "Requests",
+          "tokensIn": "Tokens sent",
+          "tokensOut": "Tokens received",
+          "errors": "Errors"
+        },
+        "features": {
+          "chat": "Chat",
+          "ocr": "OCR"
+        },
+        "featureLine": "{{requests}} requests · {{tokens}} tokens",
+        "chartLabel": "Line chart of tokens per day over {{days}} days, {{tokens}} tokens in total.",
+        "chartSeries": "Tokens",
+        "chartData": "Show day-by-day values"
+      },
+      "quotas": {
+        "title": "Quotas reported by the provider",
+        "description": "Indicative: latest values read in the provider's responses, not a PrediStock measurement.",
+        "unsupported": "{{provider}} does not report quotas in its responses: check the provider's console.",
+        "empty": "No reading yet: it appears after the first call.",
+        "at": "Read on {{date}}",
+        "kinds": {
+          "requests": "Requests",
+          "tokens": "Tokens",
+          "inputTokens": "Tokens sent",
+          "outputTokens": "Tokens received",
+          "retryAfter": "Wait before retrying",
+          "other": "Other"
+        },
+        "fields": {
+          "limit": "limit",
+          "remaining": "remaining",
+          "reset": "reset"
+        }
+      },
+      "errors": {
+        "generic": "Something went wrong. Try again.",
+        "invalid_format": "Invalid key format: 16 to 300 characters (letters, digits, dot, hyphen, underscore).",
+        "unsupported_provider": "Unsupported provider.",
+        "invalid_key": "Key rejected by the provider. Check the key and the chosen provider.",
+        "rate_limited": "The provider is temporarily limiting requests. Try again later.",
+        "unreachable": "Provider unreachable. Try again in a moment.",
+        "bad_response": "Unexpected response from the provider.",
+        "timeout": "The provider did not answer in time.",
+        "incomplete": "Incomplete response from the provider.",
+        "encryption_unavailable": "Cannot save: LLM_CONFIG_ENCRYPTION_KEY is missing or invalid in backend/.env.",
+        "no_models": "This key gives no access to any text generation model.",
+        "not_configured": "No key saved.",
+        "single_model": "Only one model is available for this key: it is already selected.",
+        "unknown_model": "This model is not in the detected list. Refresh the list.",
+        "key_unreadable": "The saved key is unreadable (encryption key changed). Enter it again.",
+        "privacy_not_accepted": "You must accept that the text typed in the chat is sent to the provider.",
+        "invalid_period": "Invalid period.",
+        "throttled": "Too many attempts. Try again in an hour.",
+        "forbidden": "Action reserved for administrators.",
+        "network": "Server unreachable. Check the connection."
+      }
     }
   },
   "suppliers": {
@@ -2264,7 +2411,14 @@
     "truncated_other": "Display limited to {{count}} rows: more results exist.",
     "openPage": "Open the related page",
     "choicesTitle": "Clarify your request",
-    "suggestionsTitle": "To continue"
+    "suggestionsTitle": "To continue",
+    "ai": {
+      "notConfigured": "AI not configured.",
+      "active": "AI: {{model}}.",
+      "off": "Chat AI turned off.",
+      "chooseModel": "AI: no model chosen.",
+      "configure": "Configure"
+    }
   },
   "categoryForm": {
     "titleNew": "New category",

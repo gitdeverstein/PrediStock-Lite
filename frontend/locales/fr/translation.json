@@ -1190,6 +1190,153 @@
       "failed": "La sauvegarde a échoué.",
       "localOnly": "Copie sur ce PC seulement : elle ne protège pas d’une panne du PC. Installez ou lancez OneDrive, puis redémarrez le serveur : le dossier OneDrive sera utilisé automatiquement.",
       "cloudHint": "Dossier OneDrive détecté automatiquement : gardez OneDrive lancé pour que les archives partent hors du PC."
+    },
+    "ai": {
+      "title": "Intelligence artificielle",
+      "description": "Branchez une clé API pour que le site puisse utiliser une IA de texte (assistant du chat, lecture de documents). Réservé aux administrateurs.",
+      "loading": "Chargement de la configuration de l'IA…",
+      "loadError": "Impossible de charger la configuration de l'IA.",
+      "retry": "Réessayer",
+      "key": {
+        "title": "Clé API",
+        "description": "La clé est vérifiée auprès du fournisseur, puis conservée chiffrée sur le serveur.",
+        "provider": "Fournisseur",
+        "savedKey": "Clé enregistrée",
+        "endsWith": "se termine par {{hint}}",
+        "detectedAt": "Modèles détectés le",
+        "providerLabel": "Fournisseur",
+        "providerPlaceholder": "Choisir un fournisseur",
+        "suggestion": "Fournisseur probable d'après la clé : {{provider}}",
+        "keyLabel": "Clé API",
+        "keyHelp": "La clé reste sur le serveur et n'est jamais affichée de nouveau. Le champ est vidé après l'envoi.",
+        "verify": "Vérifier et enregistrer",
+        "verifying": "Vérification…",
+        "replace": "Remplacer la clé",
+        "cancelReplace": "Annuler",
+        "remove": "Supprimer la clé",
+        "removeTitle": "Supprimer la clé API ?",
+        "removeText": "Le chat et l'OCR n'utiliseront plus cette IA. L'historique de consommation est conservé.",
+        "removeConfirm": "Supprimer",
+        "removed": "Clé supprimée.",
+        "saved_one": "Clé vérifiée et enregistrée. {{count}} modèle détecté.",
+        "saved_other": "Clé vérifiée et enregistrée. {{count}} modèles détectés.",
+        "encryptionMissing": "Saisie impossible : la variable LLM_CONFIG_ENCRYPTION_KEY est absente ou invalide dans backend/.env. Générez-en une (voir .env.example), puis redémarrez le serveur."
+      },
+      "model": {
+        "title": "Modèle",
+        "description": "Choisissez le modèle utilisé par les fonctions IA du site. Vous pouvez en changer à tout moment.",
+        "legend": "Modèles disponibles pour cette clé",
+        "active": "Actif",
+        "vision": {
+          "yes": "Lit les images (utilisable pour l'OCR)",
+          "no": "Texte seulement",
+          "unknown": "Lecture d'images non confirmée : non utilisé pour l'OCR"
+        },
+        "single": "Un seul modèle disponible pour cette clé. Il est sélectionné automatiquement et ne peut pas être changé.",
+        "none": "Aucun modèle choisi : tant que vous n'en choisissez pas un, l'IA n'est pas utilisée.",
+        "lost": "Le modèle choisi n'est plus proposé par le fournisseur. Choisissez-en un autre.",
+        "apply": "Appliquer le modèle",
+        "cancel": "Annuler le changement",
+        "refresh": "Actualiser la liste",
+        "refreshing": "Actualisation…",
+        "applied": "Modèle appliqué : {{model}}",
+        "refreshed": "Liste des modèles actualisée.",
+        "usedBy": "Où ce modèle est utilisé",
+        "usedByChat": "Chat : en dernier recours, quand l'assistant local ne comprend pas la question (si l'option ci-dessous est active).",
+        "usedByOcr": "OCR : lecture des documents, seulement si le modèle sait lire des images."
+      },
+      "chat": {
+        "switchLabel": "Utiliser l'IA dans le chat",
+        "description": "Quand l'assistant local ne comprend pas une question, l'IA peut l'aider à la traduire en requête.",
+        "forcedByEnv": "Activé par la variable CHAT_LLM_ENABLED du serveur : cet interrupteur ne peut pas le couper.",
+        "needModel": "Choisissez d'abord un modèle.",
+        "inactive": "Activé, mais sans effet tant qu'un modèle n'est pas choisi.",
+        "privacyTitle": "Ce qui quitte le serveur",
+        "privacyChat": "Chat : le texte de la question tapée (500 caractères au plus) est envoyé à {{provider}}. Aucune donnée de la base n'est envoyée.",
+        "privacyOcr": "OCR : les images des documents analysés sont envoyées à {{provider}}, si le modèle choisi sait lire des images.",
+        "dialogTitle": "Envoyer les questions du chat au fournisseur ?",
+        "dialogText": "Le texte tapé dans le chat par les utilisateurs sera envoyé à {{provider}} quand l'assistant local ne comprend pas. Il peut contenir des noms de produits ou de fournisseurs. Activez seulement si vous l'acceptez.",
+        "dialogCancel": "Annuler",
+        "dialogConfirm": "J'ai compris, activer",
+        "enabledToast": "IA du chat activée.",
+        "disabledToast": "IA du chat désactivée."
+      },
+      "usage": {
+        "title": "Consommation",
+        "notice": "Compté par PrediStock : ce n'est pas le solde ni le quota de votre compte chez le fournisseur.",
+        "period": "Période",
+        "period_7d": "7 jours",
+        "period_30d": "30 jours",
+        "loading": "Chargement de la consommation…",
+        "loadError": "Impossible de charger la consommation.",
+        "empty": "Aucun appel mesuré sur cette période.",
+        "requests": "Requêtes",
+        "tokensIn": "Tokens envoyés",
+        "tokensOut": "Tokens reçus",
+        "errors": "Erreurs",
+        "latency": "Durée moyenne",
+        "lastUse": "Dernier appel",
+        "byModel": "Par modèle",
+        "byFeature": "Par fonction",
+        "byDay": "Évolution (tokens par jour)",
+        "columns": {
+          "model": "Modèle",
+          "requests": "Requêtes",
+          "tokensIn": "Tokens envoyés",
+          "tokensOut": "Tokens reçus",
+          "errors": "Erreurs"
+        },
+        "features": {
+          "chat": "Chat",
+          "ocr": "OCR"
+        },
+        "featureLine": "{{requests}} requêtes · {{tokens}} tokens",
+        "chartLabel": "Courbe des tokens par jour sur {{days}} jours, {{tokens}} tokens au total.",
+        "chartSeries": "Tokens",
+        "chartData": "Voir les valeurs jour par jour"
+      },
+      "quotas": {
+        "title": "Quotas annoncés par le fournisseur",
+        "description": "Indicatif : dernières valeurs lues dans les réponses du fournisseur, pas une mesure de PrediStock.",
+        "unsupported": "{{provider}} n'indique pas de quota dans ses réponses : consultez la console du fournisseur.",
+        "empty": "Aucun relevé pour l'instant : il apparaît après le premier appel.",
+        "at": "Relevé le {{date}}",
+        "kinds": {
+          "requests": "Requêtes",
+          "tokens": "Tokens",
+          "inputTokens": "Tokens envoyés",
+          "outputTokens": "Tokens reçus",
+          "retryAfter": "Attente avant de réessayer",
+          "other": "Autre"
+        },
+        "fields": {
+          "limit": "limite",
+          "remaining": "restant",
+          "reset": "remise à zéro"
+        }
+      },
+      "errors": {
+        "generic": "Une erreur est survenue. Réessayez.",
+        "invalid_format": "Format de clé invalide : 16 à 300 caractères (lettres, chiffres, point, tiret, souligné).",
+        "unsupported_provider": "Fournisseur non pris en charge.",
+        "invalid_key": "Clé refusée par le fournisseur. Vérifiez la clé et le fournisseur choisi.",
+        "rate_limited": "Le fournisseur limite temporairement les requêtes. Réessayez plus tard.",
+        "unreachable": "Fournisseur injoignable. Réessayez dans un moment.",
+        "bad_response": "Réponse inattendue du fournisseur.",
+        "timeout": "Le fournisseur n'a pas répondu à temps.",
+        "incomplete": "Réponse incomplète du fournisseur.",
+        "encryption_unavailable": "Saisie impossible : LLM_CONFIG_ENCRYPTION_KEY est absente ou invalide dans backend/.env.",
+        "no_models": "Cette clé ne donne accès à aucun modèle de génération de texte.",
+        "not_configured": "Aucune clé enregistrée.",
+        "single_model": "Un seul modèle est disponible pour cette clé : il est déjà sélectionné.",
+        "unknown_model": "Ce modèle ne figure pas dans la liste détectée. Actualisez la liste.",
+        "key_unreadable": "La clé enregistrée est illisible (clé de chiffrement modifiée). Saisissez-la de nouveau.",
+        "privacy_not_accepted": "Vous devez accepter que le texte tapé dans le chat soit envoyé au fournisseur.",
+        "invalid_period": "Période non valide.",
+        "throttled": "Trop de tentatives. Réessayez dans une heure.",
+        "forbidden": "Action réservée aux administrateurs.",
+        "network": "Serveur injoignable. Vérifiez la connexion."
+      }
     }
   },
   "suppliers": {
@@ -2264,7 +2411,14 @@
     "truncated_other": "Affichage limité à {{count}} lignes : d’autres résultats existent.",
     "openPage": "Ouvrir la page concernée",
     "choicesTitle": "Précisez votre demande",
-    "suggestionsTitle": "Pour continuer"
+    "suggestionsTitle": "Pour continuer",
+    "ai": {
+      "notConfigured": "IA non configurée.",
+      "active": "IA : {{model}}.",
+      "off": "IA du chat désactivée.",
+      "chooseModel": "IA : aucun modèle choisi.",
+      "configure": "Configurer"
+    }
   },
   "categoryForm": {
     "titleNew": "Nouvelle catégorie",
