@@ -4,12 +4,12 @@ import { useLocation } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useLlmConfig } from "@/hooks/useLlmConfig"
+import { AI_SETTINGS_ANCHOR } from "@/lib/llm-config"
 import { LlmAssignmentSummary } from "@/components/settings/LlmAssignmentSummary"
 import { LlmKeyCard } from "@/components/settings/LlmKeyCard"
 import { LlmModelCard } from "@/components/settings/LlmModelCard"
 import { LlmUsageCard } from "@/components/settings/LlmUsageCard"
 
-export const AI_SETTINGS_ANCHOR = "ai-settings"
 export const AI_USAGE_ANCHOR = "ai-usage"
 
 /** Section « Intelligence artificielle » de Paramètres, réservée à l'administrateur. */

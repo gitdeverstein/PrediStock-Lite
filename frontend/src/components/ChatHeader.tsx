@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ADMIN_ROLE } from '@/components/RequireAdmin';
-import { AI_SETTINGS_ANCHOR } from '@/components/settings/LlmSettings';
+import { AI_SETTINGS_ANCHOR } from '@/lib/llm-config';
 import { useAuth } from '@/contexts/auth-context';
 import { useLlmConfig } from '@/hooks/useLlmConfig';
 

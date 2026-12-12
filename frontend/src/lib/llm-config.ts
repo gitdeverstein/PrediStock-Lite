@@ -256,3 +256,6 @@ export function describeAssignment(result: LlmAssignmentResult): AssignmentNotic
 /** L'administrateur peut-il enregistrer ? Un champ vide ou en cours d'envoi bloque le bouton. */
 export const canSubmitKey = (provider: string, key: string, pending: boolean): boolean =>
   !pending && provider.trim() !== "" && key.trim().length > 0
+
+/** Ancre de la section « Intelligence artificielle » de Paramètres. */
+export const AI_SETTINGS_ANCHOR = "ai-settings"
