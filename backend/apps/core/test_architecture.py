@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.core.management import call_command, CommandError
+from django.core.management import call_command, get_commands, CommandError
 from django.db import connection
 from django.test import SimpleTestCase, TestCase
 from django.test.utils import CaptureQueriesContext
@@ -297,6 +297,11 @@ class ArchitectureTests(TestCase):
         self.assertEqual(Modele.objects.count(), 4)
         self.assertTrue(all(np.isfinite(value) for value in Modele.objects.values_list('rmse', flat=True)))
         self.assertEqual(Prediction.objects.count(), 3)
+
+
+class QClusterCommandTests(SimpleTestCase):
+    def test_the_project_command_replaces_the_django_q_one(self):
+        self.assertEqual(get_commands()['qcluster'], 'apps.core')
 
 
 class AuditLogTests(SimpleTestCase):

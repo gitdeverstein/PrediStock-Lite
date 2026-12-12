@@ -74,7 +74,6 @@ INSTALLED_APPS = [
     'rest_framework',
     'rest_framework.authtoken',
     'django_filters',
-    'django_q',
 
     # Tes apps
     'apps.core',
@@ -85,6 +84,9 @@ INSTALLED_APPS = [
     'apps.stock',
     'apps.forecasting',
     'apps.dataimport',
+
+    # Après apps.core, dont la commande `qcluster` (arrêt par Ctrl+C sous Windows) doit l'emporter.
+    'django_q',
     
     'corsheaders',
 ]

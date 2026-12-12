@@ -136,6 +136,8 @@ Pour les imports (dont l'import complet depuis l'application), l’OCR ou les pr
 python manage.py qcluster
 ```
 
+**Arrêt :** `Ctrl+C`. Les traitements en cours se terminent d’abord (un import complet peut prendre une demi-minute). Sous Windows, ceci vient de la commande du projet (`apps/core/management/commands/qcluster.py`) : celle de Django Q ne s’arrête pas avec `Ctrl+C`.
+
 Redis n’est pas nécessaire : Django Q2 utilise la base. Une clé OCR n’est pas requise pour démarrer le serveur.
 
 Ne publiez pas `.env`, les médias ni la base. Les réglages HTTP ci-dessus ne doivent pas être utilisés en production ; une vraie clé `DJANGO_SECRET_KEY` est obligatoire avec `DEBUG=False`.
