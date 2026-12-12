@@ -1,13 +1,15 @@
 from decimal import Decimal
 from django.urls import reverse
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 
 from apps.accounts.models import User
 from apps.catalogue.models import Product, Category, Supplier
-from .models import BonCommande, DonneeVente, ProduitDonneeVente, Remboursement
+from .models import BonCommande, ContenuDans, DonneeVente, ProduitDonneeVente, Remboursement
 
 
 # ─── Helpers ────────────────────────────────────────────────
@@ -447,3 +449,52 @@ class CommandeModelTests(TestCase):
     def test_donnee_vente_montant_calcul(self):
         dv = create_donnee_vente(self.user, prix=2000, qte=5)
         self.assertEqual(float(dv.montant_total), 10000.0)
+
+
+# ════════════════════════════════════════════════════════════
+#  NOMBRE DE REQUÊTES DES LISTES
+# ════════════════════════════════════════════════════════════
+
+class DocumentListQueryCountTests(TestCase):
+    """Le nombre de requêtes SQL ne doit pas croître avec le nombre de documents."""
+
+    def setUp(self):
+        self.user = create_user()
+        self.client = auth_client(self.user)
+        self.product = create_product()
+
+    def _sale(self):
+        sale = create_donnee_vente(self.user)
+        ProduitDonneeVente.objects.create(donnee_vente=sale, produit=self.product, quantite=2, prix_unitaire=1000)
+        return sale
+
+    def _purchase(self, number):
+        purchase = BonCommande.objects.create(utilisateur=self.user, numero_commande=f"BC-N{number}")
+        ContenuDans.objects.create(bon_commande=purchase, produit=self.product, quantite=3, prix_unitaire=500)
+        return purchase
+
+    def _queries(self, url_name):
+        with CaptureQueriesContext(connection) as captured:
+            response = self.client.get(reverse(url_name))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return len(captured), response.json()
+
+    def test_sale_list_queries_do_not_grow_with_sales(self):
+        self._sale()
+        one, _ = self._queries('donnee-vente-list')
+        for _ in range(4):
+            self._sale()
+        five, body = self._queries('donnee-vente-list')
+        self.assertEqual(five, one)
+        self.assertEqual(len(body), 5)
+        self.assertEqual(body[0]['lignes'][0]['produit_name'], self.product.name)
+
+    def test_purchase_list_queries_do_not_grow_with_orders(self):
+        self._purchase(1)
+        one, _ = self._queries('bon-commande-list')
+        for number in range(2, 6):
+            self._purchase(number)
+        five, body = self._queries('bon-commande-list')
+        self.assertEqual(five, one)
+        self.assertEqual(len(body), 5)
+        self.assertEqual(body[0]['lignes'][0]['produit_name'], self.product.name)

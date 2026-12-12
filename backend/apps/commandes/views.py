@@ -3,7 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from django.db.models import Sum, Count
+from django.db.models import Count, Prefetch, Sum
 from django.db import transaction
 from rest_framework import serializers
 from rest_framework.exceptions import PermissionDenied
@@ -22,6 +22,12 @@ from .serializers import (
 from .filters import BCfilter, ContenuDansFilter, DonneeVenteFilter, RemboursementFilter
 
 
+def with_lines(queryset, line_model):
+    """Charge les lignes et leurs produits en une requête, au lieu de plusieurs par document."""
+    lines = line_model.objects.select_related('produit', 'produit_dv')
+    return queryset.prefetch_related(Prefetch('lignes', queryset=lines))
+
+
 class BCViewSet(viewsets.ModelViewSet):
     queryset = BonCommande.objects.select_related('fournisseur', 'utilisateur').all()
     serializer_class = BonCommandeSerializer
@@ -30,7 +36,9 @@ class BCViewSet(viewsets.ModelViewSet):
     filterset_class = BCfilter
 
     def get_queryset(self):
-        return access.visible_purchases(self.request.user).select_related('fournisseur', 'utilisateur')
+        queryset = access.visible_purchases(self.request.user).select_related('fournisseur', 'utilisateur')
+        # Liste seulement : une écriture ne doit jamais relire des lignes mises en cache.
+        return with_lines(queryset, ContenuDans) if self.action == 'list' else queryset
 
     def perform_create(self, serializer):
         serializer.save(utilisateur=self.request.user)
@@ -56,7 +64,8 @@ class DonneeVenteViewSet(viewsets.ModelViewSet):
     filterset_class = DonneeVenteFilter
 
     def get_queryset(self):
-        return access.visible_sales(self.request.user).select_related('utilisateur').order_by('-date_vente')
+        queryset = access.visible_sales(self.request.user).select_related('utilisateur').order_by('-date_vente')
+        return with_lines(queryset, ProduitDonneeVente) if self.action == 'list' else queryset
 
     def perform_create(self, serializer):
         serializer.save(utilisateur=self.request.user)
