@@ -8,7 +8,6 @@ from rest_framework.authtoken.models import Token
 from apps.accounts.models import User
 from .models import PDFHistorique
 from .utils import StandardResponse
-from .middleware import RoleRequiredMiddleware
 from .serializers import DynamicModelSerializer
 
 
@@ -190,27 +189,6 @@ class DynamicModelSerializerTests(TestCase):
     def test_for_model_name(self):
         SerializerClass = DynamicModelSerializer.for_model(PDFHistorique)
         self.assertEqual(SerializerClass.__name__, 'PDFHistoriqueSerializer')
-
-
-# ════════════════════════════════════════════════════════════
-#  Middleware
-# ════════════════════════════════════════════════════════════
-
-class RoleRequiredMiddlewareTests(TestCase):
-
-    def test_middleware_passes_through(self):
-        """Le middleware laisse passer la requête sans modification."""
-        get_response = MagicMock(return_value="response")
-        middleware = RoleRequiredMiddleware(get_response)
-        request = MagicMock()
-        result = middleware(request)
-        get_response.assert_called_once_with(request)
-        self.assertEqual(result, "response")
-
-    def test_middleware_init(self):
-        get_response = MagicMock()
-        middleware = RoleRequiredMiddleware(get_response)
-        self.assertEqual(middleware.get_response, get_response)
 
 
 # ════════════════════════════════════════════════════════════
