@@ -3,7 +3,6 @@ import os
 import shutil
 import sqlite3
 import tempfile
-import unittest
 from datetime import datetime, timedelta
 from decimal import Decimal
 from io import StringIO
@@ -365,12 +364,8 @@ class CommandTests(EngineCase):
 
 
 class DecimalQuantityTests(EngineCase):
-    @unittest.expectedFailure
     def test_stock_emptied_by_tenths(self):
-        """Défaut antérieur à l'import : `apply_movement` compare des flottants SQLite (0,3 - 0,1 - 0,1 < 0,1).
-
-        L'import est alors refusé en entier. À retirer d'ici quand `stock.services` sera corrigé.
-        """
+        """SQLite calcule les décimaux en flottants : un stock vidé par dixièmes doit passer."""
         rows = workbook_rows()
         rows['Produits'][1].update(stock_initial=0.3, stock_final_attendu=0)
         for index in (2, 3, 4):

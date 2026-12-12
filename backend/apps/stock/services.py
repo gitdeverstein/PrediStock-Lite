@@ -2,9 +2,22 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 from django.db.models import F, Sum
+from django.db.models.functions import Round
 from rest_framework.exceptions import ValidationError
 
 from apps.catalogue.models import Product, ProduitDv
+
+#: Précision des quantités. SQLite calcule en flottants : sans arrondi, 0,3 - 0,1 - 0,1 vaut moins que 0,1.
+QUANTITY_PLACES = 3
+
+
+def _at_least(queryset, field, needed):
+    """Filtre `field >= needed` sur la valeur arrondie, y compris pour un stock déjà dérivé en base."""
+    return queryset.annotate(available=Round(field, QUANTITY_PLACES)).filter(available__gte=needed)
+
+
+def _shift(field, delta):
+    return {field: Round(F(field) + delta, QUANTITY_PLACES)}
 
 
 def apply_movement(movement):
@@ -47,17 +60,17 @@ def apply_movement(movement):
         if delta < 0:
             if not movement.produit_dv_id:
                 allocated = ProduitDv.objects.filter(product_id=movement.produit_id).aggregate(total=Sum('nombre'))['total'] or Decimal(0)
-                product = product.filter(current_stock__gte=allocated - delta)
+                product = _at_least(product, 'current_stock', allocated - delta)
             else:
-                product = product.filter(current_stock__gte=-delta)
-        if product.update(current_stock=F('current_stock') + delta) != 1:
+                product = _at_least(product, 'current_stock', -delta)
+        if product.update(**_shift('current_stock', delta)) != 1:
             raise ValidationError('Stock non alloué insuffisant.' if not movement.produit_dv_id and allocated > 0 else 'Stock produit insuffisant.')
 
     if movement.produit_dv_id:
         variant = ProduitDv.objects.filter(pk=movement.produit_dv_id)
         if delta < 0:
-            variant = variant.filter(nombre__gte=-delta)
-        if variant.update(nombre=F('nombre') + delta) != 1:
+            variant = _at_least(variant, 'nombre', -delta)
+        if variant.update(**_shift('nombre', delta)) != 1:
             raise ValidationError('Stock de la variante insuffisant.')
 
 
