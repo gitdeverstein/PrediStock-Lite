@@ -1228,7 +1228,7 @@
         "active": "Active",
         "vision": {
           "yes": "Reads images (usable for OCR)",
-          "no": "Text only",
+          "no": "Does not read images",
           "unknown": "Image reading not confirmed: not used for OCR"
         },
         "single": "Only one model is available for this key. It is assigned automatically to the features it supports and cannot be changed.",
@@ -1244,7 +1244,10 @@
         "badge": {
           "ocr": "OCR",
           "chat": "Chat"
-        }
+        },
+        "singleUntested": "This model's image reading is not confirmed: OCR does not use it. Test it to assign it to OCR too.",
+        "singleTestYes": "Test passed: this model reads images, it is now assigned to OCR and to the chat.",
+        "singleTestNo": "Test failed: this model does not read images. It stays assigned to the chat only."
       },
       "chat": {
         "switchLabel": "Use the AI in the chat",
@@ -1385,7 +1388,8 @@
           "suggestions": "For OCR, choose a compatible model:",
           "useForOcr": "Use {{model}} for OCR instead",
           "noSuggestion": "No model in this list reads images. For OCR, choose another provider or change the key.",
-          "dismiss": "Close the alert"
+          "dismiss": "Close the alert",
+          "limit": "OCR compatibility comes from the provider, from our list or from a test on one image: it is not guaranteed for every document."
         }
       }
     }

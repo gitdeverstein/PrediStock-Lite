@@ -18,16 +18,19 @@ import {
 export function LlmModelCard({ state }: { state: LlmConfigState }) {
   const { t } = useTranslation()
   const id = useId()
-  const { assign, refresh, setChat } = useLlmMutations()
+  const { assign, refresh, setChat, probe } = useLlmMutations()
   const [target, setTarget] = useState<string | null>(null)
   const [opener, setOpener] = useState<HTMLElement | null>(null)
   const [notice, setNotice] = useState<AssignmentNotice | null>(null)
   const [errorCode, setErrorCode] = useState<string | null>(null)
   const [askPrivacy, setAskPrivacy] = useState(false)
+  const [singleProbe, setSingleProbe] = useState<"yes" | "no" | null>(null)
 
   const provider = state.providerLabel ?? ""
   const chatModel = state.assignments.chat?.model ?? null
-  const busy = refresh.isPending || assign.isPending
+  const busy = refresh.isPending || assign.isPending || probe.isPending
+  // Modèle unique : sa ligne est verrouillée, le test se lance donc d'ici plutôt que depuis la boîte d'affectation.
+  const untested = state.singleModel && state.models[0]?.visionState === "unknown" ? state.models[0] : null
 
   const assigned = (result: LlmAssignmentResult | null) => {
     if (!result) return
@@ -42,6 +45,14 @@ export function LlmModelCard({ state }: { state: LlmConfigState }) {
     setErrorCode(null)
     refresh.mutate(undefined, {
       onSuccess: () => toast.success(t("settingsPage.ai.model.refreshed")),
+      onError: error => setErrorCode(llmErrorCode(error)),
+    })
+  }
+
+  const testSingle = (model: string) => {
+    setErrorCode(null)
+    probe.mutate(model, {
+      onSuccess: outcome => setSingleProbe(outcome.probe?.state ?? null),
       onError: error => setErrorCode(llmErrorCode(error)),
     })
   }
@@ -104,6 +115,19 @@ export function LlmModelCard({ state }: { state: LlmConfigState }) {
           </ul>
         </div>
         {state.singleModel && <p id={`${id}-single`} className="text-sm text-muted-foreground">{t("settingsPage.ai.model.single")}</p>}
+        {untested && (
+          <div className="space-y-2 rounded-md border border-(--md-primary) p-3 text-sm">
+            <p>{t("settingsPage.ai.model.singleUntested")}</p>
+            <Button type="button" variant="outlined" size="sm" onClick={() => testSingle(untested.id)} disabled={busy}>
+              {probe.isPending && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+              {probe.isPending ? t("settingsPage.ai.assign.testing") : t("settingsPage.ai.assign.test")}
+            </Button>
+            <p className="text-xs text-muted-foreground">{t("settingsPage.ai.assign.testHint")}</p>
+          </div>
+        )}
+        <div role="status">
+          {singleProbe && state.singleModel && <p className="rounded-md border border-border p-3 text-sm">{t(singleProbe === "yes" ? "settingsPage.ai.model.singleTestYes" : "settingsPage.ai.model.singleTestNo")}</p>}
+        </div>
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="text" onClick={reload} disabled={busy}>
             {refresh.isPending ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}

@@ -21,9 +21,9 @@ const FULL = {
   provider: "gemini", provider_label: "Google Gemini", key_hint: "…6789",
   assignments: { chat: { model: "gemini-a", at: "2026-12-12T10:00:00+00:00" }, ocr: null }, lost_features: [], ocr_forced_by_env: false,
   models: [
-    { id: "gemini-a", label: "A", vision: true, vision_state: "yes", vision_source: "table" },
-    { id: "gemini-b", label: "B", vision: null, vision_state: "unknown", vision_source: null },
-    { id: "gemini-c", label: "C", vision: false, vision_state: "no", vision_source: "api" },
+    { id: "gemini-a", label: "A", vision: { state: "yes", source: "table" } },
+    { id: "gemini-b", label: "B", vision: { state: "unknown", source: null } },
+    { id: "gemini-c", label: "C", vision: { state: "no", source: "api" } },
   ],
   detected_at: "2026-12-12T10:00:00+00:00", single_model: false,
   chat_enabled: true, chat_active: true, privacy_accepted_at: "2026-12-12T10:00:00+00:00",

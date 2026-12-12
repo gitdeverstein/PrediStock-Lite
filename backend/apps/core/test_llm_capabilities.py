@@ -201,9 +201,8 @@ class ProbeVisionTests(TestCase):
         self.run_probe(anthropic_ok(self.CODE))
         state = service.public_state()
         by_id = {m['id']: m for m in state['models']}
-        self.assertEqual((by_id['weird-a']['vision'], by_id['weird-a']['vision_state'], by_id['weird-a']['vision_source']),
-                         (True, 'yes', 'probe'))
-        self.assertEqual((by_id['weird-b']['vision'], by_id['weird-b']['vision_state'], by_id['weird-b']['vision_source']),
-                         (None, 'unknown', None))
-        self.assertEqual(by_id['claude-old']['vision_state'], 'yes')  # table : claude-*
+        self.assertEqual(by_id['weird-a']['vision'], {'state': 'yes', 'source': 'probe'})
+        self.assertEqual(by_id['weird-b']['vision'], {'state': 'unknown', 'source': None})
+        self.assertEqual(by_id['claude-old']['vision']['state'], 'yes')  # table : claude-*
+        self.assertEqual(set(by_id['weird-a']), {'id', 'label', 'vision'})  # pas de champ brut en doublon
         self.assertNotIn('encrypted_key', str(state))

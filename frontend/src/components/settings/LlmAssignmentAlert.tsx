@@ -31,6 +31,7 @@ export function LlmAssignmentAlert({ notice, models, busy, onUseForOcr, onDismis
           <p>{t(`settingsPage.ai.assign.result.${key}`, { model })}</p>
           {notice.replaced && <p>{t("settingsPage.ai.assign.result.replaced", { model: modelLabel(models, notice.replaced) })}</p>}
           <p className="text-muted-foreground">{t("settingsPage.ai.assign.result.chatNote")}</p>
+          <p className="text-muted-foreground">{t("settingsPage.ai.assign.result.limit")}</p>
         </AlertDescription>
         {notice.suggestions.length > 0 ? (
           <div className="space-y-2">

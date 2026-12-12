@@ -75,9 +75,7 @@ const flag = (value: unknown): boolean => value === true
 const isFeature = (value: unknown): value is LlmFeature => value === "ocr" || value === "chat"
 const list = (value: unknown): Dict[] => (Array.isArray(value) ? value.filter((item): item is Dict => !!item && typeof item === "object") : [])
 
-const visionState = (item: Dict): VisionState =>
-  item.vision_state === "yes" || item.vision_state === "no" || item.vision_state === "unknown" ? item.vision_state
-    : item.vision === true ? "yes" : item.vision === false ? "no" : "unknown"
+const visionState = (value: unknown): VisionState => (value === "yes" || value === "no" ? value : "unknown")
 const visionSource = (value: unknown): VisionSource | null => (value === "api" || value === "probe" || value === "table" ? value : null)
 
 const parseAssignment = (value: unknown): LlmAssignment | null => {
@@ -106,7 +104,7 @@ export function parseLlmConfig(raw: unknown): LlmConfigState {
     ocrForcedByEnv: flag(data.ocr_forced_by_env),
     models: list(data.models).map(item => ({
       id: text(item.id), label: text(item.label, text(item.id)),
-      visionState: visionState(item), visionSource: visionSource(item.vision_source),
+      visionState: visionState(dict(item.vision).state), visionSource: visionSource(dict(item.vision).source),
     })).filter(item => item.id),
     detectedAt: nullableText(data.detected_at),
     singleModel: flag(data.single_model),

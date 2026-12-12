@@ -1228,7 +1228,7 @@
         "active": "Actif",
         "vision": {
           "yes": "Lit les images (utilisable pour l'OCR)",
-          "no": "Texte seulement",
+          "no": "Ne lit pas les images",
           "unknown": "Lecture d'images non confirmée : non utilisé pour l'OCR"
         },
         "single": "Un seul modèle disponible pour cette clé. Il est affecté d'office aux usages qu'il supporte et ne peut pas être changé.",
@@ -1244,7 +1244,10 @@
         "badge": {
           "ocr": "OCR",
           "chat": "Chat"
-        }
+        },
+        "singleUntested": "La lecture d'images de ce modèle n'est pas confirmée : l'OCR ne l'utilise pas. Testez-la pour l'affecter aussi à l'OCR.",
+        "singleTestYes": "Test réussi : ce modèle lit les images, il est maintenant affecté à l'OCR et au chat.",
+        "singleTestNo": "Test échoué : ce modèle ne lit pas les images. Il reste affecté au chat seulement."
       },
       "chat": {
         "switchLabel": "Utiliser l'IA dans le chat",
@@ -1385,7 +1388,8 @@
           "suggestions": "Pour l'OCR, choisissez un modèle compatible :",
           "useForOcr": "Utiliser plutôt {{model}} pour l'OCR",
           "noSuggestion": "Aucun modèle de cette liste ne lit les images. Pour l'OCR, choisissez un autre fournisseur ou changez de clé.",
-          "dismiss": "Fermer l'alerte"
+          "dismiss": "Fermer l'alerte",
+          "limit": "La compatibilité OCR vient du fournisseur, de notre liste ou d'un test sur une image : elle n'est pas garantie sur tous les documents."
         }
       }
     }

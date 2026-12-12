@@ -150,6 +150,28 @@ class AssignmentTests(TestCase):
         configure(models=[WEIRD])
         self.assertEqual(list(self.models()), ['chat'])
 
+    def probe(self, model_id, answer):
+        with patch('apps.core.llm.probe.make_probe_image', return_value=(b'PNG', '482915')), \
+                patch('requests.post', return_value=anthropic_ok(answer)):
+            return service.probe_vision(model_id, self.admin)
+
+    def test_a_single_unknown_model_gets_the_ocr_once_the_test_succeeds(self):
+        configure(models=[WEIRD])
+        self.probe('weird-a', '482915')
+        self.assertEqual({k: v['model'] for k, v in self.models().items()}, {'chat': 'weird-a', 'ocr': 'weird-a'})
+
+    def test_a_single_unknown_model_that_fails_the_test_stays_on_the_chat(self):
+        configure(models=[WEIRD])
+        self.probe('weird-a', 'aucune idée')
+        self.assertEqual(list(self.models()), ['chat'])
+
+    def test_a_failed_test_removes_the_ocr_from_the_tested_model(self):
+        configure(models=[{'id': 'claude-old'}, TEXT])  # lit les images d'après la table, que le test dément
+        self.assign('claude-old', 'ocr')
+        self.probe('claude-old', 'aucune idée')
+        self.assertNotIn('ocr', self.models())
+        self.assertEqual(LLMConfig.load().lost_features, ['ocr'])
+
     # ── actualisation ──
     def refresh(self, *items):
         with patch('requests.get', return_value=listing(*items)):
@@ -294,7 +316,7 @@ class AssignmentApiTests(TestCase):
         data = response.data['data']
         self.assertEqual((response.status_code, data['probe']['state'], data['probe']['detail']), (200, 'yes', 'read'))
         by_id = {m['id']: m for m in data['models']}
-        self.assertEqual((by_id['weird-a']['vision_state'], by_id['weird-a']['vision_source']), ('yes', 'probe'))
+        self.assertEqual(by_id['weird-a']['vision'], {'state': 'yes', 'source': 'probe'})
         self.assertNotIn(KEY, str(response.data))
 
     def test_probe_route_errors(self):

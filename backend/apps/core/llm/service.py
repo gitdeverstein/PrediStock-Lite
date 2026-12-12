@@ -253,10 +253,8 @@ def _ocr_forced_by_env():
 
 
 def _public_model(config, model):
-    vision = vision_of(config, model)
-    # `vision` reste un booléen ou None pour l'interface existante ; `vision_state` et `vision_source` disent d'où il vient.
-    return {**model, 'vision': {'yes': True, 'no': False}.get(vision['state']), 'vision_state': vision['state'],
-            'vision_source': vision['source']}
+    # Ce qui est exposé est la décision `{state, source}`, pas les champs bruts enregistrés à la détection.
+    return {'id': model['id'], 'label': model.get('label', model['id']), 'vision': vision_of(config, model)}
 
 
 def get_active_config():
@@ -363,6 +361,21 @@ PROBE_MAX_TOKENS = 256
 PROBE_TIMEOUT = 30.0
 
 
+def _apply_probe_to_ocr(config, model_id, state, user):
+    """Effet d'un test sur l'affectation OCR : un modèle unique reconnu comme lisant les images est affecté d'office
+    (son sélecteur est verrouillé, rien d'autre ne pourrait le faire) ; un modèle OCR démenti perd son usage."""
+    assignments = dict(config.assignments or {})
+    lost = set(config.lost_features or [])
+    if state == capabilities.YES and len(config.detected_models) == 1:
+        assignments['ocr'] = _assignment(model_id, user)
+        lost.discard('ocr')
+    elif state == capabilities.NO and assignments.get('ocr', {}).get('model') == model_id:
+        del assignments['ocr']
+        lost.add('ocr')
+    config.assignments = assignments
+    config.lost_features = [feature for feature in FEATURES if feature in lost]
+
+
 def probe_vision(model_id, user):
     """Test de lecture d'image d'un modèle détecté, déclenché par l'administrateur (consomme quelques tokens, comptés
     sous la fonction `probe`). Résultat conclusif mémorisé : `yes` (le code a été relu) ou `no` (mauvaise réponse, ou
@@ -387,6 +400,7 @@ def probe_vision(model_id, user):
     state = capabilities.YES if detail == 'read' else capabilities.NO
     config.vision_probes = {**(config.vision_probes or {}),
                             model_id: {'state': state, 'at': timezone.now().isoformat(), 'detail': detail}}
+    _apply_probe_to_ocr(config, model_id, state, user)
     config.updated_by = user
     config.save()
     _audit(f'probe_vision_{state}', user, config.provider)
