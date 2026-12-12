@@ -1,12 +1,15 @@
+import re
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 import numpy as np
 import pandas as pd
+from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command, CommandError
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework.authtoken.models import Token
@@ -281,3 +284,21 @@ class ArchitectureTests(TestCase):
         self.assertEqual(Modele.objects.count(), 4)
         self.assertTrue(all(np.isfinite(value) for value in Modele.objects.values_list('rmse', flat=True)))
         self.assertEqual(Prediction.objects.count(), 3)
+
+
+class AuditLogTests(SimpleTestCase):
+    """Un journal d'audit sans gestionnaire perd ses lignes INFO sans aucun message."""
+
+    def test_every_audit_logger_is_written_to_a_file(self):
+        apps_dir = Path(__file__).resolve().parent.parent
+        names = set()
+        for path in apps_dir.rglob('*.py'):
+            names.update(re.findall(r"getLogger\('(predistock\.[\w.]*audit)'\)", path.read_text(encoding='utf-8')))
+        self.assertGreaterEqual(len(names), 2)
+        config = settings.FILE_LOGGING
+        for name in sorted(names):
+            with self.subTest(name):
+                logger = config['loggers'][name]
+                self.assertEqual(logger['level'], 'INFO')
+                for handler in logger['handlers']:
+                    self.assertIn('filename', config['handlers'][handler])

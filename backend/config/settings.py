@@ -365,30 +365,37 @@ Q_CLUSTER = {
     'label': 'Django Q',
 }
 
-# Questions que le chat local n'a pas comprises (anonymes : langue, issue de l'IA, 200 premiers caractères).
-# Ce journal sert à enrichir le vocabulaire du moteur (apps/forecasting/assistant). Pas écrit pendant les tests.
+# ─── Journaux écrits dans des fichiers (backend/logs) ──────
+# chat-inconnu : questions que le chat local n'a pas comprises (anonymes : langue, issue de l'IA, 200 premiers
+# caractères), pour enrichir son vocabulaire. audit-ia et audit-import : actions d'administration.
+# Tout journal d'audit doit figurer ici, sinon ses lignes INFO sont perdues (test_architecture.AuditLogTests).
+def _file_handler(name, backups):
+    return {
+        'class': 'logging.handlers.RotatingFileHandler', 'filename': str(BASE_DIR / 'logs' / name),
+        'maxBytes': 1_000_000, 'backupCount': backups, 'encoding': 'utf-8', 'delay': True, 'formatter': 'plain',
+    }
+
+
+def _to_file(handler):
+    return {'handlers': [handler], 'level': 'INFO', 'propagate': False}
+
+
+FILE_LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'plain': {'format': '%(asctime)s %(message)s'}},
+    'handlers': {
+        'chat_unknown': _file_handler('chat-inconnu.log', 3),
+        'llm_audit': _file_handler('audit-ia.log', 5),
+        'import_audit': _file_handler('audit-import.log', 5),
+    },
+    'loggers': {
+        'predistock.chat.unknown': _to_file('chat_unknown'),
+        'predistock.llm.audit': _to_file('llm_audit'),
+        'predistock.dataimport.audit': _to_file('import_audit'),
+    },
+}
+# Pas écrits pendant les tests.
 if 'test' not in os.sys.argv[1:2]:
     (BASE_DIR / 'logs').mkdir(exist_ok=True)
-    LOGGING = {
-        'version': 1,
-        'disable_existing_loggers': False,
-        'formatters': {'plain': {'format': '%(asctime)s %(message)s'}},
-        'handlers': {
-            'chat_unknown': {
-                'class': 'logging.handlers.RotatingFileHandler',
-                'filename': str(BASE_DIR / 'logs' / 'chat-inconnu.log'),
-                'maxBytes': 1_000_000, 'backupCount': 3, 'encoding': 'utf-8', 'delay': True,
-                'formatter': 'plain',
-            },
-            'import_audit': {
-                'class': 'logging.handlers.RotatingFileHandler',
-                'filename': str(BASE_DIR / 'logs' / 'audit-import.log'),
-                'maxBytes': 1_000_000, 'backupCount': 5, 'encoding': 'utf-8', 'delay': True,
-                'formatter': 'plain',
-            },
-        },
-        'loggers': {
-            'predistock.chat.unknown': {'handlers': ['chat_unknown'], 'level': 'INFO', 'propagate': False},
-            'predistock.dataimport.audit': {'handlers': ['import_audit'], 'level': 'INFO', 'propagate': False},
-        },
-    }
+    LOGGING = FILE_LOGGING
