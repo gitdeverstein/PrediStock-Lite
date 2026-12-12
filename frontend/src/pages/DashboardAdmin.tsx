@@ -9,6 +9,7 @@ import { SearchBar } from "@/components/ui/search-bar";
 import { OperationsHeading, OperationsMetric, PageControls } from "@/components/operations/OperationsUI";
 import { formatDateTime } from "@/components/achat-vente/format";
 import { exportToCSV } from "@/utils/csvUtils";
+import { reportFilename } from "@/lib/filenames"
 
 const PAGE_SIZE = 25;
 const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground whitespace-nowrap";
@@ -35,8 +36,6 @@ function formatExportDate(dateString: string): string {
 /** Télécharge les activités données en CSV (séparateur « ; », colonnes Date, Action, Détails, Auteur). */
 function exportActivities(items: ActivityItem[], scope: 'journal' | 'selection', t: TFunction) {
   if (items.length === 0) return;
-  const now = new Date();
-  const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}`;
   const rows = items.map(item => ({
     date: formatExportDate(item.date),
     action: item.action,
@@ -45,7 +44,7 @@ function exportActivities(items: ActivityItem[], scope: 'journal' | 'selection',
   }));
   exportToCSV(
     rows,
-    `${scope === 'journal' ? 'journal_activites' : 'activites_filtrees'}_${stamp}.csv`,
+    reportFilename(t(scope === 'journal' ? 'fileNames.activityJournal' : 'fileNames.filteredActivities'), 'csv'),
     [t("activityPage.csv.date"), t("activityPage.csv.action"), t("activityPage.csv.details"), t("activityPage.csv.author")],
     ['date', 'action', 'details', 'utilisateur'],
   );

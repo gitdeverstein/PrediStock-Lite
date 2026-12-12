@@ -5,7 +5,6 @@ exposées sous le préfixe `api/catalogue/` (voir `catalogue_urls.py`).
 """
 import logging
 import os
-from datetime import date
 
 from django.conf import settings
 from django.db import transaction
@@ -16,6 +15,7 @@ from rest_framework.permissions import IsAuthenticated
 
 from apps.catalogue.models import Product, ProduitDv
 from apps.catalogue.serializers import ProduitDvSerializer
+from apps.core.filenames import report_filename, stored_path, user_day
 from apps.core.models import SystemSettings
 from apps.core.pdf import build_advanced_pdf
 from apps.core.utils import StandardResponse
@@ -107,12 +107,16 @@ class ProduitDvViewSet(GenericCRUDViewSet):
             "colWidths": [2*inch, inch, inch, 2*inch, 1.5*inch],
         }
         buffer = build_advanced_pdf(data=data, infos={**infos, **SystemSettings.pdf_branding()})
-        filename = f"Rapport_{titre_type}_{date.today()}.pdf"
-        filepath = os.path.join(settings.MEDIA_ROOT, 'rapports', filename)
+        # Titre et date de l'écran passent par l'URL : le corps de la requête reste celui du mouvement.
+        titre_defaut = "Bon de sortie de stock" if type_mouvement == "OUT" else "Bon d'entrée de stock"
+        filename = report_filename(
+            request.GET.get('titre') or titre_defaut, 'pdf', user_day(request.GET.get('date')))
+        stored = stored_path(filename)
+        filepath = os.path.join(settings.MEDIA_ROOT, 'rapports', stored)
         os.makedirs(os.path.dirname(filepath), exist_ok=True)
         with open(filepath, 'wb') as f:
             f.write(buffer.read())
-        file_url = request.build_absolute_uri(f"{settings.MEDIA_URL}rapports/{filename}")
+        file_url = request.build_absolute_uri(f"{settings.MEDIA_URL}rapports/{stored}")
         return StandardResponse.render(
             data={"url": file_url, "filename": filename},
             message="Opération enregistrée avec succès.",

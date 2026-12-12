@@ -1,5 +1,4 @@
 import os
-from datetime import date
 
 from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
@@ -11,6 +10,7 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 
+from apps.core.filenames import report_filename, stored_path, user_day
 from apps.core.models import PDFHistorique, GeneratedReport, SystemSettings
 from apps.core.pdf import build_advanced_pdf
 from apps.core.utils import StandardResponse
@@ -69,12 +69,9 @@ class PDFGeneratorViewSet(viewsets.ViewSet):
             "colWidths": [1.8*inch, 0.8*inch, 0.9*inch, 0.5*inch, 1.5*inch, inch],
         }
         buffer = build_advanced_pdf(data, {**infos, **SystemSettings.pdf_branding()}, style_index=1)
-        PDFHistorique.objects.create(
-            utilisateur=request.user,
-            titre=f"mouvements_{date.today()}.pdf"
-        )
-        return FileResponse(buffer, as_attachment=True,
-                            filename=f"mouvements_{date.today()}.pdf")
+        filename = report_filename(infos['titre'], 'pdf', user_day(request.data.get('date')))
+        PDFHistorique.objects.create(utilisateur=request.user, titre=filename)
+        return FileResponse(buffer, as_attachment=True, filename=filename)
 
     @action(detail=False, methods=['post'])
     def dynamic(self, request):
@@ -191,6 +188,12 @@ class PDFGeneratorViewSet(viewsets.ViewSet):
             }
 
         export_format = request.data.get('format', 'pdf').lower()
+        # Le titre affiché à l'écran nomme le fichier ; le contenu du rapport garde le titre du serveur.
+        filename = report_filename(
+            request.data.get('titre') or infos['titre'],
+            'csv' if export_format == 'csv' else 'pdf',
+            user_day(request.data.get('date')),
+        )
 
         report_instance = None
         try:
@@ -218,17 +221,17 @@ class PDFGeneratorViewSet(viewsets.ViewSet):
 
             content = csv_buffer.getvalue().encode('utf-8-sig')
             if report_instance:
-                report_instance.file.save(f"{table_type or 'rapport'}_{date.today()}.csv", ContentFile(content), save=True)
+                report_instance.file.save(stored_path(filename), ContentFile(content), save=True)
 
             response = HttpResponse(content, content_type='text/csv; charset=utf-8-sig')
-            response['Content-Disposition'] = f'attachment; filename="{table_type or "rapport"}.csv"'
+            response['Content-Disposition'] = f'attachment; filename="{filename}"'
             return response
 
         buffer = build_advanced_pdf(data, {**infos, **SystemSettings.pdf_branding()}, style_index=1)
         if report_instance:
-            report_instance.file.save(f"rapport_{date.today()}.pdf", ContentFile(buffer.getvalue()), save=True)
+            report_instance.file.save(stored_path(filename), ContentFile(buffer.getvalue()), save=True)
 
-        return FileResponse(buffer, as_attachment=True, filename="rapport.pdf")
+        return FileResponse(buffer, as_attachment=True, filename=filename)
 
     @action(detail=False, methods=['post'], url_path='upload-pdf')
     def upload_pdf(self, request):

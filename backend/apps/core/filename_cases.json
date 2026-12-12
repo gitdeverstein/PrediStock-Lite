@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-12",
+  "cases": [
+    ["Entrées de stock", "pdf", "entrees_de_stock_12_12_2026.pdf"],
+    ["Entrées de stock", "csv", "entrees_de_stock_12_12_2026.csv"],
+    ["Stock entries", "pdf", "stock_entries_12_12_2026.pdf"],
+    ["Bon d'entrée de stock", "pdf", "bon_d_entree_de_stock_12_12_2026.pdf"],
+    ["Liste_mouvements.pdf", "csv", "liste_mouvements_12_12_2026.csv"],
+    ["  Éléments   ignorés !! ", "csv", "elements_ignores_12_12_2026.csv"],
+    ["Œufs & cætera", "csv", "oeufs_caetera_12_12_2026.csv"],
+    ["../../etc/passwd", "pdf", "etc_passwd_12_12_2026.pdf"],
+    ["a\\b/c", "pdf", "a_b_c_12_12_2026.pdf"],
+    ["x\"; filename=evil.exe\r\nSet-Cookie: a=1", "pdf", "x_filename_evil_exe_set_cookie_a_1_12_12_2026.pdf"],
+    ["", "pdf", "rapport_12_12_2026.pdf"],
+    ["///...", "csv", "rapport_12_12_2026.csv"],
+    ["报告", "pdf", "rapport_12_12_2026.pdf"],
+    ["Inventaire - Comptage annuel du dépôt principal et de la réserve nord", "pdf", "inventaire_comptage_annuel_du_depot_principal_et_12_12_2026.pdf"]
+  ]
+}

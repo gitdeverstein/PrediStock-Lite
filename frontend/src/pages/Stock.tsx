@@ -29,6 +29,7 @@ import { exportToCSV } from "@/utils/csvUtils"
 import { toast } from "@/hooks/use-toast"
 import { Category, StockMouvement, PDV, StockTrendPoint } from "@/types/types"
 import { formatAmount, formatDateWith, formatNumber } from "@/components/achat-vente/format"
+import { reportFilename } from "@/lib/filenames"
 
 
 type Movement = StockMouvement & {
@@ -275,8 +276,7 @@ export default function Stock() {
         date: formatCustomDate(row.createdAt ?? ""),
         variantes: row.variants.join(", ") || "—"
       }))
-      const now = new Date()
-      const filename = `products_stock_${String(now.getDate()).padStart(2,'0')}${String(now.getMonth()+1).padStart(2,'0')}${now.getFullYear()}.csv`
+      const filename = reportFilename(t("fileNames.productsWithMovements"), "csv")
       exportToCSV(dataToExport, filename, headers, ["designation", "quantite", "date", "variantes"])
     } catch (error) {
       toast({ variant: "destructive", title: t("stock.toasts.exportErrorTitle"), description: t("stock.toasts.exportError") })
@@ -302,8 +302,7 @@ export default function Stock() {
           auteur: author
         }
       })
-      const now = new Date()
-      const filename = `mouvement_stock_${String(now.getDate()).padStart(2,'0')}${String(now.getMonth()+1).padStart(2,'0')}${now.getFullYear()}.csv`
+      const filename = reportFilename(t("fileNames.movementHistory"), "csv")
       exportToCSV(dataToExport, filename, headers, ["date", "produit", "type", "quantite", "reference", "raison", "auteur"], ';')
     } catch (error) {
       toast({ variant: "destructive", title: t("stock.toasts.exportErrorTitle"), description: t("stock.toasts.exportError") })

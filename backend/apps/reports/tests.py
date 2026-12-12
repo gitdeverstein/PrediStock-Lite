@@ -79,7 +79,7 @@ class SharedPdfBuilderTests(TestCase):
                                    referrence='REF', utilisateur=user)
         response = ProduitDvViewSet()._generer_pdf_mouvement([movement], 'OUT', request)
         self.assertEqual(response.status_code, 200)
-        self.assertTrue(response.data['data']['filename'].startswith('Rapport_sorties_'))
+        self.assertTrue(response.data['data']['filename'].startswith('bon_de_sortie_de_stock_'))
 
 class PdfBrandingTests(TestCase):
     """Le nom de l'entreprise et le nom du système (Paramètres) figurent sur les rapports PDF."""

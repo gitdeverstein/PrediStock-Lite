@@ -17,6 +17,7 @@ import { useFormDraft } from "@/hooks/useFormDraft";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { DraftNotice } from "@/components/DraftNotice";
 import { isArrayOf, isNumber, isRecord } from "@/lib/draft-guards";
+import { isoDay } from "@/lib/filenames"
 
 interface ProduitInserer {
   id_produit: number;
@@ -131,7 +132,9 @@ const ProductManagerEntree = () => {
         })),
       };
 
-      const res = await API.post("catalogue/produits-dv/entree/", liste_inserer);
+      // Le titre et la date de l'écran nomment le bon enregistré par le serveur.
+      const nom = new URLSearchParams({ titre: t("fileNames.entryVoucher"), date: isoDay() });
+      const res = await API.post(`catalogue/produits-dv/entree/?${nom}`, liste_inserer);
       const { url, filename } = res.data;
       await downloadFromUrl(url, filename);
 

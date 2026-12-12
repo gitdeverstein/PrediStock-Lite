@@ -33,6 +33,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Label } from "@/components/ui/label"
 import { formatNumber } from "@/components/achat-vente/format"
 import { getStockStatus } from "@/lib/stock-status"
+import { isoDay, reportFilename } from "@/lib/filenames"
 
 type Product = {
   id: number
@@ -311,12 +312,10 @@ export default function Products() {
     setIsDownloadingPdf(true)
     try {
       const details = { table: "Inventaire", year: "2025", month: "", day: "", specific: historiqueId,
-        titre: `Inventaire - ${description || 'Historique ' + historiqueId} - ${Date.now()}.pdf` }
+        titre: `${t("products.inventory.current")} - ${description || historiqueId}`, date: isoDay() }
       const res = (await API.post("core/pdf/dynamic/", details, { responseType: 'blob' })) as unknown as AxiosResponseWithBlob
-      const parsed = await parseAxiosBlobResponse(res, details.titre)
-      // The backend always names the file "rapport.pdf": name it after the inventory instead.
-      const fileName = `${t("products.inventory.current")} - ${description || historiqueId} - ${new Date().toLocaleDateString("sv-SE")}.pdf`.replace(/[\\/:*?"<>|]+/g, "-")
-      if (parsed.files?.length) downloadAll(parsed.files.map(file => ({ ...file, filename: fileName })))
+      const parsed = await parseAxiosBlobResponse(res, reportFilename(details.titre, "pdf"))
+      if (parsed.files?.length) downloadAll(parsed.files)
       toast({ title: t("products.toasts.successTitle"), description: t("products.toasts.pdfDownloaded") })
     } catch { toast({ title: t("products.toasts.errorTitle"), description: t("products.toasts.pdfFailed"), variant: "destructive" }) }
     finally { setIsDownloadingPdf(false) }
@@ -449,8 +448,7 @@ export default function Products() {
       })
       const csv = [headers.join(";"), ...rows.map((r: (string | number)[]) => r.join(";"))].join("\n")
       const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' })
-      const now = new Date()
-      const filename = `products_${String(now.getDate()).padStart(2,'0')}${String(now.getMonth()+1).padStart(2,'0')}${now.getFullYear()}.csv`
+      const filename = reportFilename(t("fileNames.productExport"), "csv")
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a'); a.href = url; a.setAttribute('download', filename)
       document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url)

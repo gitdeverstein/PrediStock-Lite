@@ -17,6 +17,7 @@ import { useFormDraft } from "@/hooks/useFormDraft";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { DraftNotice } from "@/components/DraftNotice";
 import { isArrayOf, isNumber, isRecord } from "@/lib/draft-guards";
+import { isoDay } from "@/lib/filenames"
 
 interface StockExitItem {
   id_produit: number;
@@ -189,7 +190,9 @@ const ProductManagerSortie = () => {
     };
 
     try {
-      const res = await API.post("catalogue/produits-dv/sortie/", payload);
+      // Le titre et la date de l'écran nomment le bon enregistré par le serveur.
+      const nom = new URLSearchParams({ titre: t("fileNames.exitVoucher"), date: isoDay() });
+      const res = await API.post(`catalogue/produits-dv/sortie/?${nom}`, payload);
       const { url, filename } = res.data;
       await downloadFromUrl(url, filename);
 

@@ -12,6 +12,8 @@ import { formatDateTime } from "@/components/achat-vente/format"
 import recommendationService from "@/services/recommendationService"
 import { toast } from "@/hooks/use-toast"
 import { Product } from "@/types/types"
+import { reportFilename } from "@/lib/filenames"
+import { fetchAllPages } from "@/lib/pagination"
 
 const TH = "h-10 px-3 text-left align-middle text-xs font-medium text-muted-foreground whitespace-nowrap"
 const TD = "px-3 py-3 align-middle"
@@ -134,8 +136,6 @@ export default function GestionDonnees() {
     }
   }
 
-  const stamp = () => new Date().toLocaleDateString("fr-FR").replace(/\//g, "-")
-
   const handleExportDataSources = () => {
     const exportData = dataSources.map(source => ({
       [t("dataPage.csv.id")]: source.id,
@@ -146,34 +146,25 @@ export default function GestionDonnees() {
       [t("dataPage.csv.size")]: formatSize(source.file_size, "kilobyte"),
       [t("dataPage.csv.date")]: new Date(source.uploaded_at).toLocaleString(locale)
     }))
-    exportToCSV(exportData, `export_sources_donnees_${stamp()}.csv`)
+    exportToCSV(exportData, reportFilename(t("fileNames.importList"), "csv"))
   }
 
   const handleExportInventory = async () => {
     try {
-      const response = await apiFetch(`${API_ORIGIN}/api/catalogue/products/`, {
-        headers: {
-          "Authorization": `Bearer ${localStorage.getItem("token")}`
-        }
-      })
-      if (response.ok) {
-        const data = await response.json()
-        const items = data.data ?? data.results ?? data ?? []
-        const exportData = items.map((p: Product) => ({
-          [t("dataPage.csv.name")]: p.name,
-          [t("dataPage.csv.sku")]: p.sku,
-          [t("dataPage.csv.price")]: p.price,
-          [t("dataPage.csv.stock")]: p.current_stock,
-          [t("dataPage.csv.threshold")]: p.stock_threshold,
-          [t("dataPage.csv.status")]: p.is_active ? t("dataPage.csv.active") : t("dataPage.csv.inactive")
-        }))
-        exportToCSV(exportData, `inventaire_export_${stamp()}.csv`)
-      } else {
-        fail(t("dataPage.errors.inventory"))
-      }
+      // La liste des produits est paginée : toutes les pages, ou aucun fichier.
+      const items = await fetchAllPages<Product>("catalogue/products/?page_size=100")
+      const exportData = items.map(p => ({
+        [t("dataPage.csv.name")]: p.name,
+        [t("dataPage.csv.sku")]: p.sku,
+        [t("dataPage.csv.price")]: p.price,
+        [t("dataPage.csv.stock")]: p.current_stock,
+        [t("dataPage.csv.threshold")]: p.stock_threshold,
+        [t("dataPage.csv.status")]: p.is_active ? t("dataPage.csv.active") : t("dataPage.csv.inactive")
+      }))
+      exportToCSV(exportData, reportFilename(t("fileNames.currentInventory"), "csv"))
     } catch (error) {
       console.error("Erreur export inventaire:", error)
-      fail(t("dataPage.errors.exportFailed"))
+      fail(t("dataPage.errors.inventory"))
     }
   }
 
@@ -187,7 +178,7 @@ export default function GestionDonnees() {
       if (response.ok) {
         const data = await response.json()
         const items = data.data ?? data.results ?? data ?? []
-        exportToCSV(items, `historique_ventes_${stamp()}.csv`)
+        exportToCSV(items, reportFilename(t("fileNames.salesHistory"), "csv"))
       } else {
         fail(t("dataPage.errors.sales"))
       }
@@ -207,7 +198,7 @@ export default function GestionDonnees() {
       if (response.ok) {
         const data = await response.json()
         const items = data.data ?? data.results ?? data ?? []
-        exportToCSV(items, `mouvements_stock_${stamp()}.csv`)
+        exportToCSV(items, reportFilename(t("fileNames.movementExport"), "csv"))
       } else {
         fail(t("dataPage.errors.movements"))
       }
@@ -230,7 +221,7 @@ export default function GestionDonnees() {
           [t("dataPage.csv.stockout")]: p.rupture ? t("dataPage.csv.yes") : t("dataPage.csv.no"),
           [t("dataPage.csv.model")]: p.modele_utilise
         }))
-        exportToCSV(exportData, `previsions_export_${stamp()}.csv`)
+        exportToCSV(exportData, reportFilename(t("fileNames.forecasts"), "csv"))
       } else {
         fail(t("dataPage.errors.forecasts"))
       }

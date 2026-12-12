@@ -1471,7 +1471,6 @@
         "skipped_one": "{{count, number}} élément ignoré",
         "skipped_other": "{{count, number}} éléments ignorés",
         "download": "Télécharger la liste",
-        "skippedFile": "elements-ignores.csv",
         "downloadFailed": "Le téléchargement a échoué.",
         "dashboard": "Voir le tableau de bord"
       },
@@ -2749,5 +2748,20 @@
   "drafts": {
     "restored": "Saisie reprise depuis le brouillon du {{when}}.",
     "discard": "Repartir de zéro"
+  },
+  "fileNames": {
+    "productExport": "Export liste des produits",
+    "productsWithMovements": "Produits avec mouvements",
+    "movementHistory": "Historique des mouvements",
+    "importList": "Liste des imports",
+    "currentInventory": "Inventaire actuel",
+    "salesHistory": "Historique des ventes",
+    "forecasts": "Données de prévision",
+    "movementExport": "Export mouvements de stock",
+    "activityJournal": "Journal des activités",
+    "filteredActivities": "Activités filtrées",
+    "skippedItems": "Éléments ignorés",
+    "entryVoucher": "Bon d'entrée de stock",
+    "exitVoucher": "Bon de sortie de stock"
   }
 }

@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios"
 import api from "@/lib/api-client"
 import type { ImportIssue, ImportJob, ImportMode, ImportPreview } from "@/lib/full-import"
+import { isoDay } from "@/lib/filenames"
 
 const BASE = "/core/data-import"
 
@@ -23,8 +24,9 @@ export async function importStatus(jobId: string): Promise<ImportJob> {
   return (await api.get<ImportJob>(`${BASE}/status/${jobId}/`)).data
 }
 
-export async function skippedCsv(jobId: string): Promise<Blob> {
-  return (await api.get<Blob>(`${BASE}/status/${jobId}/skipped/`, { responseType: "blob" })).data
+export async function skippedCsv(jobId: string, titre: string): Promise<Blob> {
+  const query = new URLSearchParams({ titre, date: isoDay() })
+  return (await api.get<Blob>(`${BASE}/status/${jobId}/skipped/?${query}`, { responseType: "blob" })).data
 }
 
 export interface ImportError { code: string | null; issues: ImportIssue[]; total: number }

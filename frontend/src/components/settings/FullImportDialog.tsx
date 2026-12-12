@@ -13,6 +13,7 @@ import {
   type Counts, type ImportIssue, type ImportJob, type ImportPreview,
 } from "@/lib/full-import"
 import { skippedCsv } from "@/services/fullImportService"
+import { reportFilename } from "@/lib/filenames"
 
 interface Props {
   flow: FullImport
@@ -280,10 +281,10 @@ function Success({ job, close }: { job: ImportJob; close: () => void }) {
 
   const download = async () => {
     try {
-      const url = URL.createObjectURL(await skippedCsv(job.job_id))
+      const url = URL.createObjectURL(await skippedCsv(job.job_id, t("fileNames.skippedItems")))
       const link = document.createElement("a")
       link.href = url
-      link.download = t("settingsPage.data.success.skippedFile")
+      link.download = reportFilename(t("fileNames.skippedItems"), "csv")
       link.click()
       URL.revokeObjectURL(url)
     } catch {

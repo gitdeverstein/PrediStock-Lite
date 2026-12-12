@@ -14,7 +14,8 @@ import { GenerateReportModal } from "@/components/GenerateReportModal"
 import { ReportsDetails } from "@/components/ReportsDetails"
 import { reportStatus, REPORT_STATUS_TONE } from "@/components/reportStatus"
 import  API  from '@/lib/api-client'
-import { parseAxiosBlobResponse, downloadAll, type AxiosResponseWithBlob } from "@/utils/blobUtils";
+import { parseAxiosBlobResponse, downloadAll, downloadFromUrl, type AxiosResponseWithBlob } from "@/utils/blobUtils";
+import { isoDay, reportFilename } from "@/lib/filenames";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -55,8 +56,7 @@ const reportTemplates = [
       "year":"2025",
       "month":"",
       "day":"",
-      "specific":"",
-      "titre":"Liste_mouvements.pdf"
+      "specific":""
     }
   },
   {
@@ -67,8 +67,7 @@ const reportTemplates = [
       "year":"2025",
       "month":"",
       "day":"",
-      "specific":"IN",
-      "titre":"Liste_mouvements.pdf"
+      "specific":"IN"
     }
   },
   {
@@ -79,8 +78,7 @@ const reportTemplates = [
       "year":"2025",
       "month":"",
       "day":"",
-      "specific":"OUT",
-      "titre":"Liste_mouvements.pdf"
+      "specific":"OUT"
     }
   },
   {
@@ -91,8 +89,7 @@ const reportTemplates = [
       "year":"2025",
       "month":"",
       "day":"",
-      "specific":"",
-      "titre":"Liste_users.pdf"
+      "specific":""
     }
   },
   {
@@ -103,8 +100,7 @@ const reportTemplates = [
       "year":"2025",
       "month":"",
       "day":"",
-      "specific":"",
-      "titre":"Inventaire"+Date.now()+".pdf"
+      "specific":""
     }
   },
   {
@@ -115,8 +111,7 @@ const reportTemplates = [
       "year":"2025",
       "month":"",
       "day":"",
-      "specific":"",
-      "titre":"produits"+Date.now()+".pdf"
+      "specific":""
     }
   },
 ] as const
@@ -183,11 +178,11 @@ export default function Reports() {
   }, [])
 
 
-  const Telecharger_pdf = async(details: { titre: string; table?: string; [key: string]: unknown }, format: 'pdf' | 'csv' = 'pdf') =>{
+  /** `titre` est celui affiché à l'écran : il nomme le fichier, le serveur garde le contenu. */
+  const Telecharger_pdf = async(details: Record<string, unknown>, titre: string, format: 'pdf' | 'csv' = 'pdf') =>{
     try {
-      const res = (await API.post("core/pdf/dynamic/", { ...details, format }, { responseType: 'blob' })) as unknown as AxiosResponseWithBlob;
-      const filename = format === 'csv' ? details.titre.replace('.pdf', '.csv') : details.titre;
-      const parsed = await parseAxiosBlobResponse(res, filename);
+      const res = (await API.post("core/pdf/dynamic/", { ...details, format, titre, date: isoDay() }, { responseType: 'blob' })) as unknown as AxiosResponseWithBlob;
+      const parsed = await parseAxiosBlobResponse(res, reportFilename(titre, format));
 
       if (parsed.files && parsed.files.length) {
         downloadAll(parsed.files)
@@ -232,7 +227,8 @@ export default function Reports() {
       const url = report.file.startsWith('http')
         ? report.file
         : `${API_ORIGIN}${report.file}`;
-      window.open(url, '_blank');
+      // Le fichier enregistré porte déjà son nom clair.
+      void downloadFromUrl(url, decodeURIComponent(url.split('?')[0].split('/').pop() ?? report.name));
     } else {
       console.warn("Fichier non disponible pour ce rapport.");
     }
@@ -266,11 +262,7 @@ export default function Reports() {
       }
 
       if (!["pdf", "csv"].includes(data.format)) throw new Error("Format de rapport non pris en charge.")
-      await Telecharger_pdf({
-        table,
-        specific,
-        titre: `Rapport_${data.type}_${Date.now()}.pdf`,
-      }, data.format as "pdf" | "csv");
+      await Telecharger_pdf({ table, specific }, t(`reportsPage.types.${data.type}`), data.format as "pdf" | "csv");
 
       setShowGenerateModal(false)
     } catch (error) {
@@ -338,10 +330,10 @@ export default function Reports() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => Telecharger_pdf(template.details, 'pdf')}>
+                          <DropdownMenuItem onClick={() => Telecharger_pdf(template.details, name, 'pdf')}>
                             <FileText className="h-4 w-4" aria-hidden="true" />{t("reportsPage.templates.pdf")}
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => Telecharger_pdf(template.details, 'csv')}>
+                          <DropdownMenuItem onClick={() => Telecharger_pdf(template.details, name, 'csv')}>
                             <FileText className="h-4 w-4" aria-hidden="true" />{t("reportsPage.templates.csv")}
                           </DropdownMenuItem>
                         </DropdownMenuContent>

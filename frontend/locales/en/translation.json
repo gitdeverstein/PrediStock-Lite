@@ -1471,7 +1471,6 @@
         "skipped_one": "{{count, number}} item skipped",
         "skipped_other": "{{count, number}} items skipped",
         "download": "Download the list",
-        "skippedFile": "skipped-items.csv",
         "downloadFailed": "The download failed.",
         "dashboard": "Open the dashboard"
       },
@@ -2749,5 +2748,20 @@
   "drafts": {
     "restored": "Entry restored from the draft of {{when}}.",
     "discard": "Start over"
+  },
+  "fileNames": {
+    "productExport": "Product list export",
+    "productsWithMovements": "Products with movements",
+    "movementHistory": "Movement history",
+    "importList": "Import list",
+    "currentInventory": "Current inventory",
+    "salesHistory": "Sales history",
+    "forecasts": "Forecast data",
+    "movementExport": "Stock movement export",
+    "activityJournal": "Activity log",
+    "filteredActivities": "Filtered activities",
+    "skippedItems": "Skipped items",
+    "entryVoucher": "Stock entry voucher",
+    "exitVoucher": "Stock exit voucher"
   }
 }

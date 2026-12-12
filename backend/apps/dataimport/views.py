@@ -15,6 +15,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 
 from apps.core import backup
+from apps.core.filenames import report_filename, user_day
 from apps.core.jobs import create_job
 from apps.core.models import BackgroundJob
 from apps.core.permissions import IsAdministrator
@@ -202,7 +203,10 @@ class SkippedView(AdminView):
         if job is None:
             return _error('not_found')
         response = HttpResponse(content_type='text/csv; charset=utf-8')
-        response['Content-Disposition'] = 'attachment; filename="elements-ignores.csv"'
+        filename = report_filename(
+            request.query_params.get('titre') or 'Éléments ignorés', 'csv',
+            user_day(request.query_params.get('date')))
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
         response.write('﻿')  # Excel reconnaît alors l'UTF-8
         writer = csv.writer(response, delimiter=';')
         writer.writerow(['feuille', 'ligne', 'identifiant', 'raison'])
